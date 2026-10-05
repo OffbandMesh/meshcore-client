@@ -281,6 +281,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scanner_tapToScan => 'MeshCore デバイスを検索するには、「スキャン」ボタンをタップしてください。';
 
   @override
+  String get scanner_connectedBadge => 'Connected';
+
+  @override
+  String scanner_connectedToPhone(int count) {
+    return 'Connected to this phone ($count)';
+  }
+
+  @override
+  String get scanner_connectedToPhoneHint =>
+      'Devices already connected to this phone. Tap one only if it is a MeshCore radio.';
+
+  @override
   String scanner_connectionFailed(String error) {
     return '接続に失敗しました：$error';
   }

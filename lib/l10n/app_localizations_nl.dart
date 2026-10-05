@@ -289,6 +289,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get scanner_tapToScan => 'Tik Scan om MeshCore apparaten te vinden';
 
   @override
+  String get scanner_connectedBadge => 'Connected';
+
+  @override
+  String scanner_connectedToPhone(int count) {
+    return 'Connected to this phone ($count)';
+  }
+
+  @override
+  String get scanner_connectedToPhoneHint =>
+      'Devices already connected to this phone. Tap one only if it is a MeshCore radio.';
+
+  @override
   String scanner_connectionFailed(String error) {
     return 'Verbinding mislukt: $error';
   }

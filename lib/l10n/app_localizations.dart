@@ -634,6 +634,24 @@ abstract class AppLocalizations {
   /// **'Tap Scan to find MeshCore devices'**
   String get scanner_tapToScan;
 
+  /// Leading badge on a scanner tile for a device the OS has a BLE connection to but that is not advertising, shown instead of a signal strength bar (#570).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get scanner_connectedBadge;
+
+  /// Collapsed group header for OS-connected BLE devices that do not look like radios (#570).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to this phone ({count})'**
+  String scanner_connectedToPhone(int count);
+
+  /// Sub-label under the connected-to-phone group explaining why these appear (#570).
+  ///
+  /// In en, this message translates to:
+  /// **'Devices already connected to this phone. Tap one only if it is a MeshCore radio.'**
+  String get scanner_connectedToPhoneHint;
+
   /// No description provided for @scanner_connectionFailed.
   ///
   /// In en, this message translates to:
