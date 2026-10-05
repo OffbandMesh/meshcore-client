@@ -5,6 +5,7 @@ class MeshCoreUuids {
 
   static const List<String> deviceNamePrefixes = [
     "MeshCore-",
+    "Offband-",
     "Whisper-",
     "WisCore-",
     "Seeed",
@@ -13,4 +14,13 @@ class MeshCoreUuids {
     "LowMesh_MC_",
     "NRF52",
   ];
+
+  /// Whether [name] looks like a radio by its advertised/cached name (#570).
+  /// Case-insensitive: BLE device names carry no guaranteed casing, so a
+  /// firmware variant advertising `meshcore-...` or `seeed...` must still
+  /// match.
+  static bool matchesDeviceNamePrefix(String name) {
+    final lower = name.toLowerCase();
+    return deviceNamePrefixes.any((p) => lower.startsWith(p.toLowerCase()));
+  }
 }
