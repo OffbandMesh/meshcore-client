@@ -59,6 +59,7 @@ import '../storage/contact_discovery_store.dart';
 import '../storage/contact_settings_store.dart';
 import '../storage/contact_store.dart';
 import '../storage/message_store.dart';
+import '../storage/non_radio_device_store.dart';
 import '../storage/radio_data_wipe.dart';
 import '../storage/unread_store.dart';
 import '../utils/app_logger.dart';
@@ -3660,6 +3661,11 @@ class MeshCoreConnector extends ChangeNotifier {
 
     _scanResults.clear();
     _systemScanResults.clear();
+    // #808: refresh the learned not-a-radio set so the systemDevices merge
+    // suppresses them this scan.
+    _suppressedSystemDeviceIds
+      ..clear()
+      ..addAll(NonRadioDeviceStore.load());
     _setState(MeshCoreConnectionState.scanning);
 
     // Ensure any previous scan is fully stopped. Guard with isScanningNow to
@@ -4134,6 +4140,9 @@ class MeshCoreConnector extends ChangeNotifier {
     BluetoothDevice device, {
     String? displayName,
     Future<String?> Function()? linuxPairingPinProvider,
+    // #808: a user tapping a device to attach (auto false) is the only signal
+    // trusted to learn "not a radio". Auto-reconnect never permanently hides
+    // the user's own radio over a transient NUS miss.
     required bool auto,
   }) async {
     final attemptLabel = displayName ?? device.remoteId.toString();
@@ -4447,6 +4456,20 @@ class MeshCoreConnector extends ChangeNotifier {
       }
 
       if (uartService == null) {
+        // #808: the user chose this device and it has no MeshCore UART
+        // service, so it is not a radio. Remember it so the systemDevices
+        // merge stops surfacing it. Only on a user-initiated attach.
+        if (!auto) {
+          final id = device.remoteId.str;
+          _suppressedSystemDeviceIds
+            ..clear()
+            ..addAll(NonRadioDeviceStore.add(id));
+          _appDebugLogService?.info(
+            'Remembered $id as not-a-radio (NUS discovery failed on attach) '
+            '(#808)',
+            tag: 'BLE Connect',
+          );
+        }
         throw Exception("MeshCore UART service not found");
       }
 
