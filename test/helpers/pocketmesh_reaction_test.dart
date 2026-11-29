@@ -275,6 +275,39 @@ void main() {
         expect(PocketMeshReaction.parse('\ndyps6yf0', isDm: true), isNull);
       });
 
+      test('accepts keycap emoji, which start with a digit, # or *', () {
+        // One grapheme of base + U+FE0F + U+20E3. MeshCore One accepts these.
+        for (final keycap in [
+          '#\u{FE0F}\u{20E3}',
+          '*\u{FE0F}\u{20E3}',
+          '1\u{FE0F}\u{20E3}',
+          '0\u{20E3}',
+        ]) {
+          expect(
+            PocketMeshReaction.parse('$keycap\ndyps6yf0', isDm: true)?.emoji,
+            keycap,
+            reason: 'should accept $keycap',
+          );
+        }
+        expect(
+          PocketMeshReaction.parse(
+            '@[Bob]1\u{FE0F}\u{20E3}\ndyps6yf0',
+            isDm: false,
+          ),
+          isNotNull,
+        );
+      });
+
+      test('a bare digit, # or * is not an emoji', () {
+        for (final plain in ['1', '#', '*']) {
+          expect(
+            PocketMeshReaction.parse('$plain\ndyps6yf0', isDm: true),
+            isNull,
+            reason: '$plain alone is text',
+          );
+        }
+      });
+
       test('a sentence starting with an arrow is not a reaction', () {
         // Arrows carry the Unicode Emoji property but are ordinary punctuation.
         // A live capture from this mesh had U+2192 mid-sentence in a normal

@@ -136,9 +136,15 @@ class PocketMeshReaction {
   static bool _isReactionEmoji(String text) {
     if (text.characters.length != 1) return false;
     final first = text.runes.first;
+    // Keycaps (`1️⃣`, `#️⃣`) start with an ASCII base, so they need their own
+    // check. A bare digit is text; the combining keycap U+20E3 makes it emoji.
+    if (_isKeycapBase(first)) return text.runes.contains(0x20E3);
     for (final range in _emojiRanges) {
       if (first >= range[0] && first <= range[1]) return true;
     }
     return false;
   }
+
+  static bool _isKeycapBase(int rune) =>
+      rune == 0x23 || rune == 0x2A || (rune >= 0x30 && rune <= 0x39);
 }
