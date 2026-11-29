@@ -31,6 +31,7 @@ import '../services/block_service.dart';
 import '../services/chat_text_scale_service.dart';
 import '../services/path_history_service.dart';
 import '../services/translation_service.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/composer_budget_notice.dart';
 import '../widgets/contact_settings_dialog.dart';
@@ -195,32 +196,11 @@ class _ChatScreenState extends State<ChatScreen> {
             final unreadLabel = context.l10n.chat_unread(unreadCount);
             final pathLabel = _currentPathLabel(contact);
 
-            // Show path details if we have non-empty path data (from device or override)
-            final effectivePath = contact.pathOverrideBytes ?? contact.path;
-            final hasPathData = effectivePath.isNotEmpty;
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(contact.name),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: hasPathData
-                      ? () => _showFullPathDialog(context, effectivePath)
-                      : null,
-                  child: Text(
-                    '$pathLabel • $unreadLabel',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.normal,
-                      decoration: hasPathData ? TextDecoration.underline : null,
-                      decorationStyle: TextDecorationStyle.dotted,
-                    ),
-                  ),
-                ),
-              ],
+            // The full path is reached from Path Management, so the subtitle
+            // is plain text, not a dotted-underline shortcut. (#1275)
+            return AppBarTitle(
+              contact.name,
+              subtitle: '$pathLabel • $unreadLabel',
             );
           },
         ),

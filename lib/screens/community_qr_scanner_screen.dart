@@ -7,7 +7,7 @@ import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/community.dart';
 import '../storage/community_store.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/qr_scanner_widget.dart';
 import '../helpers/channel_share_add.dart';
 import '../helpers/channel_slot_ui.dart';
@@ -34,7 +34,7 @@ class _CommunityQrScannerScreenState extends State<CommunityQrScannerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: AdaptiveAppBarTitle(context.l10n.channels_scanQr),
+        title: AppBarTitle(context.l10n.channels_scanQr),
         centerTitle: true,
       ),
       body: _isProcessing

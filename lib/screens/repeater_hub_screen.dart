@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../l10n/contact_localization.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/app_bar_title.dart';
 import 'repeater_status_screen.dart';
 import 'repeater_cli_screen.dart';
 import 'repeater_settings_screen.dart';
@@ -35,30 +36,15 @@ class RepeaterHubScreen extends StatelessWidget {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isAdmin)
-              Text(
-                repeater.type == advTypeRepeater
+        title: AppBarTitle(
+          isAdmin
+              ? (repeater.type == advTypeRepeater
                     ? l10n.repeater_management
-                    : l10n.room_management,
-              ),
-            if (!isAdmin)
-              Text(
-                repeater.type == advTypeRepeater
+                    : l10n.room_management)
+              : (repeater.type == advTypeRepeater
                     ? l10n.repeater_guest
-                    : l10n.room_guest,
-              ),
-            Text(
-              repeater.name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
+                    : l10n.room_guest),
+          subtitle: repeater.name,
         ),
         centerTitle: false,
       ),

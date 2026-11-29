@@ -7,7 +7,7 @@ import '../connector/meshcore_protocol.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../models/contact.dart';
 import '../services/mesh_topology_service.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 
 /// Read-only diagnostic view of the passively-learned mesh topology (#196 /
 /// epic #186). It answers one question on real hardware: is
@@ -33,7 +33,7 @@ class TopologyDebugScreen extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: const AdaptiveAppBarTitle('Mesh topology'),
+            title: const AppBarTitle('Mesh topology'),
             centerTitle: true,
             actions: [
               IconButton(
