@@ -15,6 +15,7 @@ import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/map_tile_cache_service.dart';
 import 'package:meshcore_open/utils/app_logger.dart';
 import 'package:meshcore_open/widgets/osm_attribution.dart';
+import 'package:meshcore_open/widgets/signal_ui.dart';
 import 'package:meshcore_open/widgets/snr_indicator.dart';
 import 'package:provider/provider.dart';
 
@@ -1050,7 +1051,7 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen> {
                                   trailing: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
+                                      SignalIcon(
                                         snrUi.icon,
                                         color: snrUi.color,
                                         size: 18.0,

@@ -50,7 +50,7 @@ class DeviceTile extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(signalUi.icon, color: signalUi.color),
+        SignalIcon(signalUi.icon, color: signalUi.color),
         Text(
           '$rssi dBm',
           style: TextStyle(fontSize: 10, color: signalUi.color),
