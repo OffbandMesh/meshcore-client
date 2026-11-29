@@ -34,6 +34,7 @@ import '../services/translation_service.dart';
 import '../widgets/app_bar_title.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/composer_budget_notice.dart';
+import '../widgets/composer_decoration.dart';
 import '../widgets/contact_settings_dialog.dart';
 import '../widgets/elements_ui.dart';
 import '../widgets/mention_autocomplete.dart';
@@ -624,10 +625,7 @@ class _ChatScreenState extends State<ChatScreen> {
   ) {
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
-      ),
+      decoration: composerDecoration(context),
       child: SafeArea(
         child: Row(
           children: [
@@ -764,10 +762,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
-      ),
+      decoration: composerDecoration(context),
       child: SafeArea(
         child: Row(
           children: [

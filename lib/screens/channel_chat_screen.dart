@@ -49,6 +49,7 @@ import '../widgets/app_bar_title.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/channel_drawer_list.dart';
 import '../widgets/composer_budget_notice.dart';
+import '../widgets/composer_decoration.dart';
 import '../widgets/mention_autocomplete.dart';
 import '../helpers/emoji_shortcodes.dart';
 import '../widgets/chat_zoom_wrapper.dart';
@@ -1603,16 +1604,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
           ),
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 4,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
+          decoration: composerDecoration(context),
           child: Row(
             children: [
               IconButton(
