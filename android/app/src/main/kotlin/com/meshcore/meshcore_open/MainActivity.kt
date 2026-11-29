@@ -7,6 +7,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val usbFunctions by lazy { MeshcoreUsbFunctions(this) }
     private val appExitInfoFunctions by lazy { AppExitInfoFunctions(this) }
+    private val keyboardInsetFunctions by lazy { KeyboardInsetFunctions(this) }
 
     private val appLifecycleChannelName = "meshcore_open/app_lifecycle"
 
@@ -14,6 +15,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         usbFunctions.configureFlutterEngine(flutterEngine)
         appExitInfoFunctions.configureFlutterEngine(flutterEngine)
+        keyboardInsetFunctions.configureFlutterEngine(flutterEngine)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
