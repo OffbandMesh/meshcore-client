@@ -17,7 +17,7 @@
 
 ## 1. Diagnosis
 
-Verified 2026-11-29 against `dev`, before #1308.
+Verified 2026-11-29 against `dev`, before #1308, except row 5, which was found on hardware with the #1308 build.
 
 | # | Finding | Evidence | Effect |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Verified 2026-11-29 against `dev`, before #1308.
 | 2 | A `meshcore://` link in a chat message was plain text | flutter_linkify's `UrlLinkifier` matches only http(s) and www | No in-app tap path |
 | 3 | A hashtag channel link with no `secret=` was refused | `Channel.fromShareUri` required `secret` | `meshcore://channel/add?name=%23example` failed, though the key derives from the name |
 | 4 | offband.app answers `/.well-known/*` with the web app's HTML page | Cloudflare Pages single-page fallback; no files in `web/.well-known/` | Android and iOS cannot verify the domain, so https links cannot open the app |
-| 5 | The stock MeshCore app also claims `meshcore://` | `pm query-activities` on the S26 Ultra lists both apps | Android shows a chooser and iOS picks one; only verified https links go straight to Offband |
+| 5 | The stock MeshCore app also responds to `meshcore://` | Not testable until a page served the links correctly. Once one did (the test page, 2026-11-29), tapping a `meshcore://` link on the S26 Ultra triggered both MeshCore and Offband MeshCore | Both apps act on the same link, so a `meshcore://` tap is not guaranteed to reach Offband; only verified https links go straight to Offband |
 | 6 | offband.app deploys from `main`; dev.offband.app from `dev` | `.github/workflows/deploy-web.yml` | Verification files reach production only at a release |
 | 7 | iOS has no entitlements file, and the signing profile comes from a secret | no `Runner.entitlements`; `ios-signed.yml` reads `APPLE_PROFILE_BASE64` | Associated Domains needs a new profile from the Apple portal |
 | 8 | The Android signing certificate is our own key | `apksigner` on the release APK: SHA-256 `e7da8cd5bf22ac3eda7cb954b8b120a18b6c4382d1b6e6fdd204ddedddaf5488`; Play App Signing uses the same key via PEPK | `assetlinks.json` can name it directly |
