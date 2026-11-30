@@ -101,6 +101,56 @@ void main() {
     );
   });
 
+  test('iOS claims offband.app links for Offband (#1329)', () {
+    final entitlements = _read('ios/Runner/Runner.entitlements');
+    final domains = RegExp(
+      r'<key>com\.apple\.developer\.associated-domains</key>\s*<array>([\s\S]*?)</array>',
+    ).firstMatch(entitlements);
+    expect(domains, isNotNull, reason: 'associated-domains entitlement');
+    expect(
+      RegExp(
+        r'<string>([^<]*)</string>',
+      ).allMatches(domains![1]!).map((m) => m[1]).toList(),
+      ['applinks:offband.app', 'applinks:dev.offband.app'],
+    );
+    // Debug, Release and Profile of the Runner target. Without the setting,
+    // Xcode signs the app with no entitlement and iOS never asks the site.
+    expect(
+      'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'
+          .allMatches(_read('ios/Runner.xcodeproj/project.pbxproj'))
+          .length,
+      3,
+    );
+  });
+
+  test('apple-app-site-association names Offband for /add/ (#1329)', () {
+    final aasa =
+        jsonDecode(_read('web/.well-known/apple-app-site-association'))
+            as Map<String, dynamic>;
+    final details =
+        (aasa['applinks'] as Map<String, dynamic>)['details'] as List;
+    expect(details, hasLength(1));
+    final entry = details.single as Map<String, dynamic>;
+    // Team ID from the App Store profile, and the iOS bundle id, which ends
+    // in .ios unlike Android's.
+    expect(entry['appIDs'], ['63VU9LBN3A.app.offband.meshcore.ios']);
+    expect(entry['components'], [
+      {'/': '/add/*'},
+    ]);
+  });
+
+  test('apple-app-site-association is served as JSON (#1329)', () {
+    expect(
+      _read('web/_headers'),
+      matches(
+        RegExp(
+          r'^/\.well-known/apple-app-site-association\r?\n\s+Content-Type: application/json',
+          multiLine: true,
+        ),
+      ),
+    );
+  });
+
   test('macOS opens meshcore:// links in Offband', () {
     expect(
       _plistDeclaresScheme(_read('macos/Runner/Info.plist'), 'meshcore'),

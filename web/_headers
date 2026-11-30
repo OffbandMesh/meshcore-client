@@ -28,6 +28,11 @@
 /.well-known/assetlinks.json
   Content-Type: application/json
 
+# Universal Links (#1329). iOS reads this file, which has no extension, to
+# confirm the app may open offband.app/add/... links.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
 /*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
