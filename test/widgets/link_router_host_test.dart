@@ -1,6 +1,7 @@
 // #1289: a share link opens the existing confirmation, waits for a radio
 // when none is connected, and never adds anything the user did not confirm.
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -147,6 +148,35 @@ void main() {
     router.handle('meshcore://channel/add?name=nope');
     await tester.pumpAndSettle();
     expect(find.textContaining("isn't a channel or contact"), findsOne);
+  });
+
+  testWidgets('a link from the OS opens the confirmation (#1291)', (
+    tester,
+  ) async {
+    final radio = _Radio()..connected = true;
+    final os = StreamController<Uri>();
+    addTearDown(os.close);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
+          ChangeNotifierProvider(create: (_) => LinkRouter()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LinkRouterHost(osLinks: os.stream, child: const Scaffold()),
+        ),
+      ),
+    );
+    os.add(Uri.parse('https://offband.app/'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.textContaining("isn't a channel"), findsNothing);
+
+    os.add(Uri.parse(_link));
+    await tester.pumpAndSettle();
+    expect(find.text('Add channel "#example"?'), findsOne);
   });
 
   testWidgets('tapping a meshcore:// link in a message routes it here', (

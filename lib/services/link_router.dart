@@ -91,6 +91,15 @@ class LinkRouter extends ChangeNotifier {
     return link != null;
   }
 
+  /// Takes a link the OS opened the app with (#1291). Only share links are
+  /// acted on: the OS also reports ordinary launches, and on web the page's
+  /// own address arrives as the "initial link", neither of which is the
+  /// user asking to add anything, so they are ignored rather than reported.
+  void handleFromOs(Uri uri) {
+    if (uri.scheme.toLowerCase() != 'meshcore') return;
+    handle(uri.toString());
+  }
+
   /// The pending link if its confirmation can be shown now, removing it.
   ///
   /// Adding anything needs a connected radio. A channel also waits for the

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/foundation.dart';
@@ -442,8 +443,9 @@ class MeshCoreApp extends StatelessWidget {
             },
             home: (PlatformInfo.isWeb && !PlatformInfo.isChrome)
                 ? const ChromeRequiredScreen()
-                : const LinkRouterHost(
-                    child: IosOnMacNoticeGate(
+                : LinkRouterHost(
+                    osLinks: AppLinks().uriLinkStream,
+                    child: const IosOnMacNoticeGate(
                       child: SponsorPromptGate(child: ScannerScreen()),
                     ),
                   ),

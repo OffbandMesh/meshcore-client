@@ -101,6 +101,21 @@ void main() {
       expect(router.pendingAnnounced, isFalse);
     });
 
+    test('from the OS, only share links are acted on (#1291)', () {
+      final router = LinkRouter();
+      // An ordinary launch, and on web the page's own address.
+      router.handleFromOs(Uri.parse('https://offband.app/'));
+      router.handleFromOs(Uri.parse('offband://open'));
+      expect(router.pending, isNull);
+      expect(router.takeRejected(), isNull, reason: 'not reported either');
+
+      router.handleFromOs(Uri.parse(_hashtagLink));
+      expect(router.pending, isA<ChannelShareLink>());
+
+      router.handleFromOs(Uri.parse('MESHCORE://channel/add?name=nope'));
+      expect(router.takeRejected(), isNotNull, reason: 'a broken share link');
+    });
+
     test('a malformed link does not replace a held one', () {
       final router = LinkRouter()..handle(_channelLink);
       router.handle('meshcore://nope');

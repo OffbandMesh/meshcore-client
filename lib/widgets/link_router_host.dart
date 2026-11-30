@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +10,7 @@ import '../helpers/channel_share_add.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../services/link_router.dart';
+import '../utils/app_logger.dart';
 import 'add_contact_by_key_dialog.dart';
 import 'contact_add_feedback.dart';
 
@@ -17,9 +20,13 @@ import 'contact_add_feedback.dart';
 /// It wraps the home route, so it sits below the Navigator and its dialogs
 /// and messages open over whatever screen is on top.
 class LinkRouterHost extends StatefulWidget {
-  const LinkRouterHost({super.key, required this.child});
+  const LinkRouterHost({super.key, required this.child, this.osLinks});
 
   final Widget child;
+
+  /// Links the OS opened the app with: the one that launched it, then any
+  /// that arrive while it runs (#1291). Null in tests that do not need it.
+  final Stream<Uri>? osLinks;
 
   @override
   State<LinkRouterHost> createState() => _LinkRouterHostState();
@@ -28,6 +35,7 @@ class LinkRouterHost extends StatefulWidget {
 class _LinkRouterHostState extends State<LinkRouterHost> {
   late final LinkRouter _router;
   late final MeshCoreConnector _connector;
+  StreamSubscription<Uri>? _osLinks;
   bool _scheduled = false;
   bool _showing = false;
 
@@ -38,11 +46,17 @@ class _LinkRouterHostState extends State<LinkRouterHost> {
     _connector = context.read<MeshCoreConnector>();
     _router.addListener(_schedule);
     _connector.addListener(_schedule);
+    _osLinks = widget.osLinks?.listen(
+      _router.handleFromOs,
+      onError: (Object e) =>
+          appLogger.warn('OS link stream error: $e', tag: 'LinkRouter'),
+    );
     _schedule();
   }
 
   @override
   void dispose() {
+    _osLinks?.cancel();
     _router.removeListener(_schedule);
     _connector.removeListener(_schedule);
     super.dispose();
