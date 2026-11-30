@@ -183,8 +183,6 @@
   "settings_rebootDeviceSubtitle": "MeshCore デバイスを再起動する",
   "settings_rebootDeviceConfirm": "本当にデバイスを再起動したいですか？ その場合、接続が切断されます。",
   "settings_debug": "デバッグ",
-  "settings_bleDebugLog": "BLE デバッグログ",
-  "settings_bleDebugLogSubtitle": "BLEコマンド、応答、および生のデータ",
   "settings_appDebugLog": "アプリケーションのデバッグログ",
   "settings_appDebugLogSubtitle": "アプリケーションのデバッグメッセージ",
   "settings_about": "概要",

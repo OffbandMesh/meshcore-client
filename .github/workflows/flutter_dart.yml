@@ -77,6 +77,14 @@ jobs:
         if: needs.classify.outputs.docs_only != 'true'
         run: python3 .github/scripts/check_no_emdash.py
 
+      - name: Translation check tests (#1323)
+        if: needs.classify.outputs.docs_only != 'true'
+        run: python3 -m unittest discover -s tools/l10n -v
+
+      - name: Translation check (#1323)
+        if: needs.classify.outputs.docs_only != 'true'
+        run: python3 tools/l10n/check_arb.py
+
       - name: Play upload tool tests (#1084)
         if: needs.classify.outputs.docs_only != 'true'
         run: python3 -m unittest discover -s tools/play -v

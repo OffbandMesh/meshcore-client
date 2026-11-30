@@ -1449,7 +1449,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return '搜索联系人...';
+    return '搜索 $number$str 个联系人...';
   }
 
   @override

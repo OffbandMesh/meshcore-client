@@ -1505,7 +1505,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Vyhľadávajte kontakty...';
+    return 'Hľadať $number$str kontaktov...';
   }
 
   @override
