@@ -6219,4 +6219,24 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get storage_resultFailed =>
       'Could not finish, and some old copies may already have been cleared. Nothing was deleted that was not verified first, so your messages are intact.';
+
+  @override
+  String get link_invalid =>
+      'This link isn\'t a channel or contact that Offband can add.';
+
+  @override
+  String link_waitingForRadio(String name) {
+    return 'Connect a radio to add $name. You\'ll be asked to confirm once it\'s connected.';
+  }
+
+  @override
+  String get link_waitingForRadioContact =>
+      'Connect a radio to add this contact. You\'ll be asked to confirm once it\'s connected.';
+
+  @override
+  String get link_addContactTitle => 'Add Contact';
+
+  @override
+  String get link_importAdvertConfirm =>
+      'Add the contact in this link to your radio?';
 }
