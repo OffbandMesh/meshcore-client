@@ -1027,11 +1027,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sponsorPrompt_never => 'Never Show Again';
 
   @override
-  String get iosOnMac_title => 'iPhone app on a Mac';
+  String get iosOnMac_title => 'iPad app on a Mac';
 
   @override
   String get iosOnMac_body =>
-      'This is the iPhone version of Offband MeshCore. It\'s made for iPhone and iPad, so on a Mac it runs in a fixed phone-sized window.';
+      'This is the iPhone and iPad version of Offband MeshCore. It\'s made for touch screens, so on a Mac some things may look or work differently.';
 
   @override
   String get settings_aboutLinkFailed => 'Could not open the link';
