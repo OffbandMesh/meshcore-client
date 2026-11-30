@@ -23,6 +23,11 @@
 /sqlite3.wasm
   Content-Type: application/wasm
 
+# App Links verification (#1309). Android reads this file to confirm the app
+# may open offband.app/add/... links, and accepts it only as JSON.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+
 /*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../connector/meshcore_protocol.dart';
 import '../models/channel.dart';
 import '../models/contact.dart';
+import '../utils/address_bar.dart';
 
 /// A share link Offband can act on.
 sealed class ShareLink {
@@ -49,9 +50,36 @@ class AdvertShareLink extends ShareLink {
 // in one radio packet, so anything past 255 bytes is not one.
 final _advertLink = RegExp(r'^meshcore://((?:[0-9a-fA-F]{2}){98,255})$');
 
+/// The hosts whose `/add/...` links are Offband share links. The app is
+/// verified for both (#1309), so these open it instead of the browser.
+const shareLinkHosts = {'offband.app', 'dev.offband.app'};
+
+/// The `meshcore://` twin of an `https://offband.app/add/channel#...` or
+/// `/add/contact#...` link, or null if [raw] is not one (#1309).
+///
+/// The fields sit after `#`, which browsers never send to the server, so a
+/// channel secret stays out of the server's logs. They are the same fields
+/// as the `meshcore://` link's query, so one parser reads both.
+String? meshcoreFormOf(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null || !_isShareAddress(uri)) return null;
+  final path = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (path.length != 2) return null;
+  if (path[1] != 'channel' && path[1] != 'contact') return null;
+  if (uri.query.isNotEmpty || uri.fragment.isEmpty) return null;
+  return 'meshcore://${path[1]}/add?${uri.fragment}';
+}
+
+/// True for any `https://offband.app/add/...` address, well formed or not.
+bool _isShareAddress(Uri uri) =>
+    uri.scheme.toLowerCase() == 'https' &&
+    !uri.hasPort &&
+    shareLinkHosts.contains(uri.host.toLowerCase()) &&
+    uri.pathSegments.where((s) => s.isNotEmpty).firstOrNull == 'add';
+
 /// Parses [raw] into a link Offband can add, or null if it is not one.
 ShareLink? parseShareLink(String raw) {
-  final trimmed = raw.trim();
+  final trimmed = meshcoreFormOf(raw) ?? raw.trim();
   final channel = Channel.fromShareUri(trimmed);
   if (channel != null) return ChannelShareLink(channel);
   final contact = Contact.fromShareUri(trimmed);
@@ -68,6 +96,10 @@ ShareLink? parseShareLink(String raw) {
 /// confirmation, and `LinkRouterHost` shows it. Only the latest link is held,
 /// and only in memory: an old link must not pop up days later.
 class LinkRouter extends ChangeNotifier {
+  LinkRouter({void Function()? clearAddressLink})
+    : _clearAddressLink = clearAddressLink ?? clearShareLinkFromAddressBar;
+
+  final void Function() _clearAddressLink;
   ShareLink? _pending;
   bool _pendingAnnounced = false;
   String? _rejected;
@@ -96,9 +128,18 @@ class LinkRouter extends ChangeNotifier {
   /// acted on: the OS also reports ordinary launches, and on web the page's
   /// own address arrives as the "initial link", neither of which is the
   /// user asking to add anything, so they are ignored rather than reported.
+  ///
+  /// An offband.app `/add/...` address is a share link even when its fields
+  /// are missing or broken, so that is reported. On web it is the page's own
+  /// address: once read, it is cleared from the address bar so a reload
+  /// does not ask again (#1309).
   void handleFromOs(Uri uri) {
-    if (uri.scheme.toLowerCase() != 'meshcore') return;
-    handle(uri.toString());
+    if (uri.scheme.toLowerCase() == 'meshcore') {
+      handle(uri.toString());
+    } else if (_isShareAddress(uri)) {
+      handle(uri.toString());
+      _clearAddressLink();
+    }
   }
 
   /// The pending link if its confirmation can be shown now, removing it.

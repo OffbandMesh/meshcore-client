@@ -61,6 +61,18 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="meshcore"/>
             </intent-filter>
+            <!-- https://offband.app/add/... share links (#1309). autoVerify
+                 checks web/.well-known/assetlinks.json on each host, so a
+                 verified link opens Offband with no app chooser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="offband.app"/>
+                <data android:host="dev.offband.app"/>
+                <data android:pathPrefix="/add/"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
