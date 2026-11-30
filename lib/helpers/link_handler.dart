@@ -120,7 +120,8 @@ class LinkHandler {
 
   static Future<void> handleLinkTap(BuildContext context, String url) async {
     // A share link opens Offband's own add confirmation, not the browser.
-    if (url.toLowerCase().startsWith('meshcore://')) {
+    if (url.toLowerCase().startsWith('meshcore://') ||
+        meshcoreFormOf(url) != null) {
       context.read<LinkRouter>().handle(url);
       return;
     }
