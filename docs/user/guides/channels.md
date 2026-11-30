@@ -16,7 +16,7 @@ with a red badge for unread messages.
 |---|---|
 | **Public** | Every MeshCore radio. The app won't delete it, and Offband firmware keeps it in the first slot. |
 | **Hashtag** (`#name`) | Anyone who joins the same name. The key is made from the name, so nothing secret is shared. |
-| **Private** | Only people you give the secret key to, by typing it in or by sharing a QR code. |
+| **Private** | Only people you give the secret key to, by typing it in or by sharing a QR code or link. |
 
 ## Add a channel
 
@@ -49,7 +49,9 @@ Long-press a channel (right-click on desktop) to open its actions.
   hashtag channel changes its key, because the key comes from the name. Whenever
   the key changes, the app asks whether to **keep** the message history (it moves
   to the new key) or **delete** it.
-- **Share QR Code:** show a code another person can scan to join.
+- **Share QR Code:** show a code another person can scan to join. **Copy link**
+  under the code copies the same channel as a link to send in a text or a chat.
+  See [Open a shared link](#open-a-shared-link).
 - **Phone notifications, Radio sound, Radio tone:** see
   [Notifications, sounds and radio tones](notifications-and-tones.md).
 - **Delete channel:** removes it from the radio and deletes its message history.
@@ -67,3 +69,22 @@ settings, **Set Region Scope** and **Clear Chat**.
 repeaters that allow the chosen region pass them on. It needs repeaters in your
 area that have regions set up. See
 [Set a channel's region scope](region-scope.md) for the full walkthrough.
+
+## Open a shared link
+
+Channel and contact links from Offband start with `https://offband.app/add/`.
+Tapping one:
+
+- **On Android or iPhone with Offband installed:** opens Offband.
+- **Anywhere else:** opens Offband in the web browser. Connecting a radio there
+  needs Chrome or Edge.
+
+Offband shows what the link adds and asks you to confirm before it changes
+anything on your radio. If no radio is connected, it tells you, and asks again
+once you connect one.
+
+The channel or contact details are after the `#` in the link. Browsers don't send
+that part to the website, so the key never reaches the server.
+
+QR codes still hold a `meshcore://` link, so the MeshCore app can scan an Offband
+QR code too.
