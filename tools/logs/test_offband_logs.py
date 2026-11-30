@@ -233,6 +233,40 @@ def test_list_leaves_out_uploads_already_seen():
     assert [i["number"] for i in ol.unseen(issues)] == [7]
 
 
+@pytest.mark.parametrize("folder", [
+    "OB-7K2QX",
+    "2026-11-28 OB-7K2QX",
+    "2026-11-28 OB-7K2QX Some Name",
+    "2026-11-28 OB-7K2QX-2",
+])
+def test_list_flags_an_unseen_upload_already_decrypted_here(tmp_path, folder):
+    # #1318: a session decrypted uploads without the seen step, so retention
+    # never started and nothing showed it.
+    (tmp_path / folder).mkdir()
+    out = io.StringIO()
+    assert ol.list_uploads([ISSUE], tmp_path, out=out) == 1
+    text = out.getvalue()
+    assert "OB-7K2QX" in text and "not marked seen" in text and folder in text
+
+
+def test_list_does_not_flag_an_upload_with_no_folder_here(tmp_path):
+    (tmp_path / "2026-11-28 OB-9ABCD").mkdir()
+    (tmp_path / "offband.log").write_text("")
+    out = io.StringIO()
+    assert ol.list_uploads([ISSUE], tmp_path, out=out) == 0
+    assert "not marked seen" not in out.getvalue()
+    assert ol.list_uploads([ISSUE], tmp_path / "missing", out=io.StringIO()) == 0
+
+
+def test_list_command_fails_when_an_upload_was_decrypted_but_not_marked(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("OFFBAND_LOG_DIR", str(tmp_path))
+    monkeypatch.setattr(ol, "intake_issues", lambda state, search="": [ISSUE])
+    assert ol.main(["list"]) == 0
+    (tmp_path / "2026-11-28 OB-7K2QX").mkdir()
+    assert ol.main(["list"]) == 1
+    assert "not marked seen" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("code", ["OB-0O1IL", "ob-7k2qx", "OB-7K2Q", "7K2QX"])
 def test_refuses_a_malformed_code(code):
     with pytest.raises(SystemExit):
