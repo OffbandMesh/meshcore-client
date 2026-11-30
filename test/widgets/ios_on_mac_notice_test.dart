@@ -45,7 +45,7 @@ Future<void> _launch(
   await tester.pumpAndSettle();
 }
 
-final _title = find.text('iPhone app on a Mac');
+final _title = find.text('iPad app on a Mac');
 
 Future<void> _dismiss(WidgetTester tester) async {
   await tester.tap(find.text('OK'));
@@ -58,6 +58,9 @@ void main() {
   ) async {
     await _launch(tester, await _prefs());
     expect(_title, findsOneWidget);
+    // With iPad support a Mac runs the iPad version, so no window-size claim.
+    expect(find.textContaining('phone-sized'), findsNothing);
+    expect(find.textContaining('iPhone and iPad version'), findsOneWidget);
     expect(find.byType(TextButton), findsOneWidget); // the test's own button
     expect(find.byType(FilledButton), findsOneWidget);
     await _dismiss(tester);

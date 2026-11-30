@@ -1837,13 +1837,13 @@ abstract class AppLocalizations {
   /// No description provided for @iosOnMac_title.
   ///
   /// In en, this message translates to:
-  /// **'iPhone app on a Mac'**
+  /// **'iPad app on a Mac'**
   String get iosOnMac_title;
 
   /// No description provided for @iosOnMac_body.
   ///
   /// In en, this message translates to:
-  /// **'This is the iPhone version of Offband MeshCore. It\'s made for iPhone and iPad, so on a Mac it runs in a fixed phone-sized window.'**
+  /// **'This is the iPhone and iPad version of Offband MeshCore. It\'s made for touch screens, so on a Mac some things may look or work differently.'**
   String get iosOnMac_body;
 
   /// No description provided for @settings_aboutLinkFailed.

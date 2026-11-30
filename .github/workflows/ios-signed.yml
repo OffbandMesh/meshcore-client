@@ -208,6 +208,9 @@ jobs:
       - name: Assert the IPA holds its native-asset frameworks (#1037)
         run: bash .github/scripts/ios-assert-frameworks.sh "${APP}"
 
+      - name: Assert the IPA runs natively on iPad (#1340)
+        run: bash .github/scripts/ios-assert-ipad.sh "${APP}"
+
       - name: Assert the IPA's identity and version
         run: |
           set -eu
