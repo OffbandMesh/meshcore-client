@@ -49,6 +49,17 @@ void main() {
     ]);
   });
 
+  test('leaves a closing bracket around the link out of it', () {
+    final elements = _parse('(see $_link).');
+    expect(elements.whereType<UrlElement>().single.url, _link);
+    expect((elements.last as TextElement).text, ').');
+  });
+
+  test('keeps a bracket the link itself opened', () {
+    const named = 'meshcore://channel/add?name=%23a(b)';
+    expect(_parse('join $named').whereType<UrlElement>().single.url, named);
+  });
+
   test('plain text is left alone', () {
     final elements = _parse('no links here');
     expect(elements, hasLength(1));

@@ -125,7 +125,7 @@ class Channel {
     if (parsed.path.replaceAll('/', '') != 'add') return null;
     final name = parsed.queryParameters['name'];
     final secret = parsed.queryParameters['secret'];
-    if (name == null) return null;
+    if (name == null || name.trim().isEmpty) return null;
     if (secret == null) return _fromHashtagName(name, index);
     try {
       return Channel(index: index, name: name, psk: parsePskHex(secret));

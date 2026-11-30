@@ -30,7 +30,14 @@ class MeshcoreLinkifier extends Linkifier {
       var last = 0;
       for (final match in _link.allMatches(text)) {
         // A sentence ending right after a link keeps its full stop.
-        final url = match[0]!.replaceFirst(_trailingPunctuation, '');
+        var url = match[0]!.replaceFirst(_trailingPunctuation, '');
+        // "(meshcore://...)": the closing bracket is the sentence's, unless
+        // the link opened one itself.
+        if (url.endsWith(')') && !url.contains('(')) {
+          url = url
+              .substring(0, url.length - 1)
+              .replaceFirst(_trailingPunctuation, '');
+        }
         final end = match.start + url.length;
         if (match.start > last) {
           out.add(TextElement(text.substring(last, match.start)));

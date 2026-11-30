@@ -43,6 +43,8 @@ void main() {
         'meshcore://contact/add?name=Bob',
         'meshcore://${'ab' * 10}',
         'meshcore://${'ab' * 98}a',
+        // Longer than any radio packet: not an advert.
+        'meshcore://${'ab' * 256}',
         'meshcore://zz',
         '',
       ]) {

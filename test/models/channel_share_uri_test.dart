@@ -89,5 +89,15 @@ void main() {
       );
       expect(Channel.fromShareUri('meshcore://channel/add'), isNull);
     });
+
+    test('a blank name is refused, even with a secret', () {
+      expect(
+        Channel.fromShareUri(
+          'meshcore://channel/add?name=%20%20'
+          '&secret=00112233445566778899aabbccddeeff',
+        ),
+        isNull,
+      );
+    });
   });
 }

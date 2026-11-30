@@ -45,8 +45,9 @@ class AdvertShareLink extends ShareLink {
   String? get displayName => null;
 }
 
-// An advert is at least 98 bytes: key, timestamp, signature, flags.
-final _advertLink = RegExp(r'^meshcore://((?:[0-9a-fA-F]{2}){98,})$');
+// An advert is at least 98 bytes: key, timestamp, signature, flags. It fits
+// in one radio packet, so anything past 255 bytes is not one.
+final _advertLink = RegExp(r'^meshcore://((?:[0-9a-fA-F]{2}){98,255})$');
 
 /// Parses [raw] into a link Offband can add, or null if it is not one.
 ShareLink? parseShareLink(String raw) {
