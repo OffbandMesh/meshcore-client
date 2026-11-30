@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../connector/meshcore_protocol.dart';
+import '../helpers/share_link_forms.dart';
 import '../models/channel.dart';
 import '../models/contact.dart';
 import '../utils/address_bar.dart';
@@ -50,36 +51,9 @@ class AdvertShareLink extends ShareLink {
 // in one radio packet, so anything past 255 bytes is not one.
 final _advertLink = RegExp(r'^meshcore://((?:[0-9a-fA-F]{2}){98,255})$');
 
-/// The hosts whose `/add/...` links are Offband share links. The app is
-/// verified for both (#1309), so these open it instead of the browser.
-const shareLinkHosts = {'offband.app', 'dev.offband.app'};
-
-/// The `meshcore://` twin of an `https://offband.app/add/channel#...` or
-/// `/add/contact#...` link, or null if [raw] is not one (#1309).
-///
-/// The fields sit after `#`, which browsers never send to the server, so a
-/// channel secret stays out of the server's logs. They are the same fields
-/// as the `meshcore://` link's query, so one parser reads both.
-String? meshcoreFormOf(String raw) {
-  final uri = Uri.tryParse(raw.trim());
-  if (uri == null || !_isShareAddress(uri)) return null;
-  final path = uri.pathSegments.where((s) => s.isNotEmpty).toList();
-  if (path.length != 2) return null;
-  if (path[1] != 'channel' && path[1] != 'contact') return null;
-  if (uri.query.isNotEmpty || uri.fragment.isEmpty) return null;
-  return 'meshcore://${path[1]}/add?${uri.fragment}';
-}
-
-/// True for any `https://offband.app/add/...` address, well formed or not.
-bool _isShareAddress(Uri uri) =>
-    uri.scheme.toLowerCase() == 'https' &&
-    !uri.hasPort &&
-    shareLinkHosts.contains(uri.host.toLowerCase()) &&
-    uri.pathSegments.where((s) => s.isNotEmpty).firstOrNull == 'add';
-
 /// Parses [raw] into a link Offband can add, or null if it is not one.
 ShareLink? parseShareLink(String raw) {
-  final trimmed = meshcoreFormOf(raw) ?? raw.trim();
+  final trimmed = raw.trim();
   final channel = Channel.fromShareUri(trimmed);
   if (channel != null) return ChannelShareLink(channel);
   final contact = Contact.fromShareUri(trimmed);
@@ -136,7 +110,7 @@ class LinkRouter extends ChangeNotifier {
   void handleFromOs(Uri uri) {
     if (uri.scheme.toLowerCase() == 'meshcore') {
       handle(uri.toString());
-    } else if (_isShareAddress(uri)) {
+    } else if (isShareAddress(uri)) {
       handle(uri.toString());
       _clearAddressLink();
     }

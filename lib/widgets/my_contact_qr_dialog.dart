@@ -33,10 +33,19 @@ Future<void> showMyContactQrDialog(BuildContext context) {
     return Future<void>.value();
   }
 
+  final name = connector.selfName ?? '';
+  // This device is a companion.
   final uri = Contact.buildShareUri(
     publicKeyHex: keyHex,
-    name: connector.selfName ?? '',
-    // This device is a companion.
+    name: name,
+    type: advTypeChat,
+  );
+  // What they are told to send: it opens Offband, where the meshcore:// form
+  // can land in the stock app. The QR keeps the meshcore:// form, which the
+  // stock app scans. (#1311)
+  final link = Contact.buildShareLink(
+    publicKeyHex: keyHex,
+    name: name,
     type: advTypeChat,
   );
 
@@ -55,7 +64,7 @@ Future<void> showMyContactQrDialog(BuildContext context) {
             ),
             const SizedBox(height: 8),
             SelectableText(
-              uri,
+              link,
               style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
                 fontFamily: 'monospace',
                 color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
@@ -67,7 +76,7 @@ Future<void> showMyContactQrDialog(BuildContext context) {
       actions: [
         TextButton.icon(
           onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: uri));
+            await Clipboard.setData(ClipboardData(text: link));
             if (!dialogContext.mounted) return;
             showDismissibleSnackBar(
               dialogContext,

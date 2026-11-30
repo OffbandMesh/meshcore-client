@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/l10n.dart';
 import '../services/link_router.dart';
+import 'share_link_forms.dart';
 import '../utils/platform_info.dart';
 import '../helpers/snack_bar_builder.dart';
 

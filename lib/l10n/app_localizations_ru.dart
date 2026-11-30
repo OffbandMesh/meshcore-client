@@ -5273,6 +5273,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get contacts_contactLinkCopied => 'Contact link copied';
 
   @override
+  String get common_copyLink => 'Copy link';
+
+  @override
+  String get channels_channelLinkCopied => 'Channel link copied';
+
+  @override
   String get contacts_qrNeedsConnection =>
       'Connect to a radio first, so the app knows your public key.';
 

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshcore_open/helpers/share_link_forms.dart';
 import 'package:meshcore_open/models/channel.dart';
+import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/services/link_router.dart';
 
 // #1289: every share link goes through LinkRouter, which holds it until its
@@ -77,15 +79,20 @@ void main() {
                 as ChannelShareLink;
         expect(hashtag.channel.name, '#example');
 
-        final contact =
-            parseShareLink(
-                  https(host, 'contact', 'name=Bob&public_key=$_key&type=1'),
-                )
-                as ContactShareLink;
+        final link = https(host, 'contact', 'name=Bob&public_key=$_key&type=1');
+        final contact = parseShareLink(link) as ContactShareLink;
         expect(contact.contact.name, 'Bob');
-        // The add-contact dialog reads the link again, in the form it knows.
-        expect(contact.uri, _contactLink);
+        // Held as received; the add-contact dialog reads either form (#1311).
+        expect(contact.uri, link);
+        expect(Contact.fromShareUri(contact.uri)?.publicKeyHex, _key);
       }
+    });
+
+    test('read a hand-typed path in any case', () {
+      expect(
+        parseShareLink('https://offband.app/Add/Channel#name=%23example'),
+        isA<ChannelShareLink>(),
+      );
     });
 
     test('keep a name with reserved characters intact', () {
