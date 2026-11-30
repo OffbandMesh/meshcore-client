@@ -36,6 +36,7 @@ import 'services/block_service.dart';
 import 'services/window_geometry_service.dart';
 import 'services/store_consolidation_service.dart';
 import 'services/stale_history_sweep.dart';
+import 'services/stale_keyboard_inset_guard.dart';
 import 'services/storage_health_service.dart';
 import 'services/radio_preset_service.dart';
 import 'storage/cross_radio_copy_cleanup.dart';
@@ -214,6 +215,10 @@ void main() async {
       appLogger.info('App lifecycle: ${state.name}', tag: 'Lifecycle');
     },
   );
+
+  // Android keeps a keyboard inset after the keyboard is gone when the app is
+  // backgrounded mid-animation (#1231, flutter/flutter#191156).
+  StaleKeyboardInsetGuard.install();
 
   // Report why the previous process died, if it did (#906). Scheduled after the
   // first frame and deliberately not awaited: #334 is the leading hypothesis for
