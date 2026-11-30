@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../utils/app_logger.dart';
-import '../utils/platform_info.dart';
 import 'app_debug_log_service.dart';
 
 /// Android's own view of the keyboard, read from the window's root insets.
@@ -56,28 +56,21 @@ class StaleKeyboardInsetGuard with WidgetsBindingObserver {
     'meshcore_open/keyboard_insets',
   );
 
-  static StaleKeyboardInsetGuard? _installed;
-
-  /// Registers the guard with the binding. Android only; elsewhere a no-op.
-  static void install() {
-    if (!PlatformInfo.isAndroid || _installed != null) return;
-    final guard = StaleKeyboardInsetGuard(
-      flutterInsetBottom: () =>
-          WidgetsBinding
-              .instance
-              .platformDispatcher
-              .implicitView
-              ?.viewInsets
-              .bottom ??
-          0,
-      queryNative: _queryChannel,
-      reapplyInsets: _reapplyChannel,
-      log: (level, message) =>
-          appLogger.log(message, tag: 'KeyboardInset', level: level),
-    );
-    WidgetsBinding.instance.addObserver(guard);
-    _installed = guard;
-  }
+  /// The guard the app runs, talking to Android over the platform channel.
+  static StaleKeyboardInsetGuard forApp() => StaleKeyboardInsetGuard(
+    flutterInsetBottom: () =>
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .implicitView
+            ?.viewInsets
+            .bottom ??
+        0,
+    queryNative: _queryChannel,
+    reapplyInsets: _reapplyChannel,
+    log: (level, message) =>
+        appLogger.log(message, tag: 'KeyboardInset', level: level),
+  );
 
   static Future<NativeImeState?> _queryChannel() async {
     final state = await _channel.invokeMapMethod<String, Object?>(
@@ -198,4 +191,42 @@ class StaleKeyboardInsetGuard with WidgetsBindingObserver {
   }
 
   void dispose() => _timer?.cancel();
+}
+
+/// Runs a [StaleKeyboardInsetGuard] for as long as it is in the tree. Android
+/// only: the native side exists there alone, and web on an Android browser
+/// has no such channel.
+class StaleKeyboardInsetRepair extends StatefulWidget {
+  const StaleKeyboardInsetRepair({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<StaleKeyboardInsetRepair> createState() =>
+      _StaleKeyboardInsetRepairState();
+}
+
+class _StaleKeyboardInsetRepairState extends State<StaleKeyboardInsetRepair> {
+  StaleKeyboardInsetGuard? _guard;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final guard = _guard = StaleKeyboardInsetGuard.forApp();
+    WidgetsBinding.instance.addObserver(guard);
+  }
+
+  @override
+  void dispose() {
+    final guard = _guard;
+    if (guard != null) {
+      WidgetsBinding.instance.removeObserver(guard);
+      guard.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

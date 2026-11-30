@@ -216,10 +216,6 @@ void main() async {
     },
   );
 
-  // Android keeps a keyboard inset after the keyboard is gone when the app is
-  // backgrounded mid-animation (#1231, flutter/flutter#191156).
-  StaleKeyboardInsetGuard.install();
-
   // Report why the previous process died, if it did (#906). Scheduled after the
   // first frame and deliberately not awaited: #334 is the leading hypothesis for
   // the ANRs this exists to diagnose, so the collector must not itself add work
@@ -339,6 +335,12 @@ class MeshCoreApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Android keeps a keyboard inset after the keyboard is gone when the app is
+    // backgrounded mid-animation (#1231, flutter/flutter#191156).
+    return StaleKeyboardInsetRepair(child: _withProviders());
+  }
+
+  Widget _withProviders() {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: storageHealth),
