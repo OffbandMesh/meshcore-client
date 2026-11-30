@@ -1,9 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/l10n.dart';
+import '../services/link_router.dart';
 import '../utils/platform_info.dart';
 import '../helpers/snack_bar_builder.dart';
+
+/// Finds `meshcore://` share links in message text, which the stock URL
+/// linkifier does not, since it only knows http(s) and www. (#1289)
+class MeshcoreLinkifier extends Linkifier {
+  const MeshcoreLinkifier();
+
+  static final _link = RegExp(r'meshcore://[^\s<>"]+', caseSensitive: false);
+  static final _trailingPunctuation = RegExp(r'[.,;:!?]+$');
+
+  @override
+  List<LinkifyElement> parse(
+    List<LinkifyElement> elements,
+    LinkifyOptions options,
+  ) {
+    final out = <LinkifyElement>[];
+    for (final element in elements) {
+      if (element is! TextElement) {
+        out.add(element);
+        continue;
+      }
+      final text = element.text;
+      var last = 0;
+      for (final match in _link.allMatches(text)) {
+        // A sentence ending right after a link keeps its full stop.
+        final url = match[0]!.replaceFirst(_trailingPunctuation, '');
+        final end = match.start + url.length;
+        if (match.start > last) {
+          out.add(TextElement(text.substring(last, match.start)));
+        }
+        out.add(UrlElement(url));
+        last = end;
+      }
+      if (last < text.length) out.add(TextElement(text.substring(last)));
+    }
+    return out;
+  }
+}
 
 class LinkHandler {
   static TextStyle defaultLinkStyle(BuildContext context, TextStyle base) {
@@ -18,7 +57,11 @@ class LinkHandler {
     humanize: false,
     defaultToHttps: false,
   );
-  static const _linkifiers = [UrlLinkifier(), EmailLinkifier()];
+  static const _linkifiers = [
+    MeshcoreLinkifier(),
+    UrlLinkifier(),
+    EmailLinkifier(),
+  ];
 
   /// Returns a [SelectableLinkify] on desktop or a [Linkify] on mobile.
   static Widget buildLinkifyText({
@@ -69,6 +112,11 @@ class LinkHandler {
   }
 
   static Future<void> handleLinkTap(BuildContext context, String url) async {
+    // A share link opens Offband's own add confirmation, not the browser.
+    if (url.toLowerCase().startsWith('meshcore://')) {
+      context.read<LinkRouter>().handle(url);
+      return;
+    }
     // Show confirmation dialog
     final shouldOpen = await showDialog<bool>(
       context: context,

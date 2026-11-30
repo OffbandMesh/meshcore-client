@@ -465,7 +465,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "de": [
@@ -934,7 +939,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "es": [
@@ -1403,7 +1413,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "fr": [
@@ -1872,7 +1887,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "hu": [
@@ -2341,7 +2361,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "it": [
@@ -2810,7 +2835,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "ja": [
@@ -3279,7 +3309,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "ko": [
@@ -3748,7 +3783,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "nl": [
@@ -4217,7 +4257,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "pl": [
@@ -4686,7 +4731,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "pt": [
@@ -5155,7 +5205,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "ru": [
@@ -5624,7 +5679,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "sk": [
@@ -6093,7 +6153,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "sl": [
@@ -6562,7 +6627,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "sv": [
@@ -7031,7 +7101,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "uk": [
@@ -7500,7 +7575,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "zh": [
@@ -7969,6 +8049,11 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ]
 }

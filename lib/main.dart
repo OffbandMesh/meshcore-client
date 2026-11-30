@@ -22,6 +22,7 @@ import 'services/notification_service.dart';
 import 'services/ble_debug_log_service.dart';
 import 'services/app_debug_log_service.dart';
 import 'services/app_exit_info_service.dart';
+import 'services/link_router.dart';
 import 'services/region_scope_banner_service.dart';
 import 'services/failure_monitor.dart';
 import 'services/file_log_service.dart';
@@ -48,6 +49,7 @@ import 'widgets/storage_unavailable_banner.dart';
 import 'storage/prefs_manager.dart';
 import 'utils/app_logger.dart';
 import 'widgets/keep_screen_awake.dart';
+import 'widgets/link_router_host.dart';
 import 'widgets/ios_on_mac_notice.dart';
 import 'widgets/sponsor_prompt.dart';
 
@@ -361,6 +363,7 @@ class MeshCoreApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: radioPresetService),
         ChangeNotifierProvider(create: (_) => ObserverConfigService(connector)),
         ChangeNotifierProvider(create: (_) => RegionScopeBannerService()),
+        ChangeNotifierProvider(create: (_) => LinkRouter()),
       ],
       child: Consumer<AppSettingsService>(
         builder: (context, settingsService, child) {
@@ -439,8 +442,10 @@ class MeshCoreApp extends StatelessWidget {
             },
             home: (PlatformInfo.isWeb && !PlatformInfo.isChrome)
                 ? const ChromeRequiredScreen()
-                : const IosOnMacNoticeGate(
-                    child: SponsorPromptGate(child: ScannerScreen()),
+                : const LinkRouterHost(
+                    child: IosOnMacNoticeGate(
+                      child: SponsorPromptGate(child: ScannerScreen()),
+                    ),
                   ),
           );
         },

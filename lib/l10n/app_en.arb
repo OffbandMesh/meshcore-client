@@ -3964,5 +3964,30 @@
   "storage_resultFailed": "Could not finish, and some old copies may already have been cleared. Nothing was deleted that was not verified first, so your messages are intact.",
   "@storage_resultFailed": {
     "description": "Shown when the clear threw. It must not claim nothing happened, because the sweep deletes per key and may have cleared some before failing (#962)."
+  },
+  "link_invalid": "This link isn't a channel or contact that Offband can add.",
+  "@link_invalid": {
+    "description": "Persistent message when a tapped or opened meshcore:// link cannot be parsed (#1289)."
+  },
+  "link_waitingForRadio": "Connect a radio to add {name}. You'll be asked to confirm once it's connected.",
+  "@link_waitingForRadio": {
+    "description": "Persistent message when a share link arrives with no radio connected. The link is held until a radio connects (#1289).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "link_waitingForRadioContact": "Connect a radio to add this contact. You'll be asked to confirm once it's connected.",
+  "@link_waitingForRadioContact": {
+    "description": "As link_waitingForRadio, for a contact advert link, which carries no readable name (#1289)."
+  },
+  "link_addContactTitle": "Add Contact",
+  "@link_addContactTitle": {
+    "description": "Title of the confirmation for a tapped contact advert link (#1289)."
+  },
+  "link_importAdvertConfirm": "Add the contact in this link to your radio?",
+  "@link_importAdvertConfirm": {
+    "description": "Confirmation body for a tapped meshcore:// contact advert link. The name is inside the signed advert, so it cannot be shown here (#1289)."
   }
 }

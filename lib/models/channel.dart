@@ -114,6 +114,10 @@ class Channel {
 
   /// Parses a channel from a reference-app share URI, or null if malformed.
   /// [index] is the local slot the caller assigns on add. (#161)
+  ///
+  /// A hashtag channel's key is derived from its name, so a link naming one
+  /// needs no `secret=`; "#public" means the real Public, as everywhere else
+  /// (#1896). (#1289)
   static Channel? fromShareUri(String uri, {int index = 0}) {
     final parsed = Uri.tryParse(uri.trim());
     if (parsed == null || parsed.scheme != 'meshcore') return null;
@@ -121,12 +125,32 @@ class Channel {
     if (parsed.path.replaceAll('/', '') != 'add') return null;
     final name = parsed.queryParameters['name'];
     final secret = parsed.queryParameters['secret'];
-    if (name == null || secret == null) return null;
+    if (name == null) return null;
+    if (secret == null) return _fromHashtagName(name, index);
     try {
       return Channel(index: index, name: name, psk: parsePskHex(secret));
     } catch (_) {
       return null;
     }
+  }
+
+  static Channel? _fromHashtagName(String name, int index) {
+    final trimmed = name.trim();
+    if (!trimmed.startsWith('#')) return null;
+    final bare = trimmed.substring(1).trim();
+    if (bare.isEmpty) return null;
+    if (hashtagMeansPublic(bare)) {
+      return Channel(
+        index: index,
+        name: 'Public',
+        psk: parsePskHex(publicChannelPsk),
+      );
+    }
+    return Channel(
+      index: index,
+      name: '#$bare',
+      psk: derivePskFromHashtag(bare),
+    );
   }
 
   /// True if [uri] is a valid channel share URI. (#161)
