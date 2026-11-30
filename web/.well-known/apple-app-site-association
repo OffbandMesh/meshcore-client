@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["63VU9LBN3A.app.offband.meshcore.ios"],
+        "components": [{ "/": "/add/*" }]
+      }
+    ]
+  }
+}
