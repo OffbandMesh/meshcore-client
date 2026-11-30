@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 
 import '../connector/meshcore_protocol.dart';
+import '../helpers/share_link_forms.dart';
 import 'community.dart';
 
 enum ChannelType { public, private, hashtag, communityPublic, communityHashtag }
@@ -112,14 +113,22 @@ class Channel {
   String toShareUri() =>
       'meshcore://channel/add?name=${Uri.encodeComponent(name)}&secret=$pskHex';
 
+  /// The `https://offband.app/add/channel#...` twin of [toShareUri], for
+  /// Copy Link: it opens Offband, where the `meshcore://` form can land in
+  /// the stock app. QR codes keep [toShareUri], so the stock app can still
+  /// scan them. (#1311)
+  String toShareLink() => httpsFormOf(toShareUri());
+
   /// Parses a channel from a reference-app share URI, or null if malformed.
   /// [index] is the local slot the caller assigns on add. (#161)
   ///
   /// A hashtag channel's key is derived from its name, so a link naming one
   /// needs no `secret=`; "#public" means the real Public, as everywhere else
   /// (#1896). (#1289)
+  ///
+  /// The `https://offband.app/add/channel#...` form reads the same (#1311).
   static Channel? fromShareUri(String uri, {int index = 0}) {
-    final parsed = Uri.tryParse(uri.trim());
+    final parsed = Uri.tryParse(toMeshcoreForm(uri));
     if (parsed == null || parsed.scheme != 'meshcore') return null;
     if (parsed.host != 'channel') return null;
     if (parsed.path.replaceAll('/', '') != 'add') return null;

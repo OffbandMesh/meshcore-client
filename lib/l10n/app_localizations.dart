@@ -8836,6 +8836,18 @@ abstract class AppLocalizations {
   /// **'Contact link copied'**
   String get contacts_contactLinkCopied;
 
+  /// No description provided for @common_copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get common_copyLink;
+
+  /// No description provided for @channels_channelLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel link copied'**
+  String get channels_channelLinkCopied;
+
   /// No description provided for @contacts_qrNeedsConnection.
   ///
   /// In en, this message translates to:

@@ -2201,6 +2201,8 @@ class _ChannelsScreenState extends State<ChannelsScreen>
     QrCodeShareDialog.show(
       context: context,
       data: channel.toShareUri(),
+      link: channel.toShareLink(),
+      linkCopiedMessage: context.l10n.channels_channelLinkCopied,
       title: context.l10n.channels_shareQrTitle,
       instructions: context.l10n.channels_shareQrInstructions(channel.name),
       embeddedImage: Image.asset(
