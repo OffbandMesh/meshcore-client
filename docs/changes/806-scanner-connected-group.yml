@@ -1,0 +1,6 @@
+schema_version: 1
+issue: 806
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: The scanner groups non-radio devices already connected to the phone under "Connected to this phone", stops listing a device that proved not to be a radio, and the Windows scan lists radio names only (#807, #808, #809). Also the record for the 1.8.3 promotion, which carries those strings.
