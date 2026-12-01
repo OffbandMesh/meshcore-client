@@ -89,6 +89,132 @@ void main() {
           isNull,
         );
       });
+
+      test('rejects two emoji, which MeshCore One treats as chat', () {
+        expect(
+          PocketMeshReaction.parse(
+            '\u{1F44D}\u{1F44D}@[Node]\ndyps6yf0',
+            isDm: false,
+          ),
+          isNull,
+        );
+      });
+    });
+
+    // MeshCore One 1.4.1+ (their commit 5d63d5fc) sends channel reactions
+    // mention-first, with no separator after the `]`. Vectors are real
+    // captures from the owner's frame logs, GH #690.
+    group('parse, channel form, mention-first (GH #659)', () {
+      const captures = [
+        (
+          wire: '@[Shepherd]\u{1F44D}\nf8pv8797',
+          sender: 'Shepherd',
+          emoji: '\u{1F44D}',
+          targetText: '\u{2615}\u{1F441}\u{2615}',
+          targetTs: 1790594378,
+        ),
+        (
+          wire: '@[MilkWeed\u{1FAB4}]\u{2615}\u{FE0F}\n3b028mg2',
+          sender: 'MilkWeed\u{1FAB4}',
+          emoji: '\u{2615}\u{FE0F}',
+          targetText:
+              'Coffee \u{2615}\u{FE0F} \u{2615}\u{FE0F} and good morning '
+              'from Kettering\u{2757}\u{FE0F}',
+          targetTs: 1790594340,
+        ),
+        (
+          wire: '@[Tom]\u{1F44B}\n5zsea456',
+          sender: 'Tom',
+          emoji: '\u{1F44B}',
+          targetText: 'I just went past Tipp City. Hello Tipp City!',
+          targetTs: 1790594712,
+        ),
+      ];
+
+      for (final c in captures) {
+        test('parses the capture ${c.wire.split('\n').last}', () {
+          final parsed = PocketMeshReaction.parse(c.wire, isDm: false);
+
+          expect(parsed, isNotNull);
+          expect(parsed!.emoji, c.emoji);
+          expect(parsed.targetSenderName, c.sender);
+          expect(
+            parsed.targetHash,
+            PocketMeshReaction.computeHash(c.targetText, c.targetTs),
+            reason: 'the hash must still identify the target message',
+          );
+        });
+      }
+
+      test('accepts an emoji with a variation selector', () {
+        final parsed = PocketMeshReaction.parse(
+          '@[Shepherd]\u{1F44D}\u{FE0F}\nf8pv8797',
+          isDm: false,
+        );
+        expect(parsed?.emoji, '\u{1F44D}\u{FE0F}');
+      });
+
+      test('rejects a mention followed by text', () {
+        expect(
+          PocketMeshReaction.parse(
+            '@[Bob]\u{1F44D} nice one\ndyps6yf0',
+            isDm: false,
+          ),
+          isNull,
+        );
+      });
+
+      test('rejects a mention followed by two emoji', () {
+        expect(
+          PocketMeshReaction.parse(
+            '@[Bob]\u{1F44D}\u{1F44D}\ndyps6yf0',
+            isDm: false,
+          ),
+          isNull,
+        );
+      });
+
+      test(
+        'rejects a space before the emoji, as the reference parser does',
+        () {
+          expect(
+            PocketMeshReaction.parse('@[Bob] \u{1F44D}\ndyps6yf0', isDm: false),
+            isNull,
+          );
+        },
+      );
+
+      test('rejects an empty sender', () {
+        expect(
+          PocketMeshReaction.parse('@[]\u{1F44D}\ndyps6yf0', isDm: false),
+          isNull,
+        );
+      });
+
+      test('rejects nothing after the mention', () {
+        expect(
+          PocketMeshReaction.parse('@[Bob]\ndyps6yf0', isDm: false),
+          isNull,
+        );
+      });
+
+      test('rejects an unterminated mention', () {
+        expect(
+          PocketMeshReaction.parse('@[Bob\u{1F44D}\ndyps6yf0', isDm: false),
+          isNull,
+        );
+      });
+
+      test('an ordinary message that starts with a mention stays chat', () {
+        expect(PocketMeshReaction.parse('@[You] hi', isDm: false), isNull);
+      });
+
+      test('is rejected in a direct conversation', () {
+        expect(
+          PocketMeshReaction.parse('@[Tom]\u{1F44B}\n5zsea456', isDm: true),
+          isNull,
+        );
+      });
     });
 
     group('parse, direct form', () {
@@ -107,6 +233,13 @@ void main() {
       test('rejects the channel form', () {
         expect(
           PocketMeshReaction.parse('\u{1F44D}@[Node]\ndyps6yf0', isDm: true),
+          isNull,
+        );
+      });
+
+      test('rejects two emoji, which MeshCore One treats as chat', () {
+        expect(
+          PocketMeshReaction.parse('\u{1F44D}\u{1F44D}\ndyps6yf0', isDm: true),
           isNull,
         );
       });
@@ -140,6 +273,39 @@ void main() {
 
       test('nothing before the newline', () {
         expect(PocketMeshReaction.parse('\ndyps6yf0', isDm: true), isNull);
+      });
+
+      test('accepts keycap emoji, which start with a digit, # or *', () {
+        // One grapheme of base + U+FE0F + U+20E3. MeshCore One accepts these.
+        for (final keycap in [
+          '#\u{FE0F}\u{20E3}',
+          '*\u{FE0F}\u{20E3}',
+          '1\u{FE0F}\u{20E3}',
+          '0\u{20E3}',
+        ]) {
+          expect(
+            PocketMeshReaction.parse('$keycap\ndyps6yf0', isDm: true)?.emoji,
+            keycap,
+            reason: 'should accept $keycap',
+          );
+        }
+        expect(
+          PocketMeshReaction.parse(
+            '@[Bob]1\u{FE0F}\u{20E3}\ndyps6yf0',
+            isDm: false,
+          ),
+          isNotNull,
+        );
+      });
+
+      test('a bare digit, # or * is not an emoji', () {
+        for (final plain in ['1', '#', '*']) {
+          expect(
+            PocketMeshReaction.parse('$plain\ndyps6yf0', isDm: true),
+            isNull,
+            reason: '$plain alone is text',
+          );
+        }
       });
 
       test('a sentence starting with an arrow is not a reaction', () {
