@@ -56,6 +56,8 @@ Once connected, the app opens on three tabs:
 
 The top of each tab shows your radio's name, battery level and the signal of the
 last packet it heard. The menu button at the top left opens the side panel,
-which holds your channel list, **Disconnect** and **Settings**.
+which holds your channel list, **Disconnect** and **Settings**. Disconnecting
+from any tab, or the radio dropping the connection, takes you back to the
+connect page.
 
 ![Side panel](../assets/android/channel-drawer.jpg)

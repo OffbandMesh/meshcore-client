@@ -1,0 +1,6 @@
+schema_version: 1
+issue: 1334
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: Disconnecting from the Map tab, or the radio dropping while it is open, now returns to the connect page like the Contacts and Channels tabs; the manual says so for every tab.
