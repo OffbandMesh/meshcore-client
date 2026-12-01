@@ -1499,7 +1499,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Sök kontakter...';
+    return 'Sök $number$str kontakter...';
   }
 
   @override

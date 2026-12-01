@@ -1509,7 +1509,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Zoek contacten...';
+    return 'Zoek $number$str contacten...';
   }
 
   @override

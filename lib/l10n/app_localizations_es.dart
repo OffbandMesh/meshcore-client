@@ -1513,7 +1513,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Buscar contactos...';
+    return 'Buscar $number$str contactos...';
   }
 
   @override

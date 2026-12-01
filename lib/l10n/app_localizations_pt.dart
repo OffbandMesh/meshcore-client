@@ -1515,7 +1515,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Pesquisar contatos...';
+    return 'Pesquisar $number$str contatos...';
   }
 
   @override

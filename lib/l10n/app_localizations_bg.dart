@@ -1520,7 +1520,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Търсене на контакти...';
+    return 'Търсене на $number$str контакти...';
   }
 
   @override

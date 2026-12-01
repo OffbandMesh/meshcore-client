@@ -1512,7 +1512,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Пошук контактів...';
+    return 'Пошук $number$str контактів...';
   }
 
   @override
