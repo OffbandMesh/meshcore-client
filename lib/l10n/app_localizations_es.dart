@@ -1023,11 +1023,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sponsorPrompt_never => 'Never Show Again';
 
   @override
-  String get iosOnMac_title => 'iPhone app on a Mac';
+  String get iosOnMac_title => 'iPad app on a Mac';
 
   @override
   String get iosOnMac_body =>
-      'This is the iPhone version of Offband MeshCore. It\'s made for iPhone and iPad, so on a Mac it runs in a fixed phone-sized window.';
+      'This is the iPhone and iPad version of Offband MeshCore. It\'s made for touch screens, so on a Mac some things may look or work differently.';
 
   @override
   String get settings_aboutLinkFailed => 'Could not open the link';
@@ -1513,7 +1513,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String contacts_searchContacts(int number, String str) {
-    return 'Buscar contactos...';
+    return 'Buscar $number$str contactos...';
   }
 
   @override
@@ -5266,6 +5266,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get contacts_contactLinkCopied => 'Contact link copied';
 
   @override
+  String get common_copyLink => 'Copy link';
+
+  @override
+  String get channels_channelLinkCopied => 'Channel link copied';
+
+  @override
   String get contacts_qrNeedsConnection =>
       'Connect to a radio first, so the app knows your public key.';
 
@@ -6172,6 +6178,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get setRegionScope_noPath => 'No stored path';
 
   @override
+  String setRegionScope_banner(String name) {
+    return 'Messages ride region $name';
+  }
+
+  @override
+  String get setRegionScope_bannerDismiss => 'Dismiss';
+
+  @override
   String get storage_title => 'Storage';
 
   @override
@@ -6231,4 +6245,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storage_resultFailed =>
       'Could not finish, and some old copies may already have been cleared. Nothing was deleted that was not verified first, so your messages are intact.';
+
+  @override
+  String get link_invalid =>
+      'This link isn\'t a channel or contact that Offband can add.';
+
+  @override
+  String link_waitingForRadio(String name) {
+    return 'Connect a radio to add $name. You\'ll be asked to confirm once it\'s connected.';
+  }
+
+  @override
+  String get link_waitingForRadioContact =>
+      'Connect a radio to add this contact. You\'ll be asked to confirm once it\'s connected.';
+
+  @override
+  String get link_addContactTitle => 'Add Contact';
+
+  @override
+  String get link_importAdvertConfirm =>
+      'Add the contact in this link to your radio?';
 }

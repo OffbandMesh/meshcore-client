@@ -59,4 +59,45 @@ void main() {
       expect(Channel.isValidShareUri('not a uri at all'), isFalse);
     });
   });
+
+  group('Hashtag share link without a secret (#1289)', () {
+    // The keys in the reference links above are the hashtag keys, so a link
+    // without a secret must derive exactly those.
+    test('derives the same key the reference app shares', () {
+      final echo = Channel.fromShareUri('meshcore://channel/add?name=%23echo');
+      expect(echo, isNotNull);
+      expect(echo!.name, '#echo');
+      expect(echo.pskHex, '5d25cf40b1f5b4a7eb0cf9703634a948');
+
+      final test = Channel.fromShareUri('meshcore://channel/add?name=%23test');
+      expect(test!.pskHex, '9cd8fcf22a47333b591d96a2b848b73f');
+    });
+
+    test('#public means the real Public channel', () {
+      final ch = Channel.fromShareUri('meshcore://channel/add?name=%23Public');
+      expect(ch, isNotNull);
+      expect(ch!.name, 'Public');
+      expect(ch.pskHex, Channel.publicChannelPsk);
+    });
+
+    test('a name that is not a hashtag still needs a secret', () {
+      expect(Channel.fromShareUri('meshcore://channel/add?name=x'), isNull);
+      expect(Channel.fromShareUri('meshcore://channel/add?name=%23'), isNull);
+      expect(
+        Channel.fromShareUri('meshcore://channel/add?name=%23%20'),
+        isNull,
+      );
+      expect(Channel.fromShareUri('meshcore://channel/add'), isNull);
+    });
+
+    test('a blank name is refused, even with a secret', () {
+      expect(
+        Channel.fromShareUri(
+          'meshcore://channel/add?name=%20%20'
+          '&secret=00112233445566778899aabbccddeeff',
+        ),
+        isNull,
+      );
+    });
+  });
 }

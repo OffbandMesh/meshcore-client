@@ -208,6 +208,9 @@ jobs:
       - name: Assert the IPA holds its native-asset frameworks (#1037)
         run: bash .github/scripts/ios-assert-frameworks.sh "${APP}"
 
+      - name: Assert the IPA runs natively on iPad (#1340)
+        run: bash .github/scripts/ios-assert-ipad.sh "${APP}"
+
       - name: Assert the IPA's identity and version
         run: |
           set -eu
@@ -246,6 +249,26 @@ jobs:
             exit 1
           fi
           echo "IPA signing verified."
+
+      # Universal Links (#1329). Without this entitlement in the signed app, iOS
+      # never fetches apple-app-site-association and offband.app links open in
+      # Safari, with no build error. Checked against a wrong domain first, so it
+      # is shown able to fail on every run.
+      - name: Verify the IPA claims the offband.app link domains
+        run: |
+          set -eu
+          ENT="$(codesign -d --entitlements :- "${APP}" 2>/dev/null)"
+          if printf '%s\n' "${ENT}" | grep -qF "<string>applinks:not-this-domain.example</string>"; then
+            echo "::error::The entitlement check accepted a wrong domain."
+            exit 1
+          fi
+          for domain in offband.app dev.offband.app; do
+            if ! printf '%s\n' "${ENT}" | grep -qF "<string>applinks:${domain}</string>"; then
+              echo "::error::The signed app does not claim applinks:${domain}."
+              exit 1
+            fi
+          done
+          echo "Associated domains present in the signed app."
 
       - name: Install the App Store Connect API key
         env:

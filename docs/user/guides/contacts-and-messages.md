@@ -25,8 +25,13 @@ the menu at the top right under **Discovered Contacts**.
 ![Contacts menu](../assets/android/contacts-menu.png)
 
 The same menu can add a contact by public key or by scanning their QR code, and
-shows **My contact QR** for others to scan. The QR's link works even if the other
-person has never heard your advert.
+shows **My contact QR** for others to scan. Under the code is your contact link,
+which **Copy** puts on the clipboard to send in a text or a chat. The code and the
+link work even if the other person has never heard your advert. See
+[Open a shared link](channels.md#open-a-shared-link) for what happens when they
+tap it.
+
+You can also paste a contact link into **Add by public key**.
 
 ![My contact QR](../assets/android/my-contact-qr.png)
 

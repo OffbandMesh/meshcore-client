@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:meshcore_open/utils/app_logger.dart';
 
 import '../connector/meshcore_protocol.dart';
+import '../helpers/share_link_forms.dart';
 
 class Contact {
   final Uint8List publicKey;
@@ -354,6 +355,18 @@ class Contact {
       '&public_key=$publicKeyHex'
       '&type=$type';
 
+  /// The `https://offband.app/add/contact#...` twin of [buildShareUri], for
+  /// Share and Copy Link: it opens Offband, where the `meshcore://` form can
+  /// land in the stock app. QR codes keep [buildShareUri], so the stock app
+  /// can still scan them. (#1311)
+  static String buildShareLink({
+    required String publicKeyHex,
+    required String name,
+    int type = advTypeChat,
+  }) => httpsFormOf(
+    buildShareUri(publicKeyHex: publicKeyHex, name: name, type: type),
+  );
+
   /// The body of one compact channel share, `<key:type:name>`, captured
   /// without its delimiters. `[^>]*` cannot cross a closing bracket, so each
   /// card matches individually even when several sit in one message.
@@ -468,8 +481,10 @@ class Contact {
   /// Returns null for the fork's older `meshcore://<raw advert hex>` form,
   /// whose host is the leading hex rather than `contact`. Callers keep handling
   /// that separately: it carries a full signed advert and is strictly richer.
+  ///
+  /// The `https://offband.app/add/contact#...` form reads the same (#1311).
   static Contact? fromShareUri(String uri) {
-    final parsed = Uri.tryParse(uri.trim());
+    final parsed = Uri.tryParse(toMeshcoreForm(uri));
     if (parsed == null || parsed.scheme != 'meshcore') return null;
     if (parsed.host != 'contact') return null;
     if (parsed.path.replaceAll('/', '') != 'add') return null;

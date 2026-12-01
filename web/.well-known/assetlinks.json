@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.offband.meshcore",
+      "sha256_cert_fingerprints": [
+        "E7:DA:8C:D5:BF:22:AC:3E:DA:7C:B9:54:B8:B1:20:A1:8B:6C:43:82:D1:B6:E6:FD:D2:04:DD:ED:DD:AF:54:88"
+      ]
+    }
+  }
+]

@@ -8,8 +8,9 @@ import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 
-/// Tells a Mac user they are running the iPhone app (#1140). Shown once per
-/// app version. No link to the macOS download, by the owner's decision.
+/// Tells a Mac user they are running the iPhone and iPad app (#1140, #1340).
+/// Shown once per app version. No link to the macOS download, by the owner's
+/// decision.
 class IosOnMacNotice {
   static const String shownForKey = 'ios_on_mac_notice_shown_for';
   static const MethodChannel _channel = MethodChannel('offband/platform');

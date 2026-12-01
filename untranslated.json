@@ -325,6 +325,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -449,6 +451,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -463,7 +467,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "de": [
@@ -792,6 +801,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -916,6 +927,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -930,7 +943,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "es": [
@@ -1259,6 +1277,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -1383,6 +1403,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -1397,7 +1419,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "fr": [
@@ -1726,6 +1753,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -1850,6 +1879,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -1864,7 +1895,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "hu": [
@@ -2193,6 +2229,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -2317,6 +2355,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -2331,7 +2371,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "it": [
@@ -2660,6 +2705,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -2784,6 +2831,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -2798,7 +2847,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "ja": [
@@ -3127,6 +3181,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -3251,6 +3307,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -3265,7 +3323,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "ko": [
@@ -3594,6 +3657,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -3718,6 +3783,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -3732,7 +3799,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "nl": [
@@ -4061,6 +4133,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -4185,6 +4259,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -4199,7 +4275,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "pl": [
@@ -4528,6 +4609,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -4652,6 +4735,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -4666,7 +4751,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "pt": [
@@ -4995,6 +5085,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -5119,6 +5211,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -5133,7 +5227,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "ru": [
@@ -5462,6 +5561,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -5586,6 +5687,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -5600,7 +5703,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "sk": [
@@ -5929,6 +6037,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -6053,6 +6163,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -6067,7 +6179,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "sl": [
@@ -6396,6 +6513,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -6520,6 +6639,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -6534,7 +6655,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "sv": [
@@ -6863,6 +6989,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -6987,6 +7115,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -7001,7 +7131,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "uk": [
@@ -7330,6 +7465,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -7454,6 +7591,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -7468,7 +7607,12 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ],
 
   "zh": [
@@ -7797,6 +7941,8 @@
     "contacts_myContactQr",
     "contacts_myContactQrInstructions",
     "contacts_contactLinkCopied",
+    "common_copyLink",
+    "channels_channelLinkCopied",
     "contacts_qrNeedsConnection",
     "contacts_scanContactQr",
     "contacts_scanContactQrInstructions",
@@ -7921,6 +8067,8 @@
     "setRegionScope_searchRepeaters",
     "setRegionScope_pathNote",
     "setRegionScope_noPath",
+    "setRegionScope_banner",
+    "setRegionScope_bannerDismiss",
     "storage_title",
     "storage_databaseSize",
     "storage_staleHint",
@@ -7935,6 +8083,11 @@
     "storage_confirmIrreversible",
     "storage_confirmKeptBack",
     "storage_confirmAction",
-    "storage_resultFailed"
+    "storage_resultFailed",
+    "link_invalid",
+    "link_waitingForRadio",
+    "link_waitingForRadioContact",
+    "link_addContactTitle",
+    "link_importAdvertConfirm"
   ]
 }

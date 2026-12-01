@@ -1,0 +1,10 @@
+Offband MeshCore 1.8.2
+
+New: tap a channel or contact link to add it.
+Direct messages flood when their route fails. The Direct path option was removed.
+Contacts are kept only when your radio confirms them; prune stale ones.
+Region scope stays on its channel after a sync, with a banner.
+Send logs to Offband, encrypted.
+Switching radios no longer mixes up messages.
+Android 17: the chat no longer stays shrunk after the keyboard closes.
+All changes: github.com/OffbandMesh/meshcore-client/releases

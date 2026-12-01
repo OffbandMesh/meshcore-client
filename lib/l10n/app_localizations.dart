@@ -1837,13 +1837,13 @@ abstract class AppLocalizations {
   /// No description provided for @iosOnMac_title.
   ///
   /// In en, this message translates to:
-  /// **'iPhone app on a Mac'**
+  /// **'iPad app on a Mac'**
   String get iosOnMac_title;
 
   /// No description provided for @iosOnMac_body.
   ///
   /// In en, this message translates to:
-  /// **'This is the iPhone version of Offband MeshCore. It\'s made for iPhone and iPad, so on a Mac it runs in a fixed phone-sized window.'**
+  /// **'This is the iPhone and iPad version of Offband MeshCore. It\'s made for touch screens, so on a Mac some things may look or work differently.'**
   String get iosOnMac_body;
 
   /// No description provided for @settings_aboutLinkFailed.
@@ -8836,6 +8836,18 @@ abstract class AppLocalizations {
   /// **'Contact link copied'**
   String get contacts_contactLinkCopied;
 
+  /// No description provided for @common_copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get common_copyLink;
+
+  /// No description provided for @channels_channelLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel link copied'**
+  String get channels_channelLinkCopied;
+
   /// No description provided for @contacts_qrNeedsConnection.
   ///
   /// In en, this message translates to:
@@ -10282,6 +10294,18 @@ abstract class AppLocalizations {
   /// **'No stored path'**
   String get setRegionScope_noPath;
 
+  /// Banner on a region-scoped channel; tapping it opens Set Region Scope (#1258).
+  ///
+  /// In en, this message translates to:
+  /// **'Messages ride region {name}'**
+  String setRegionScope_banner(String name);
+
+  /// No description provided for @setRegionScope_bannerDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get setRegionScope_bannerDismiss;
+
   /// No description provided for @storage_title.
   ///
   /// In en, this message translates to:
@@ -10371,6 +10395,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not finish, and some old copies may already have been cleared. Nothing was deleted that was not verified first, so your messages are intact.'**
   String get storage_resultFailed;
+
+  /// Persistent message when a tapped or opened meshcore:// link cannot be parsed (#1289).
+  ///
+  /// In en, this message translates to:
+  /// **'This link isn\'t a channel or contact that Offband can add.'**
+  String get link_invalid;
+
+  /// Persistent message when a share link arrives with no radio connected. The link is held until a radio connects (#1289).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a radio to add {name}. You\'ll be asked to confirm once it\'s connected.'**
+  String link_waitingForRadio(String name);
+
+  /// As link_waitingForRadio, for a contact advert link, which carries no readable name (#1289).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a radio to add this contact. You\'ll be asked to confirm once it\'s connected.'**
+  String get link_waitingForRadioContact;
+
+  /// Title of the confirmation for a tapped contact advert link (#1289).
+  ///
+  /// In en, this message translates to:
+  /// **'Add Contact'**
+  String get link_addContactTitle;
+
+  /// Confirmation body for a tapped meshcore:// contact advert link. The name is inside the signed advert, so it cannot be shown here (#1289).
+  ///
+  /// In en, this message translates to:
+  /// **'Add the contact in this link to your radio?'**
+  String get link_importAdvertConfirm;
 }
 
 class _AppLocalizationsDelegate

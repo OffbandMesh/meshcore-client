@@ -544,8 +544,8 @@
   "sponsorPrompt_anytime": "You can support Offband anytime from About in Settings, or at offband.org/donate.",
   "sponsorPrompt_notNow": "Not now",
   "sponsorPrompt_never": "Never Show Again",
-  "iosOnMac_title": "iPhone app on a Mac",
-  "iosOnMac_body": "This is the iPhone version of Offband MeshCore. It's made for iPhone and iPad, so on a Mac it runs in a fixed phone-sized window.",
+  "iosOnMac_title": "iPad app on a Mac",
+  "iosOnMac_body": "This is the iPhone and iPad version of Offband MeshCore. It's made for touch screens, so on a Mac some things may look or work differently.",
   "settings_aboutLinkFailed": "Could not open the link",
   "settings_aboutOpenMeteoAttribution": "LOS elevation data: Open-Meteo (CC BY 4.0)",
   "settings_aboutPresetsAttribution": "Regional radio presets: MeshCore's suggested settings, maintained by Liam Cottle (api.meshcore.nz), with Offband additions.",
@@ -3186,6 +3186,8 @@
   "contacts_myContactQr": "My contact QR",
   "contacts_myContactQrInstructions": "Have them scan this, or send them the link below. It works even if they have never heard your advert.",
   "contacts_contactLinkCopied": "Contact link copied",
+  "common_copyLink": "Copy link",
+  "channels_channelLinkCopied": "Channel link copied",
   "contacts_qrNeedsConnection": "Connect to a radio first, so the app knows your public key.",
   "contacts_scanContactQr": "Scan contact QR",
   "contacts_scanContactQrInstructions": "Point the camera at a MeshCore contact QR",
@@ -3874,6 +3876,14 @@
   "setRegionScope_searchRepeaters": "Search repeaters",
   "setRegionScope_pathNote": "You can only discover regions from a repeater you have a stored path to.",
   "setRegionScope_noPath": "No stored path",
+  "setRegionScope_banner": "Messages ride region {name}",
+  "@setRegionScope_banner": {
+    "description": "Banner on a region-scoped channel; tapping it opens Set Region Scope (#1258).",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "setRegionScope_bannerDismiss": "Dismiss",
   "storage_title": "Storage",
   "storage_databaseSize": "Message database: {size}",
   "@storage_databaseSize": {
@@ -3956,5 +3966,30 @@
   "storage_resultFailed": "Could not finish, and some old copies may already have been cleared. Nothing was deleted that was not verified first, so your messages are intact.",
   "@storage_resultFailed": {
     "description": "Shown when the clear threw. It must not claim nothing happened, because the sweep deletes per key and may have cleared some before failing (#962)."
+  },
+  "link_invalid": "This link isn't a channel or contact that Offband can add.",
+  "@link_invalid": {
+    "description": "Persistent message when a tapped or opened meshcore:// link cannot be parsed (#1289)."
+  },
+  "link_waitingForRadio": "Connect a radio to add {name}. You'll be asked to confirm once it's connected.",
+  "@link_waitingForRadio": {
+    "description": "Persistent message when a share link arrives with no radio connected. The link is held until a radio connects (#1289).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "link_waitingForRadioContact": "Connect a radio to add this contact. You'll be asked to confirm once it's connected.",
+  "@link_waitingForRadioContact": {
+    "description": "As link_waitingForRadio, for a contact advert link, which carries no readable name (#1289)."
+  },
+  "link_addContactTitle": "Add Contact",
+  "@link_addContactTitle": {
+    "description": "Title of the confirmation for a tapped contact advert link (#1289)."
+  },
+  "link_importAdvertConfirm": "Add the contact in this link to your radio?",
+  "@link_importAdvertConfirm": {
+    "description": "Confirmation body for a tapped meshcore:// contact advert link. The name is inside the signed advert, so it cannot be shown here (#1289)."
   }
 }

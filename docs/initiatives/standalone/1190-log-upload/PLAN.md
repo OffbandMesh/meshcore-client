@@ -4,21 +4,22 @@
 |---|---|
 | **Feature** | [#1190](https://github.com/OffbandMesh/meshcore-client/issues/1190) · Citadel `meshcore-open-oe5` (plan) |
 | **Serves** | Standalone. Makes every bug report arrive with its log. |
-| **Status** | Draft. Approved when this PR merges. |
+| **Status** | Approved (#1197, 2026-11-25). Delivered and signed off 2026-11-30; results in [OUTCOMES.md](OUTCOMES.md). |
 | **Owner** | @Strycher |
-| **Last updated** | 2026-11-25 |
+| **Last updated** | 2026-11-30 |
 
 ## At a glance
 
 - **What:** a **Send to Offband** button that redacts, encrypts and uploads the app's logs, opens a private intake issue with a short reference code, and alerts you.
 - **Why now:** users must export a log and then email or attach it. Most don't, so most bugs arrive without one.
-- **How:** six Epics.
+- **How:** seven Epics. G was added on 2026-11-29, after approval; the plan as approved had six.
   - A: a Cloudflare intake service.
   - B: the log package and a password and PIN redactor.
   - C: the encrypted upload and its screen.
   - D: an offer to send after a crash, ANR or unexpected exit.
   - E: your one-command pull tool.
   - F: the privacy policy and store disclosures.
+  - G: Integration Testing of the whole feature, ending with OUTCOMES.md.
 - **Done when:** a user taps Send and gets a code. You get an alert and an issue, and `offband_logs.py pull <code>` leaves a decrypted, unpacked log in `debug_logs/`. offband-prod is untouched.
 
 ## 1. Diagnosis
@@ -107,10 +108,25 @@ Tasks are 3 to 4 points. Each Epic ends with a verification task and gets one PR
 | **F2 · Store disclosures:** Play Data Safety ("Crash logs" and "Diagnostics": optional, encrypted in transit, deletable) and the App Store privacy labels to match. Done through an API where one exists; otherwise you paste text I give you. | 2 |
 | **F3 · Epic verification** | 1 |
 
+### Epic G: Integration Testing ([#1300](https://github.com/OffbandMesh/meshcore-client/issues/1300))
+
+Added 2026-11-29. The DifferentWire work-item standard requires a Feature's last Epic to be Integration Testing: it proves Epics A to F working together, on top of each Epic's own verification.
+
+| Task | Pts |
+|---|---|
+| **G1 · Android send:** a real Android build sends; the code on screen matches its intake issue. | 1 |
+| **G2 · Windows send:** the same, from a real Windows build. | 1 |
+| **G3 · Pull and redaction:** the owner pulls real uploads; they decrypt, unpack and are marked seen, with passwords and PINs blank. | 1 |
+| **G4 · Failure offer:** after an exit, crash or ANR on hardware, the next launch offers to send. | 1 |
+| **G5 · Intake refusals:** the size-cap, header and rate-limit tests pass in log-intake CI. | 1 |
+| **G6 · Owner sign-off** on G1 to G5. | 1 |
+| **G7 · OUTCOMES.md** and this section. | 1 |
+
 ## 4. Order and dependencies
 
 - **A and B first**, in parallel. They share no files.
-- **C** needs A's endpoint and B's package. **E** needs A's bucket and C1's format. **D** needs C. **F** comes last, so the texts describe what was built.
+- **C** needs A's endpoint and B's package. **E** needs A's bucket and C1's format. **D** needs C. **F** follows the build, so the texts describe what was built.
+- **G** comes last and depends on every other Epic.
 - **#1186** (ChartreuseGate, unmerged) also edits `lib/main.dart`, for lifecycle logging. D1 coordinates with it over Agent Mail and rebases on it if it merges first.
 
 ## 5. Grants and authorization
@@ -135,6 +151,8 @@ Tasks are 3 to 4 points. Each Epic ends with a verification task and gets one PR
   "expires_after_hours": 168
 }
 ```
+
+The grant terms above are the record of what the owner approved on 2026-11-25, and are left as approved. Epic G was added afterwards; its one code change (#1319) and this document went through their own PRs.
 
 ## 6. Can't-tell branches
 

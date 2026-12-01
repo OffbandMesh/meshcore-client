@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 
 /// A reusable QR code display widget for sharing data.
@@ -179,12 +181,20 @@ class QrCodeShareDialog extends StatelessWidget {
   final String? instructions;
   final Widget? embeddedImage;
 
+  /// A link to offer under the code, with a Copy link button, and the
+  /// message shown once it is copied. The QR keeps [data]: a link sent in
+  /// text can be a different form from the one a scanner reads. (#1311)
+  final String? link;
+  final String? linkCopiedMessage;
+
   const QrCodeShareDialog({
     super.key,
     required this.data,
     this.title,
     this.instructions,
     this.embeddedImage,
+    this.link,
+    this.linkCopiedMessage,
   });
 
   @override
@@ -203,6 +213,24 @@ class QrCodeShareDialog extends StatelessWidget {
               embeddedImage: embeddedImage,
               padding: EdgeInsets.zero,
             ),
+            if (link case final link?) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: link));
+                    if (!context.mounted) return;
+                    showDismissibleSnackBar(
+                      context,
+                      content: Text(linkCopiedMessage ?? link),
+                    );
+                  },
+                  icon: const Icon(Icons.link),
+                  label: Text(context.l10n.common_copyLink),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -224,6 +252,8 @@ class QrCodeShareDialog extends StatelessWidget {
     String? title,
     String? instructions,
     Widget? embeddedImage,
+    String? link,
+    String? linkCopiedMessage,
   }) {
     return showDialog(
       context: context,
@@ -232,6 +262,8 @@ class QrCodeShareDialog extends StatelessWidget {
         title: title,
         instructions: instructions,
         embeddedImage: embeddedImage,
+        link: link,
+        linkCopiedMessage: linkCopiedMessage,
       ),
     );
   }
