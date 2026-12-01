@@ -2,6 +2,30 @@
 
 All notable changes to Offband Meshcore. Pre-releases are tagged `-beta.N` / `-rc.N`.
 
+## [1.8.4] - 2026-12-01
+
+Fixes for the three defects the 1.8.3 hardware report found in the 1.8.3 UI pass: chips in a
+`WidgetSpan` scaled twice, the Map tab never left on disconnect, and app-bar titles cut off.
+Database schema unchanged (2). No new UI strings.
+
+### Upgrade notes
+
+- New `FitAppBar` (a `PreferredSizeWidget` taking AppBar's parameters) replaces `AppBar` on
+  every screen whose title is an `AppBarTitle`; `AppBarTitle` wraps instead of ellipsizing
+  (#1364).
+
+### Fixes
+
+- Mention and contact-card chips are wrapped in `MediaQuery.withNoTextScaling`, so only the
+  `WidgetSpan`'s own scaling applies (flutter#126962); at 1.5x text they drew at 30.25 pt
+  beside 22 pt text (#1363).
+- `_MapScreenState` uses `DisconnectNavigationMixin` like the other connected tabs, so a
+  disconnect on the Map returns to the connect page (#1334).
+- `AppBarTitle` (20 pt title, 14 pt subtitle) sets `softWrap: true`, `overflow: visible` and
+  never shrinks. `FitAppBar` measures the title where it sits and grows the toolbar to fit,
+  never below 56, painting nothing until it has. The older title in `widgets/app_bar.dart`
+  (Map, Contacts, Channels) wraps the same way. 27 screens (#1364).
+
 ## [1.8.3] - 2026-12-01
 
 Nearby Repeaters cut at each packet's own hop width; one shared app-bar title, signal glyph,
