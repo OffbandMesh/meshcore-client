@@ -327,7 +327,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     final isFloodMode = widget.contact.pathOverride == -1;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(
           l10n.repeater_telemetry,
           subtitle: widget.contact.name,

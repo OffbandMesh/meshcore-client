@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshcore_open/screens/path_trace_map.dart';
 import 'package:meshcore_open/widgets/app_bar.dart';
+import 'package:meshcore_open/widgets/app_bar_title.dart' show FitAppBar;
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -427,7 +428,7 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
             context,
             MaterialPageRoute(builder: (context) => const SettingsScreen()),
           ),
-          appBarBuilder: (context, pinned) => AppBar(
+          appBarBuilder: (context, pinned) => FitAppBar(
             // Top-level tab: no auto back-arrow. Hamburger when the panel is
             // not pinned; nothing when pinned (panel docked), so no dead
             // arrow (#390).

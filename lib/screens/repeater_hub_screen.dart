@@ -35,7 +35,7 @@ class RepeaterHubScreen extends StatelessWidget {
       repeater.publicKeyHex,
     );
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(
           isAdmin
               ? (repeater.type == advTypeRepeater

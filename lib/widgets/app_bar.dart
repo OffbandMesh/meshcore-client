@@ -3,6 +3,7 @@ import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/widgets/battery_indicator.dart';
 import 'package:provider/provider.dart';
 
+import 'app_bar_title.dart' as shared;
 import 'radio_stats_entry.dart';
 import 'snr_indicator.dart';
 
@@ -44,20 +45,29 @@ class AppBarTitle extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             leading ?? const SizedBox.shrink(),
+            // Wraps rather than cutting off, and grows a FitAppBar. (#1364)
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (showSubtitle)
+              child: shared.FitAppBarContent(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // AppBar sets softWrap off and an ellipsis; undo both.
                     Text(
-                      selfName,
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      title,
+                      style: shared.AppBarTitle.titleStyle,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
                     ),
-                ],
+                    if (showSubtitle)
+                      Text(
+                        selfName,
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        softWrap: true,
+                        overflow: TextOverflow.visible,
+                      ),
+                  ],
+                ),
               ),
             ),
             if (showIndicators) const SizedBox(width: 6),

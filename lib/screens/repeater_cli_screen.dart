@@ -255,7 +255,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     final isFloodMode = repeater.pathOverride == -1;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(l10n.repeater_cliTitle, subtitle: repeater.name),
         centerTitle: false,
         actions: [

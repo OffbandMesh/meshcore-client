@@ -1,0 +1,4 @@
+schema_version: 1
+issue: 1364
+impact: none
+reason: Header titles now wrap and the header grows instead of cutting long names off. The manual never describes title truncation or header height, and every screen, control and setting it names is unchanged.

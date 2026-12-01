@@ -32,7 +32,7 @@ class TopologyDebugScreen extends StatelessWidget {
         final hasData = nodes.isNotEmpty || edges.isNotEmpty;
 
         return Scaffold(
-          appBar: AppBar(
+          appBar: FitAppBar(
             title: const AppBarTitle('Mesh topology'),
             centerTitle: true,
             actions: [

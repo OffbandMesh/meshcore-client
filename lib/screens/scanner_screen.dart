@@ -132,7 +132,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         leading: canPop
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
