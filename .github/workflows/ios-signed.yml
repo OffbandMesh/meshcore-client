@@ -179,7 +179,7 @@ jobs:
           echo "BUILD_NAME=${BUILD_NAME}" >> "$GITHUB_ENV"
           echo "BUILD_NUMBER=${BUILD_NUMBER}" >> "$GITHUB_ENV"
           echo "Building ${BUILD_NAME} (${BUILD_NUMBER})."
-          flutter build ipa --release --no-pub \
+          bash .github/scripts/flutter-build-retry.sh flutter build ipa --release --no-pub \
             --build-name="${BUILD_NAME}" \
             --build-number="${BUILD_NUMBER}" \
             --dart-define-from-file=dart_defines.json \

@@ -112,7 +112,7 @@ jobs:
         run: jq -n --arg k "$GIPHY_API_KEY" '{GIPHY_API_KEY:$k}' > dart_defines.json
       - name: Enable native assets (bundles sqlite3 + llamadart libs, #445)
         run: flutter config --enable-native-assets
-      - run: flutter build macos --release --no-pub --dart-define-from-file=dart_defines.json
+      - run: bash .github/scripts/flutter-build-retry.sh flutter build macos --release --no-pub --dart-define-from-file=dart_defines.json
 
       # Inside-out: every nested Mach-O first, then each framework bundle, then
       # the app with its entitlements. Hardened Runtime and a secure timestamp
