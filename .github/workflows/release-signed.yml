@@ -114,9 +114,9 @@ jobs:
           GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
         run: jq -n --arg k "$GIPHY_API_KEY" '{GIPHY_API_KEY:$k}' > dart_defines.json
       - name: Build signed APK
-        run: flutter build apk --release --no-pub --dart-define-from-file=dart_defines.json
+        run: bash .github/scripts/flutter-build-retry.sh flutter build apk --release --no-pub --dart-define-from-file=dart_defines.json
       - name: Build signed AAB
-        run: flutter build appbundle --release --no-pub --dart-define-from-file=dart_defines.json
+        run: bash .github/scripts/flutter-build-retry.sh flutter build appbundle --release --no-pub --dart-define-from-file=dart_defines.json
 
       # A green build does NOT prove release signing: build.gradle.kts silently
       # falls back to the debug config when key.properties is absent (#111). Read
@@ -225,7 +225,8 @@ jobs:
             Set-Content -Path dart_defines.json -Encoding utf8 -NoNewline
       - name: Enable native assets (bundles sqlite3 + llamadart libs, #445)
         run: flutter config --enable-native-assets
-      - run: flutter build windows --release --no-pub --dart-define-from-file=dart_defines.json
+      - run: bash .github/scripts/flutter-build-retry.sh flutter build windows --release --no-pub --dart-define-from-file=dart_defines.json
+        shell: bash
       - name: Zip Windows build
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath offband-windows-x64.zip
       - uses: actions/upload-artifact@v4
@@ -256,7 +257,7 @@ jobs:
         run: jq -n --arg k "$GIPHY_API_KEY" '{GIPHY_API_KEY:$k}' > dart_defines.json
       - name: Enable native assets (bundles sqlite3 + llamadart libs, #445)
         run: flutter config --enable-native-assets
-      - run: flutter build linux --release --no-pub --dart-define-from-file=dart_defines.json
+      - run: bash .github/scripts/flutter-build-retry.sh flutter build linux --release --no-pub --dart-define-from-file=dart_defines.json
       - name: Tar Linux bundle
         run: tar -czf offband-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v4
