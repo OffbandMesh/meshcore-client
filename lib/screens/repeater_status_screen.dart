@@ -11,6 +11,7 @@ import '../connector/meshcore_protocol.dart';
 import '../services/app_settings_service.dart';
 import '../services/repeater_command_service.dart';
 import '../utils/battery_utils.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/path_management_dialog.dart';
 import '../helpers/snack_bar_builder.dart';
 
@@ -356,20 +357,7 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.repeater_statusTitle),
-            Text(
-              repeater.name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
+        title: AppBarTitle(l10n.repeater_statusTitle, subtitle: repeater.name),
         centerTitle: false,
         actions: [
           PopupMenuButton<String>(

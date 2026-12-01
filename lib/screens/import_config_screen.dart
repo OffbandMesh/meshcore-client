@@ -20,7 +20,7 @@ import '../l10n/l10n.dart';
 import '../models/stock_config.dart';
 import '../services/stock_config_export_service.dart' show StockConfigSection;
 import '../services/stock_config_import_service.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import 'export_config_screen.dart' show sectionLabel;
 
 class ImportConfigScreen extends StatefulWidget {
@@ -45,7 +45,7 @@ class _ImportConfigScreenState extends State<ImportConfigScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: AdaptiveAppBarTitle(l10n.importConfig_title),
+        title: AppBarTitle(l10n.importConfig_title),
         centerTitle: true,
         actions: [
           if (config != null)

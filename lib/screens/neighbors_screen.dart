@@ -9,7 +9,9 @@ import '../models/path_selection.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../services/repeater_command_service.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/path_management_dialog.dart';
+import '../widgets/signal_ui.dart';
 import '../widgets/snr_indicator.dart';
 import '../helpers/snack_bar_builder.dart';
 
@@ -273,22 +275,9 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.neighbors_repeatersNeighbors,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              repeater.name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
+        title: AppBarTitle(
+          l10n.neighbors_repeatersNeighbors,
+          subtitle: repeater.name,
         ),
         centerTitle: false,
         actions: [
@@ -466,7 +455,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(snrUi.icon, color: snrUi.color, size: 18.0),
+                  SignalIcon(snrUi.icon, color: snrUi.color, size: 18.0),
                   Text(
                     snrUi.text,
                     style: TextStyle(fontSize: 10, color: snrUi.color),

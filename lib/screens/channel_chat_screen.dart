@@ -45,9 +45,11 @@ import '../utils/route_transitions.dart';
 import 'chat_screen.dart';
 import 'settings_screen.dart';
 import '../utils/dialog_utils.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/channel_drawer_list.dart';
 import '../widgets/composer_budget_notice.dart';
+import '../widgets/composer_decoration.dart';
 import '../widgets/mention_autocomplete.dart';
 import '../helpers/emoji_shortcodes.dart';
 import '../widgets/chat_zoom_wrapper.dart';
@@ -470,32 +472,24 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
             _channelIcon(_currentChannel),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+              child: Consumer<MeshCoreConnector>(
+                builder: (context, connector, _) {
+                  final unreadCount = connector.getUnreadCountForChannelIndex(
+                    _currentChannel.index,
+                  );
+                  final privacy = _currentChannel.isPublicChannel
+                      ? context.l10n.channels_public
+                      : context.l10n.channels_private;
+                  return AppBarTitle(
                     _currentChannel.name.isEmpty
                         ? context.l10n.channels_channelIndex(
                             _currentChannel.index,
                           )
                         : _currentChannel.name,
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  Consumer<MeshCoreConnector>(
-                    builder: (context, connector, _) {
-                      final unreadCount = connector
-                          .getUnreadCountForChannelIndex(_currentChannel.index);
-                      final privacy = _currentChannel.isPublicChannel
-                          ? context.l10n.channels_public
-                          : context.l10n.channels_private;
-                      return Text(
+                    subtitle:
                         '$privacy • ${context.l10n.chat_unread(unreadCount)}',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
-                      );
-                    },
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],
@@ -1610,16 +1604,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
           ),
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 4,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
+          decoration: composerDecoration(context),
           child: Row(
             children: [
               IconButton(

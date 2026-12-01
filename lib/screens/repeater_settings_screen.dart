@@ -10,6 +10,7 @@ import '../models/radio_preset.dart';
 import '../services/radio_preset_service.dart';
 import '../services/repeater_command_service.dart';
 import '../services/storage_service.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/path_management_dialog.dart';
 import '../widgets/radio_preset_picker.dart';
 import '../helpers/remote_radio_commands.dart';
@@ -1153,19 +1154,9 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.repeater_settingsTitle),
-            Text(
-              repeater.name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
+        title: AppBarTitle(
+          l10n.repeater_settingsTitle,
+          subtitle: repeater.name,
         ),
         centerTitle: false,
         actions: [

@@ -95,7 +95,7 @@ SNRUi snrUiFromSNR(double? snr, int? spreadingFactor) {
       spreadingFactor == null ||
       spreadingFactor < 7 ||
       spreadingFactor > 12) {
-    return const SNRUi(Icons.signal_cellular_off, Colors.grey, '—');
+    return const SNRUi(signalNoReadingIcon, Colors.grey, '—');
   }
 
   final snrLevels = getSNRfromSF(spreadingFactor);
@@ -167,7 +167,7 @@ class _SNRIndicatorState extends State<SNRIndicator> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(snrUi.icon, size: 18, color: snrUi.color),
+              SignalIcon(snrUi.icon, size: 18, color: snrUi.color),
               Text(
                 snrUi.text,
                 style: TextStyle(fontSize: 12, color: snrUi.color),
@@ -258,7 +258,7 @@ class _SNRIndicatorState extends State<SNRIndicator> {
                 return Column(
                   children: [
                     ListTile(
-                      leading: Icon(snrUi.icon, color: snrUi.color),
+                      leading: SignalIcon(snrUi.icon, color: snrUi.color),
                       title: Text(name ?? repeater.prefixHex),
                       subtitle: Text(
                         'SNR: ${repeater.snr.toStringAsFixed(1)} dB\n${l10n.snrIndicator_lastSeen}: ${_formatLastUpdated(repeater.lastUpdated)}',

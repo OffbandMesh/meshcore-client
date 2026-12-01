@@ -8,6 +8,7 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../widgets/debug_frame_viewer.dart';
 import '../services/repeater_command_service.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/path_management_dialog.dart';
 import '../helpers/snack_bar_builder.dart';
 
@@ -255,20 +256,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.repeater_cliTitle),
-            Text(
-              repeater.name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
+        title: AppBarTitle(l10n.repeater_cliTitle, subtitle: repeater.name),
         centerTitle: false,
         actions: [
           PopupMenuButton<String>(

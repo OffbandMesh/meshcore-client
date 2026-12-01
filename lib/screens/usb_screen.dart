@@ -9,7 +9,7 @@ import '../l10n/l10n.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 import '../utils/usb_port_labels.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'channels_screen.dart';
 import 'scanner_screen.dart';
@@ -90,7 +90,7 @@ class _UsbScreenState extends State<UsbScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: AdaptiveAppBarTitle(context.l10n.usbScreenTitle),
+        title: AppBarTitle(context.l10n.usbScreenTitle),
         centerTitle: true,
       ),
       body: SafeArea(

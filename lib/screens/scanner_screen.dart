@@ -9,7 +9,7 @@ import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../services/linux_ble_error_classifier.dart';
 import '../utils/app_logger.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/battery_optimization_banner.dart';
 import '../widgets/device_tile.dart';
 import '../helpers/snack_bar_builder.dart';
@@ -142,7 +142,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 },
               )
             : null,
-        title: AdaptiveAppBarTitle(context.l10n.scanner_title),
+        title: AppBarTitle(context.l10n.scanner_title),
         centerTitle: true,
         automaticallyImplyLeading: false,
         actions: [

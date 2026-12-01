@@ -16,7 +16,7 @@ import '../l10n/l10n.dart';
 import '../models/channel_message.dart';
 import '../models/app_settings.dart';
 import '../models/contact.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/osm_attribution.dart';
 
 class ChannelMessagePathScreen extends StatelessWidget {
@@ -71,7 +71,7 @@ class ChannelMessagePathScreen extends StatelessWidget {
         final extraPaths = _otherPaths(primaryPath, message.pathVariants);
         return Scaffold(
           appBar: AppBar(
-            title: AdaptiveAppBarTitle(l10n.channelPath_title),
+            title: AppBarTitle(l10n.channelPath_title),
             actions: [
               IconButton(
                 icon: const Icon(Icons.radar_outlined),
@@ -550,9 +550,7 @@ class _ChannelMessagePathMapScreenState
         _pathDistance = _getPathDistance(points);
 
         return Scaffold(
-          appBar: AppBar(
-            title: AdaptiveAppBarTitle(context.l10n.channelPath_mapTitle),
-          ),
+          appBar: AppBar(title: AppBarTitle(context.l10n.channelPath_mapTitle)),
           body: SafeArea(
             top: false,
             child: Stack(
