@@ -8,7 +8,17 @@ class DeviceTile extends StatelessWidget {
   final ScanResult scanResult;
   final VoidCallback onTap;
 
-  const DeviceTile({super.key, required this.scanResult, required this.onTap});
+  /// True when this entry came from the OS systemDevices query (connected via
+  /// GATT, not advertising) rather than a live scan. Such entries have no real
+  /// rssi, so the tile shows a connected badge instead of a signal bar (#570).
+  final bool systemConnected;
+
+  const DeviceTile({
+    super.key,
+    required this.scanResult,
+    required this.onTap,
+    this.systemConnected = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +31,9 @@ class DeviceTile extends StatelessWidget {
     final name = adv.isNotEmpty ? adv : device.platformName;
 
     return ListTile(
-      leading: _buildSignalIcon(rssi),
+      leading: systemConnected
+          ? _buildConnectedBadge(context)
+          : _buildSignalIcon(rssi),
       title: Text(
         name.isNotEmpty ? name : context.l10n.common_unknownDevice,
         style: const TextStyle(fontWeight: FontWeight.w500),
@@ -32,6 +44,22 @@ class DeviceTile extends StatelessWidget {
         child: Text(context.l10n.common_connect),
       ),
       onTap: onTap,
+    );
+  }
+
+  // #570: OS-connected entries have no advertisement, so rssi is a sentinel.
+  // Show a neutral connected badge, never a (green) signal bar for a fake 0.
+  Widget _buildConnectedBadge(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.bluetooth_connected, color: color),
+        Text(
+          context.l10n.scanner_connectedBadge,
+          style: TextStyle(fontSize: 10, color: color),
+        ),
+      ],
     );
   }
 

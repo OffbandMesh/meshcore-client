@@ -146,6 +146,23 @@
   },
   "scanner_searchingDevices": "Searching for MeshCore devices...",
   "scanner_tapToScan": "Tap Scan to find MeshCore devices",
+  "scanner_connectedBadge": "Connected",
+  "@scanner_connectedBadge": {
+    "description": "Leading badge on a scanner tile for a device the OS has a BLE connection to but that is not advertising, shown instead of a signal strength bar (#570)."
+  },
+  "scanner_connectedToPhone": "Connected to this phone ({count})",
+  "@scanner_connectedToPhone": {
+    "description": "Collapsed group header for OS-connected BLE devices that do not look like radios (#570).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanner_connectedToPhoneHint": "Devices already connected to this phone. Tap one only if it is a MeshCore radio.",
+  "@scanner_connectedToPhoneHint": {
+    "description": "Sub-label under the connected-to-phone group explaining why these appear (#570)."
+  },
   "scanner_connectionFailed": "Connection failed: {error}",
   "@scanner_connectionFailed": {
     "placeholders": {

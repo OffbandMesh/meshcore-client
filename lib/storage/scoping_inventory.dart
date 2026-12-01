@@ -267,6 +267,16 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/services/map_tile_cache_service.dart',
   ),
   StorageSurface(
+    'non_radio_device_ids',
+    verdict: ScopingVerdict.globalOnPurpose,
+    reason:
+        'Bluetooth ids of devices this phone proved are not radios (no '
+        'MeshCore UART service on a user-initiated attach, #808). It is a '
+        'fact about the device, learned before any radio is connected, so '
+        'there is no radio to scope it to',
+    owner: 'lib/storage/non_radio_device_store.dart',
+  ),
+  StorageSurface(
     'radio_presets_v1_',
     verdict: ScopingVerdict.globalOnPurpose,
     reason:
