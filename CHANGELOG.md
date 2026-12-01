@@ -2,6 +2,103 @@
 
 All notable changes to Offband Meshcore. Pre-releases are tagged `-beta.N` / `-rc.N`.
 
+## [1.8.2] - 2026-11-30
+
+Share links (`meshcore://` and `https://offband.app/add/`) open in the app with a confirm
+before any add; region scope and the Cyr2Lat setting keyed by channel PSK instead of slot
+index, with a scope banner; iPad native; Android 17 stale keyboard inset repaired. Database
+schema unchanged (2). New dependency `app_links` 7.2.2 (Apache-2.0).
+
+### Upgrade notes
+
+- Region scope and Cyr2Lat keys move from `<deviceKey>_<index>` to `psk_<pskHex>` on first
+  read, best effort: the current slot's occupant adopts the index-keyed value, which is then
+  removed. A scope already moved by a reshuffle binds to that occupant once (#1256, #1257).
+- Share and Copy Link emit `https://offband.app/add/{channel,contact}#...`; QR data stays
+  `meshcore://` (#1288).
+- 9 new UI strings, English-only in all 17 other locales; `iosOnMac_title` and
+  `iosOnMac_body` reworded; `untranslated.json` regenerated.
+- `offband.app` starts serving `/.well-known/assetlinks.json` and
+  `/.well-known/apple-app-site-association` when this release reaches `main` (#1287, #1329).
+
+### Share links (Feature #1280)
+
+- `LinkRouter` parses channel, contact and legacy advert links, holds the latest until it can
+  confirm; `LinkRouterHost` on the home route shows the confirmation. No radio: waits with a
+  persistent message. Channel links also wait for the channel table sync. Hashtag channels
+  derive the key from the name. Malformed links get a persistent message. Advert payload
+  capped at 255 bytes (#1289).
+- `confirmAndAddSharedChannel` shared by the QR scanner and the router (#1289).
+- OS registration: Android intent filter for `meshcore`, `flutter_deeplinking_enabled=false`;
+  iOS and macOS `CFBundleURLTypes`, iOS `FlutterDeepLinkingEnabled=false`; `app_links` passes
+  OS links to the router. Windows and Linux wait on the installer (#1291, #1284).
+- Android App Links (`autoVerify`, https, offband.app and dev.offband.app, `/add/`);
+  `web/.well-known/assetlinks.json` with the release key SHA-256, served as JSON; the web
+  client reads the link from its address and clears it with `history.replaceState`. Fields
+  sit in the fragment, never sent to the server (#1287).
+- iOS Universal Links: `Runner.entitlements` with `applinks:offband.app` and
+  `applinks:dev.offband.app`; `apple-app-site-association` for `/add/*`; App Store profile
+  regenerated with Associated Domains (#1329).
+- `share_link_forms.dart` converts between forms; `Channel.fromShareUri` and
+  `Contact.fromShareUri` read both, path case-insensitive. Channel QR dialog gains Copy link;
+  My contact shows and copies the https link (#1288, #1311).
+- User manual page (#1337).
+
+### Region scope (Epic #1255)
+
+- `ChannelRegionScopeStore` keyed by PSK, index fallback only while the PSK is unknown
+  (warn on read, error on write), one-time migration, stale index value removed on write
+  (#1256).
+- `channel_settings_store` (Cyr2Lat) same keying and migration (#1257).
+- Region-scope banner on the channel chat: tap opens Set Region Scope, dismissal held in
+  memory per PSK for the session (#1258).
+
+### Android
+
+- `StaleKeyboardInsetGuard` (Android 30+, channel `meshcore_open/keyboard_insets`): after
+  500 ms of quiet metrics and lifecycle, a nonzero Flutter inset that Android reports as
+  keyboard-hidden is re-applied with `requestApplyInsets()`; WARN on repair, INFO when
+  cleared, ERROR when still stale or the native call fails. Works around
+  flutter/flutter#191156 until the pinned Flutter carries flutter/flutter#191453 (#1231).
+- The guard runs from the root widget (`StaleKeyboardInsetRepair`) and gates on
+  `defaultTargetPlatform`, so tests reach it (#1283).
+
+### Apple
+
+- `TARGETED_DEVICE_FAMILY = "1,2"`; `ios-assert-ipad.sh` requires `UIDeviceFamily` 2 on the
+  unsigned and signed builds, with a negative test (#1340).
+- `iosOnMac` notice reworded for the iPad app on a Mac (#1340).
+- Signed iOS lane asserts both associated domains in the signed app, after first refusing a
+  wrong domain (#1329).
+
+### CI, tooling, docs
+
+- `tools/l10n/check_arb.py`: placeholders, plural/select, stale or duplicate keys, strings
+  left in English; missing keys reported (#1323).
+- `macos-manual.yml`: manual signed macOS build from `main`, attached to an existing release
+  (#1247).
+- `play_release.py`: a completed release replaces the track's completed release (#1250).
+- iOS altool check accepts a validation that passed with warnings (#1243).
+- Generated plugin registrants pinned to LF (#1238).
+- Remote CLI switch tests compare the flags byte, not the timestamped frame (#1253).
+- `offband_logs.py list` flags uploads decrypted locally but never marked seen (#1318).
+- Plans of record for region scope identity and share links; Feature #1190 outcomes (#1260,
+  #1316, #1320).
+
+### Known issues
+
+- #1121 Phone notifications Off can still notify.
+- #1167 Contacts, including favorites, disappear with overwrite off; removals logged.
+- #1123 Factory reset leaves stale data for that radio on other devices.
+- #1132 On firmware 1.7.0, boards with a display and no controllable LED still show the LED
+  switch (needs the firmware tags).
+- #1124 `_sendIndicatorSet` never clears its pending-write flag.
+- #1134 Position Reporting Interval reports success when the radio refuses it (T1000-E).
+- #1187 No BLE disconnect reason on Windows, Linux and web.
+- #1284 `meshcore://` not registered on Windows and Linux.
+- #1066 Two capability reads still use `FIRMWARE_VER_CODE`.
+- #1230 Inbound DM duplicate suppression is untested and its window unsized.
+
 ## [1.8.1] - 2026-11-27
 
 Contact adds confirmed by the radio, full-radio handling and prune; Bluetooth radio switch no
