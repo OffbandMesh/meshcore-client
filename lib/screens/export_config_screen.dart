@@ -33,7 +33,7 @@ class _ExportConfigScreenState extends State<ExportConfigScreen> {
     final connector = context.watch<MeshCoreConnector>();
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(l10n.exportConfig_title),
         centerTitle: true,
         actions: [

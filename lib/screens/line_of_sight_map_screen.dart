@@ -17,6 +17,7 @@ import '../services/map_tile_cache_service.dart';
 import '../utils/route_transitions.dart';
 import '../connector/meshcore_connector.dart';
 import '../widgets/app_bar.dart';
+import '../widgets/app_bar_title.dart' show FitAppBar;
 import '../widgets/app_shell.dart';
 import '../widgets/osm_attribution.dart';
 import '../icons/los_icon.dart';
@@ -422,7 +423,7 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
       channelsUnreadCount: context
           .watch<MeshCoreConnector>()
           .getTotalChannelsUnreadCount(),
-      appBar: AppBar(
+      appBar: FitAppBar(
         // Explicit, because with a drawer present Scaffold would put a hamburger
         // here, opening an empty panel, and iOS has no system back (#1052).
         leading: const BackButton(),

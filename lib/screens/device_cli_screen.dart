@@ -334,7 +334,7 @@ class _DeviceCliScreenState extends State<DeviceCliScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(title, subtitle: subtitle),
         centerTitle: false,
         actions: [

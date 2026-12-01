@@ -1153,7 +1153,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     final isFloodMode = repeater.pathOverride == -1;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(
           l10n.repeater_settingsTitle,
           subtitle: repeater.name,
