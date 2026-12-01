@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/l10n.dart';
 import '../services/ble_debug_log_service.dart';
 import '../connector/meshcore_protocol.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/log_export.dart';
 import 'send_logs_screen.dart';
@@ -33,7 +33,7 @@ class _BleDebugLogScreenState extends State<BleDebugLogScreen> {
             : rawEntries.isNotEmpty;
         return Scaffold(
           appBar: AppBar(
-            title: AdaptiveAppBarTitle(context.l10n.debugLog_bleTitle),
+            title: AppBarTitle(context.l10n.debugLog_bleTitle),
             actions: [
               IconButton(
                 tooltip: LogExport.tooltip(context),

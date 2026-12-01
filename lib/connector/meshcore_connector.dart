@@ -59,6 +59,7 @@ import '../storage/contact_discovery_store.dart';
 import '../storage/contact_settings_store.dart';
 import '../storage/contact_store.dart';
 import '../storage/message_store.dart';
+import '../storage/non_radio_device_store.dart';
 import '../storage/radio_data_wipe.dart';
 import '../storage/unread_store.dart';
 import '../utils/app_logger.dart';
@@ -82,9 +83,10 @@ import 'caplog_reassembler.dart';
 class DirectRepeater {
   static const int maxAgeMinutes = 30; // Max age for direct repeater info
   final int pubkeyFirstByte;
-  // Last-hop prefix at the device's configured path-hash width (1/2/3 bytes), so
-  // 2-/3-byte meshes display + match the full repeater prefix, not just 1 byte. (#151)
-  final Uint8List pubkeyPrefix;
+  // Last-hop prefix at the hop width the received packet itself used (1/2/3
+  // bytes), so 2-/3-byte meshes display + match the full repeater prefix, not
+  // just 1 byte (#151). The longest width heard for this repeater wins (#1270).
+  Uint8List pubkeyPrefix;
   double snr;
   DateTime lastUpdated;
 
@@ -145,6 +147,11 @@ class DirectRepeater {
   /// sub-threshold jitter refreshes the value silently and returns false. Fed
   /// from every routed RX packet (not just adverts), so it tracks live traffic
   /// rather than the ~12h advert cadence. (#150)
+  ///
+  /// Packets name the same repeater at different widths (1, 2 or 3 bytes,
+  /// whatever each sender uses), so a prefix that starts another entry's
+  /// prefix, or is started by it, is that same repeater: it updates the entry
+  /// and the longer prefix is kept. (#1270)
   static bool recordHop(
     List<DirectRepeater> list,
     Uint8List prefix,
@@ -154,10 +161,12 @@ class DirectRepeater {
   }) {
     if (prefix.isEmpty) return false;
     for (final r in list) {
-      if (_prefixEquals(r.pubkeyPrefix, prefix)) {
+      if (_sameRepeater(r.pubkeyPrefix, prefix)) {
+        final widened = prefix.length > r.pubkeyPrefix.length;
+        if (widened) r.pubkeyPrefix = Uint8List.fromList(prefix);
         final moved = (r.snr - snr).abs() >= snrDelta;
         r.update(snr);
-        return moved;
+        return moved || widened;
       }
     }
     if (list.length >= cap) {
@@ -178,9 +187,9 @@ class DirectRepeater {
     return true;
   }
 
-  static bool _prefixEquals(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
+  static bool _sameRepeater(List<int> a, List<int> b) {
+    final n = a.length < b.length ? a.length : b.length;
+    for (var i = 0; i < n; i++) {
       if (a[i] != b[i]) return false;
     }
     return true;
@@ -419,6 +428,28 @@ class MeshCoreConnector extends ChangeNotifier {
 
   final List<ScanResult> _scanResults = [];
   final List<ScanResult> _systemScanResults = [];
+
+  // #570/#806: remoteIds surfaced via the systemDevices merge (OS-connected,
+  // no live advertisement, so rssi is a sentinel not a signal). The scanner UI
+  // (#809) groups and badges these instead of showing a signal bar.
+  final Set<String> _systemConnectedIds = {};
+
+  // #808: remoteIds a user-initiated attach proved are not MeshCore radios
+  // (NUS discovery failed). Suppressed from the systemDevices merge. Loaded
+  // from and persisted by the negative-memory store.
+  final Set<String> _suppressedSystemDeviceIds = {};
+
+  /// Whether [remoteId] in the scan list came from the systemDevices merge
+  /// (OS-connected, not advertising). Such entries have no real rssi and must
+  /// be shown as connected rather than with a signal bar (#570/#809).
+  bool isSystemConnected(String remoteId) =>
+      _systemConnectedIds.contains(remoteId);
+
+  /// Whether a scan entry looks like a radio by its advertised/cached name.
+  /// Used by the UI to split verified radios from other OS-connected devices
+  /// (#809); the systemDevices merge itself keeps both (preserves #49).
+  bool looksLikeRadioName(String name) =>
+      MeshCoreUuids.matchesDeviceNamePrefix(name);
   final List<Contact> _contacts = [];
   bool _contactsFullLogged = false;
   final List<Contact> _discoveredContacts = [];
@@ -3638,6 +3669,11 @@ class MeshCoreConnector extends ChangeNotifier {
 
     _scanResults.clear();
     _systemScanResults.clear();
+    // #808: refresh the learned not-a-radio set so the systemDevices merge
+    // suppresses them this scan.
+    _suppressedSystemDeviceIds
+      ..clear()
+      ..addAll(NonRadioDeviceStore.load());
     _setState(MeshCoreConnectionState.scanning);
 
     // Ensure any previous scan is fully stopped. Guard with isScanningNow to
@@ -3685,9 +3721,18 @@ class MeshCoreConnector extends ChangeNotifier {
     }
 
     _scanSubscription = FlutterBluePlus.scanResults.listen((results) {
+      // #570: the Windows plugin's scan ignores the withServices filter, so
+      // it forwards every advertiser. Android/iOS filter at the OS level from
+      // the same withServices argument (never narrow those by name, or a radio
+      // with a custom name advertising the service would be hidden), and web
+      // gates through the browser chooser. So the name filter applies to
+      // Windows only.
+      final filtered = PlatformInfo.isWindows
+          ? results.where(_looksLikeRadio)
+          : results;
       _scanResults
         ..clear()
-        ..addAll(results);
+        ..addAll(filtered);
       _mergeSystemScanResults();
       notifyListeners();
     });
@@ -3709,15 +3754,54 @@ class MeshCoreConnector extends ChangeNotifier {
     await stopScan();
   }
 
+  // #570: a scan result is a radio if its advertised or cached name matches a
+  // known radio prefix, or if it is the device this app currently holds. The
+  // live scan has no service filter on Windows (the watcher forwards every
+  // advertiser), so this is where non-radio devices are kept out of the list.
+  // The connectable advertisement of a MeshCore-type radio carries its name,
+  // which is the same signal the device tile already displays.
+  bool _looksLikeRadio(ScanResult result) {
+    if (result.device.remoteId.str == _deviceId) return true;
+    final adv = result.advertisementData.advName;
+    final name = adv.isNotEmpty ? adv : result.device.platformName;
+    return MeshCoreUuids.matchesDeviceNamePrefix(name);
+  }
+
   Future<void> _loadSystemDevicesForScan() async {
     try {
       final systemDevices = await FlutterBluePlus.systemDevices([
         Guid(MeshCoreUuids.service),
       ]);
+      // This door is the #49 coexistence feature: surface a radio another app
+      // connected (so it stopped advertising) that this app may never have
+      // handshaked. So we must NOT drop entries by name (#570 / #806 option A):
+      // a legitimate never-handshaked or renamed radio has no prefix to match.
+      // Instead keep every entry, tag which ids came from here (no real rssi,
+      // OS-connected) so the UI (#809) can group and badge them honestly, and
+      // let the negative-memory store (#808) suppress ones a user-initiated
+      // attach has already proven are not radios.
+      //
+      // The withServices argument is honored only on iOS (FBP's own doc);
+      // Android and the vendored Windows plugin ignore it and return every
+      // GATT-connected device. systemDevices carries no service info on any
+      // native platform, so we do NOT fabricate a serviceUuids: [NUS] stamp
+      // (that lied to the user and defeated downstream service filtering) and
+      // we do NOT present rssi as a real value.
+      final visible = systemDevices
+          .where((d) => !_suppressedSystemDeviceIds.contains(d.remoteId.str))
+          .toList();
+      _systemConnectedIds
+        ..clear()
+        ..addAll(visible.map((d) => d.remoteId.str));
+      _appDebugLogService?.info(
+        'systemDevices: ${visible.length} OS-connected device(s) '
+        '(${systemDevices.length - visible.length} suppressed) (#570)',
+        tag: 'BLE Scan',
+      );
       _systemScanResults
         ..clear()
         ..addAll(
-          systemDevices.map(
+          visible.map(
             (device) => ScanResult(
               device: device,
               advertisementData: AdvertisementData(
@@ -3727,8 +3811,12 @@ class MeshCoreConnector extends ChangeNotifier {
                 connectable: true,
                 manufacturerData: const <int, List<int>>{},
                 serviceData: const <Guid, List<int>>{},
-                serviceUuids: <Guid>[Guid(MeshCoreUuids.service)],
+                // No fabricated service list (#570): these are not advertising.
+                serviceUuids: const <Guid>[],
               ),
+              // rssi 0 is a sentinel meaning "OS-connected, no advertisement";
+              // the tile must render it as a connected badge, never a signal
+              // bar (#809). isSystemConnected() distinguishes it.
               rssi: 0,
               timeStamp: DateTime.now(),
             ),
@@ -4060,6 +4148,9 @@ class MeshCoreConnector extends ChangeNotifier {
     BluetoothDevice device, {
     String? displayName,
     Future<String?> Function()? linuxPairingPinProvider,
+    // #808: a user tapping a device to attach (auto false) is the only signal
+    // trusted to learn "not a radio". Auto-reconnect never permanently hides
+    // the user's own radio over a transient NUS miss.
     required bool auto,
   }) async {
     final attemptLabel = displayName ?? device.remoteId.toString();
@@ -4373,6 +4464,20 @@ class MeshCoreConnector extends ChangeNotifier {
       }
 
       if (uartService == null) {
+        // #808: the user chose this device and it has no MeshCore UART
+        // service, so it is not a radio. Remember it so the systemDevices
+        // merge stops surfacing it. Only on a user-initiated attach.
+        if (!auto) {
+          final id = device.remoteId.str;
+          _suppressedSystemDeviceIds
+            ..clear()
+            ..addAll(NonRadioDeviceStore.add(id));
+          _appDebugLogService?.info(
+            'Remembered $id as not-a-radio (NUS discovery failed on attach) '
+            '(#808)',
+            tag: 'BLE Connect',
+          );
+        }
         throw Exception("MeshCore UART service not found");
       }
 
@@ -12747,12 +12852,17 @@ class MeshCoreConnector extends ChangeNotifier {
       final pathByteLen = _decodePathByteLen(pathLenRaw);
       final pathBytes = packet.readBytes(pathByteLen);
       final payload = packet.readBytes(packet.remaining);
+      // Each packet carries its own hop width; it need not match the width
+      // our radio sends. Splitting at the wrong one glues bytes of adjacent
+      // hops into IDs no repeater has. (#1270)
+      final hopWidth = pathHashSizeBytes(pathLenRaw);
 
       // #186: feed the passive topology map from every routed packet's path,
       // the same firehose that feeds nearest-repeater detection. Cheap: the
       // path is already parsed here. Guarded so a topology-side fault can never
-      // stall the RX dispatch that also drives message handling.
-      if (pathBytes.isNotEmpty) {
+      // stall the RX dispatch that also drives message handling. Only packets
+      // at our own width: the graph builds traces, which route at that width.
+      if (pathBytes.isNotEmpty && hopWidth == _pathHashByteWidth) {
         try {
           final sp = _selfPublicKey;
           if (sp != null) _topologyService?.setSelf(sp, _pathHashByteWidth);
@@ -12776,6 +12886,7 @@ class MeshCoreConnector extends ChangeNotifier {
             rawPacket,
             payload,
             pathBytes,
+            hopWidth,
             routeType,
             snr,
           );
@@ -12786,10 +12897,9 @@ class MeshCoreConnector extends ChangeNotifier {
           // traffic, not just the ~12h advert cadence. SNR + path are already
           // parsed above; recordHop is O(<=5) and notifies only on change.
           if (pathBytes.isNotEmpty) {
-            final width = _pathHashByteWidth;
             final prefix = Uint8List.fromList(
               pathBytes.sublist(
-                pathBytes.length >= width ? pathBytes.length - width : 0,
+                pathBytes.length >= hopWidth ? pathBytes.length - hopWidth : 0,
               ),
             );
             if (DirectRepeater.recordHop(_directRepeaters, prefix, snr)) {
@@ -12909,6 +13019,7 @@ class MeshCoreConnector extends ChangeNotifier {
     Uint8List rawPacket,
     Uint8List payload,
     Uint8List path,
+    int hopWidth,
     int routeType,
     double snr,
   ) {
@@ -12995,7 +13106,7 @@ class MeshCoreConnector extends ChangeNotifier {
       } else {
         _handleDiscovery(newContact, rawPacket);
       }
-      _updateDirectRepeater(newContact, snr, path);
+      _updateDirectRepeater(newContact, snr, path, hopWidth);
       return;
     }
 
@@ -13048,7 +13159,7 @@ class MeshCoreConnector extends ChangeNotifier {
         _pathHistoryService!.handlePathUpdated(_contacts[existingIndex]);
       }
 
-      _updateDirectRepeater(_contacts[existingIndex], snr, path);
+      _updateDirectRepeater(_contacts[existingIndex], snr, path, hopWidth);
 
       appLogger.info(
         'After merge: pathOverride=${_contacts[existingIndex].pathOverride}, devicePath=${_pathDiag(_contacts[existingIndex].path, _contacts[existingIndex].pathLength, _contacts[existingIndex].pathHashWidth)}',
@@ -13057,16 +13168,22 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
-  void _updateDirectRepeater(Contact contact, double snr, Uint8List path) {
+  void _updateDirectRepeater(
+    Contact contact,
+    double snr,
+    Uint8List path,
+    int hopWidth,
+  ) {
     // A chat/sensor advert with no path gives us no last-hop repeater to learn.
     if ((contact.type == advTypeChat || contact.type == advTypeSensor) &&
         path.isEmpty) {
       return;
     }
 
-    // The last hop's full configured-width prefix is the directly-heard
-    // repeater; fall back to the node's own prefix for a zero-hop advert. (#151)
-    final width = _pathHashByteWidth;
+    // The last hop, at the packet's own hop width, is the directly-heard
+    // repeater; fall back to the node's own prefix for a zero-hop advert.
+    // (#151, #1270)
+    final width = hopWidth;
     final Uint8List prefix;
     if (path.isNotEmpty) {
       prefix = Uint8List.fromList(

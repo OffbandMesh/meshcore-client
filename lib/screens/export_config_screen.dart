@@ -13,7 +13,7 @@ import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../services/stock_config_export_service.dart';
 import '../utils/stock_config_file.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 
 class ExportConfigScreen extends StatefulWidget {
   const ExportConfigScreen({super.key});
@@ -34,7 +34,7 @@ class _ExportConfigScreenState extends State<ExportConfigScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: AdaptiveAppBarTitle(l10n.exportConfig_title),
+        title: AppBarTitle(l10n.exportConfig_title),
         centerTitle: true,
         actions: [
           IconButton(

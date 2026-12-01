@@ -24,6 +24,7 @@ import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../services/cli_console_transport.dart';
+import '../widgets/app_bar_title.dart';
 
 enum _EntryKind { command, reply, timeout, sendFailed }
 
@@ -334,21 +335,7 @@ class _DeviceCliScreenState extends State<DeviceCliScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title),
-            if (subtitle.isNotEmpty)
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.normal,
-                ),
-              ),
-          ],
-        ),
+        title: AppBarTitle(title, subtitle: subtitle),
         centerTitle: false,
         actions: [
           IconButton(

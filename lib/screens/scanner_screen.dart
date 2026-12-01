@@ -9,7 +9,7 @@ import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../services/linux_ble_error_classifier.dart';
 import '../utils/app_logger.dart';
-import '../widgets/adaptive_app_bar_title.dart';
+import '../widgets/app_bar_title.dart';
 import '../widgets/battery_optimization_banner.dart';
 import '../widgets/device_tile.dart';
 import '../helpers/snack_bar_builder.dart';
@@ -142,7 +142,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 },
               )
             : null,
-        title: AdaptiveAppBarTitle(context.l10n.scanner_title),
+        title: AppBarTitle(context.l10n.scanner_title),
         centerTitle: true,
         automaticallyImplyLeading: false,
         actions: [
@@ -356,17 +356,56 @@ class _ScannerScreenState extends State<ScannerScreen> {
       );
     }
 
-    return ListView.separated(
+    // #570/#809: split the list. A live advertiser, or an OS-connected device
+    // whose name looks like a radio, lists normally. Other OS-connected
+    // devices (a paired watch/PC the systemDevices merge surfaces, kept so a
+    // never-handshaked radio is never hidden, #49) go in a collapsed
+    // "Connected to this phone" group with an honest badge, still attachable.
+    final main = <ScanResult>[];
+    final otherConnected = <ScanResult>[];
+    for (final result in connector.scanResults) {
+      final id = result.device.remoteId.str;
+      final adv = result.advertisementData.advName;
+      final name = adv.isNotEmpty ? adv : result.device.platformName;
+      if (connector.isSystemConnected(id) &&
+          !connector.looksLikeRadioName(name)) {
+        otherConnected.add(result);
+      } else {
+        main.add(result);
+      }
+    }
+
+    return ListView(
       padding: const EdgeInsets.all(8),
-      itemCount: connector.scanResults.length,
-      separatorBuilder: (context, index) => const Divider(),
-      itemBuilder: (context, index) {
-        final result = connector.scanResults[index];
-        return DeviceTile(
-          scanResult: result,
-          onTap: () => _connectToDevice(context, connector, result),
-        );
-      },
+      children: [
+        for (final result in main) ...[
+          DeviceTile(
+            scanResult: result,
+            systemConnected: connector.isSystemConnected(
+              result.device.remoteId.str,
+            ),
+            onTap: () => _connectToDevice(context, connector, result),
+          ),
+          const Divider(),
+        ],
+        if (otherConnected.isNotEmpty)
+          ExpansionTile(
+            leading: const Icon(Icons.devices_other),
+            title: Text(
+              context.l10n.scanner_connectedToPhone(otherConnected.length),
+            ),
+            subtitle: Text(context.l10n.scanner_connectedToPhoneHint),
+            initiallyExpanded: false,
+            children: [
+              for (final result in otherConnected)
+                DeviceTile(
+                  scanResult: result,
+                  systemConnected: true,
+                  onTap: () => _connectToDevice(context, connector, result),
+                ),
+            ],
+          ),
+      ],
     );
   }
 

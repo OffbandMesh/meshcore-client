@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 
@@ -23,80 +21,63 @@ class QuickSwitchBar extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final labelStyle = theme.textTheme.labelMedium ?? const TextStyle();
 
-    return SizedBox(
-      width: double.infinity,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              border: Border.all(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-              ),
+    // A plain opaque bar. The frosted BackdropFilter it replaced had nothing
+    // drawn behind it, so it only showed as a glow where its blur sampled the
+    // content above its top edge, such as the map. (#1274)
+    return NavigationBarTheme(
+      data: NavigationBarThemeData(
+        indicatorColor: colorScheme.primaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return labelStyle.copyWith(
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected
+                ? colorScheme.onPrimaryContainer
+                : colorScheme.onSurfaceVariant,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: isSelected
+                ? colorScheme.onPrimaryContainer
+                : colorScheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      child: NavigationBar(
+        height: 60,
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onDestinationSelected,
+        destinations: [
+          NavigationDestination(
+            icon: _buildIconWithBadge(
+              const Icon(Icons.people_outline),
+              contactsUnreadCount,
             ),
-            child: NavigationBarTheme(
-              data: NavigationBarThemeData(
-                backgroundColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                indicatorColor: colorScheme.primaryContainer,
-                labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                  final isSelected = states.contains(WidgetState.selected);
-                  return labelStyle.copyWith(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected
-                        ? colorScheme.onPrimaryContainer
-                        : colorScheme.onSurfaceVariant,
-                  );
-                }),
-                iconTheme: WidgetStateProperty.resolveWith((states) {
-                  final isSelected = states.contains(WidgetState.selected);
-                  return IconThemeData(
-                    color: isSelected
-                        ? colorScheme.onPrimaryContainer
-                        : colorScheme.onSurfaceVariant,
-                  );
-                }),
-              ),
-              child: NavigationBar(
-                height: 60,
-                selectedIndex: selectedIndex,
-                onDestinationSelected: onDestinationSelected,
-                destinations: [
-                  NavigationDestination(
-                    icon: _buildIconWithBadge(
-                      const Icon(Icons.people_outline),
-                      contactsUnreadCount,
-                    ),
-                    selectedIcon: _buildIconWithBadge(
-                      const Icon(Icons.people),
-                      contactsUnreadCount,
-                    ),
-                    label: context.l10n.nav_contacts,
-                  ),
-                  NavigationDestination(
-                    icon: _buildIconWithBadge(
-                      const Icon(Icons.tag),
-                      channelsUnreadCount,
-                    ),
-                    selectedIcon: _buildIconWithBadge(
-                      const Icon(Icons.tag),
-                      channelsUnreadCount,
-                    ),
-                    label: context.l10n.nav_channels,
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.map_outlined),
-                    selectedIcon: const Icon(Icons.map),
-                    label: context.l10n.nav_map,
-                  ),
-                ],
-              ),
+            selectedIcon: _buildIconWithBadge(
+              const Icon(Icons.people),
+              contactsUnreadCount,
             ),
+            label: context.l10n.nav_contacts,
           ),
-        ),
+          NavigationDestination(
+            icon: _buildIconWithBadge(
+              const Icon(Icons.tag),
+              channelsUnreadCount,
+            ),
+            selectedIcon: _buildIconWithBadge(
+              const Icon(Icons.tag),
+              channelsUnreadCount,
+            ),
+            label: context.l10n.nav_channels,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.map_outlined),
+            selectedIcon: const Icon(Icons.map),
+            label: context.l10n.nav_map,
+          ),
+        ],
       ),
     );
   }

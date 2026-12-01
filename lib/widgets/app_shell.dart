@@ -191,14 +191,13 @@ class _AppShellState extends State<AppShell> {
     final index = widget.selectedIndex;
     final onSelected = widget.onDestinationSelected;
     if (index == null || onSelected == null) return null;
-    return SafeArea(
-      top: false,
-      child: QuickSwitchBar(
-        selectedIndex: index,
-        onDestinationSelected: onSelected,
-        contactsUnreadCount: widget.contactsUnreadCount,
-        channelsUnreadCount: widget.channelsUnreadCount,
-      ),
+    // NavigationBar pads for the bottom inset itself and paints its colour
+    // under it, so it is not wrapped in a SafeArea.
+    return QuickSwitchBar(
+      selectedIndex: index,
+      onDestinationSelected: onSelected,
+      contactsUnreadCount: widget.contactsUnreadCount,
+      channelsUnreadCount: widget.channelsUnreadCount,
     );
   }
 

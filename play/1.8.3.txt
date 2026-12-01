@@ -1,0 +1,11 @@
+Offband MeshCore 1.8.3
+
+New: tap a channel or contact link to add it.
+Direct messages flood when their route fails. The Direct path option was removed.
+Contacts are kept only when your radio confirms them; prune stale ones.
+Nearby Repeaters shows each repeater once.
+Region scope stays on its channel after a sync.
+Message text follows your text size.
+Send logs to Offband, encrypted.
+Switching radios no longer mixes up messages.
+All changes: github.com/OffbandMesh/meshcore-client/releases

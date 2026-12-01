@@ -1,0 +1,39 @@
+name: Documentation impact
+
+# Every change to app code records whether the user manual (docs/user/) needed
+# an update (#1339). See docs/changes/README.md. Runs on every PR with no path
+# filter, so the required check always reports. Mirrors meshcore-firmware's
+# docs-check.yml.
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned YAML parser
+        run: python -m pip install PyYAML==6.0.3
+      - name: Regression tests for the checker
+        run: python .github/scripts/test_docs_impact.py
+      - name: Require a documentation-impact decision for app changes
+        env:
+          DOCS_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DOCS_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DOCS_DIFF_MODE: ${{ github.event_name == 'pull_request' && 'pr' || 'push' }}
+        run: >-
+          python .github/scripts/check_docs_impact.py
+          --base "$DOCS_BASE_SHA" --head "$DOCS_HEAD_SHA" --mode "$DOCS_DIFF_MODE"

@@ -80,6 +80,13 @@ class LinkHandler {
   }) {
     final effectiveLinkStyle = linkStyle ?? defaultLinkStyle(context, style);
     void onOpen(LinkableElement link) => handleLinkTap(context, link.url);
+    // Linkify takes only a linear factor and defaults it to 1.0, which
+    // ignores the system text size. Text.rich, used for messages with a
+    // mention or contact card, follows it, so the two rendered at different
+    // sizes. Pass the factor the system scaler gives at this font size. (#1277)
+    final fontSize = style.fontSize ?? 14;
+    final textScaleFactor =
+        MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
 
     if (PlatformInfo.isDesktop) {
       return SelectableLinkify(
@@ -89,6 +96,7 @@ class LinkHandler {
         options: _options,
         linkifiers: _linkifiers,
         onOpen: onOpen,
+        textScaleFactor: textScaleFactor,
       );
     }
     return Linkify(
@@ -98,6 +106,7 @@ class LinkHandler {
       options: _options,
       linkifiers: _linkifiers,
       onOpen: onOpen,
+      textScaleFactor: textScaleFactor,
     );
   }
 

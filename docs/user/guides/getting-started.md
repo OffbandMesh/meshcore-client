@@ -30,6 +30,14 @@ image can't be connected to directly; manage those from the app with a
       without a display, uses **123456**.
     - Once you set your own PIN, the radio uses that instead. See or change it
       under **Settings > Actions > BLE pairing PIN**.
+    - Devices already connected to your phone that don't look like a radio,
+      such as a watch, PC or headphones, are listed apart under **Connected to
+      this phone**, collapsed, with a **Connected** badge instead of a signal
+      bar. Open the group only if your radio is in it: a radio another app
+      connected shows up there too. If you tap a device that turns out not to
+      be a radio, the app stops listing it.
+    - On Windows, the scan lists only devices with a radio name, such as
+      `MeshCore-` or `Offband-`.
 - **USB:** plug the radio in and choose its serial port.
 - **TCP:** enter the host and port of a radio that is reachable over your
   network. Not available on the web.

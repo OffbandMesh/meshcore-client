@@ -2,6 +2,84 @@
 
 All notable changes to Offband Meshcore. Pre-releases are tagged `-beta.N` / `-rc.N`.
 
+## [1.8.3] - 2026-12-01
+
+Nearby Repeaters cut at each packet's own hop width; one shared app-bar title, signal glyph,
+composer decoration and opaque navigation bar; linkified text follows the system text scale;
+mention-first MeshCore One reactions; scanner hygiene (honest systemDevices merge, not-a-radio
+memory, OS-connected group, Windows live-scan name filter); vendored Android plugin serializes
+`disconnectAllDevices`. Database schema unchanged (2). The #1270 and #1272 work was finished
+before 1.8.2 but never pushed; it ships here (#1343).
+
+### Upgrade notes
+
+- `AdaptiveAppBarTitle` removed for `AppBarTitle`; the DM header subtitle loses its dotted
+  underline and tap (#1275).
+- New global SharedPreferences key `non_radio_device_ids`, classified `globalOnPurpose` in the
+  scoping inventory (#808).
+- 3 new UI strings (`scanner_connectedBadge`, `scanner_connectedToPhone`,
+  `scanner_connectedToPhoneHint`), English-only in all 17 other locales.
+- Vendored `flutter_blue_plus_android` 8.2.2+offband.2 (#794).
+
+### Nearby Repeaters (Epic #1269)
+
+- `_handleRxData` cuts the last hop at the packet's own width (path-length high 2 bits), for
+  adverts too; `DirectRepeater.recordHop` merges prefix-related IDs and keeps the longer;
+  topology ingest takes only packets at the radio's own width (#1270).
+
+### UI consistency (Epic #1272)
+
+- `SignalIcon`: Material Symbols triangle family, filled, distinct per tier, at all five call
+  sites (#1273).
+- `QuickSwitchBar` is an opaque Material `NavigationBar`; no `BackdropFilter`; the shell drops
+  its SafeArea (#1274).
+- `AppBarTitle` on every app bar: app-bar title style, 14 normal subtitle, ellipsis (#1275).
+- `composerDecoration` shared by the DM text, DM GIF-only and channel composers (#1276).
+- `buildLinkifyText` passes the system scaler's factor at the message font size to
+  flutter_linkify, which defaulted to 1.0 (#1277).
+
+### Reactions
+
+- `PocketMeshReaction.parse` accepts mention-first `@[sender]{emoji}\n{hash}`; one grapheme
+  required in every form; keycap emoji accepted, bare digits, `#` and `*` not (#1265).
+
+### Scanner (Epic #806)
+
+- systemDevices merge keeps every OS-connected device (#49) without fabricated
+  `serviceUuids`; `rssi 0` is an OS-connected sentinel (`isSystemConnected`); Windows
+  live-scan filtered by `matchesDeviceNamePrefix` (case-insensitive, gains `Offband-`) (#807).
+- `NonRadioDeviceStore`: ids whose user-initiated attach found no NUS service; suppressed in
+  the merge; recorded only when `_connectBle(auto: false)` (#808).
+- Non-radio-looking OS-connected devices in a collapsed "Connected to this phone" group with a
+  connected badge (#809).
+
+### Android
+
+- `disconnectAllDevices` takes `mMethodCallMutex` on the engine-detach and adapter-off paths;
+  `flutterRestart` passes `callerHoldsMutex=true`; maps cleared under a short lock, blocking
+  disconnect/close outside it; `handleConnectionStateChangeLocked` core (#794).
+
+### CI, tooling, docs
+
+- `flutter-build-retry.sh`: every native `flutter build` in CI and release workflows re-runs,
+  3 attempts in all, only on "Building native assets failed"; proven by a build.yml step
+  (#1347).
+- Radio channel notify plan of record (#545); docs-only CI note in CONTRIBUTING (#930).
+
+### Known issues
+
+- #1121 Phone notifications Off can still notify.
+- #1167 Contacts, including favorites, disappear with overwrite off; removals logged.
+- #1123 Factory reset leaves stale data for that radio on other devices.
+- #1132 On firmware 1.7.0, boards with a display and no controllable LED still show the LED
+  switch (needs the firmware tags).
+- #1124 `_sendIndicatorSet` never clears its pending-write flag.
+- #1134 Position Reporting Interval reports success when the radio refuses it (T1000-E).
+- #1187 No BLE disconnect reason on Windows, Linux and web.
+- #1284 `meshcore://` not registered on Windows and Linux.
+- #1066 Two capability reads still use `FIRMWARE_VER_CODE`.
+- #1230 Inbound DM duplicate suppression is untested and its window unsized.
+
 ## [1.8.2] - 2026-11-30
 
 Share links (`meshcore://` and `https://offband.app/add/`) open in the app with a confirm

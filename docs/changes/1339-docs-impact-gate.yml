@@ -1,0 +1,4 @@
+schema_version: 1
+issue: 1339
+impact: none
+reason: Adds the documentation-impact CI check and its records folder; no app code, screen, setting or behaviour changes.
