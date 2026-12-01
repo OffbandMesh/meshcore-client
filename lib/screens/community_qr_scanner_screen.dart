@@ -33,7 +33,7 @@ class _CommunityQrScannerScreenState extends State<CommunityQrScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(context.l10n.channels_scanQr),
         centerTitle: true,
       ),

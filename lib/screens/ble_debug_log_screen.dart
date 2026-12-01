@@ -32,7 +32,7 @@ class _BleDebugLogScreenState extends State<BleDebugLogScreen> {
             ? entries.isNotEmpty
             : rawEntries.isNotEmpty;
         return Scaffold(
-          appBar: AppBar(
+          appBar: FitAppBar(
             title: AppBarTitle(context.l10n.debugLog_bleTitle),
             actions: [
               IconButton(

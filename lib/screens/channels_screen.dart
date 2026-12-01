@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:meshcore_open/storage/channel_message_store.dart';
 import 'package:meshcore_open/utils/platform_info.dart';
 import 'package:meshcore_open/widgets/app_bar.dart';
+import 'package:meshcore_open/widgets/app_bar_title.dart' show FitAppBar;
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -114,7 +115,7 @@ class _ChannelsScreenState extends State<ChannelsScreen>
         context,
         MaterialPageRoute(builder: (context) => const SettingsScreen()),
       ),
-      appBarBuilder: (context, pinned) => AppBar(
+      appBarBuilder: (context, pinned) => FitAppBar(
         // Top-level tab: no auto back-arrow. Hamburger when the panel is not
         // pinned; nothing when it is (panel is docked), so no dead arrow (#390).
         automaticallyImplyLeading: false,

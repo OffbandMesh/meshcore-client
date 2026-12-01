@@ -20,7 +20,7 @@ class AppDebugLogScreen extends StatelessWidget {
         final hasEntries = entries.isNotEmpty;
 
         return Scaffold(
-          appBar: AppBar(
+          appBar: FitAppBar(
             title: AppBarTitle(context.l10n.debugLog_appTitle),
             centerTitle: true,
             actions: [

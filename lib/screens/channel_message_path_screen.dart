@@ -70,7 +70,7 @@ class ChannelMessagePathScreen extends StatelessWidget {
         );
         final extraPaths = _otherPaths(primaryPath, message.pathVariants);
         return Scaffold(
-          appBar: AppBar(
+          appBar: FitAppBar(
             title: AppBarTitle(l10n.channelPath_title),
             actions: [
               IconButton(
@@ -550,7 +550,9 @@ class _ChannelMessagePathMapScreenState
         _pathDistance = _getPathDistance(points);
 
         return Scaffold(
-          appBar: AppBar(title: AppBarTitle(context.l10n.channelPath_mapTitle)),
+          appBar: FitAppBar(
+            title: AppBarTitle(context.l10n.channelPath_mapTitle),
+          ),
           body: SafeArea(
             top: false,
             child: Stack(

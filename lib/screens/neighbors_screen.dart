@@ -274,7 +274,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     final isFloodMode = repeater.pathOverride == -1;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(
           l10n.neighbors_repeatersNeighbors,
           subtitle: repeater.name,

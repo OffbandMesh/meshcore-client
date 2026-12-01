@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshcore_open/screens/path_trace_map.dart';
 import 'package:meshcore_open/widgets/app_bar.dart';
+import 'package:meshcore_open/widgets/app_bar_title.dart' show FitAppBar;
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -22,6 +23,7 @@ import '../services/path_history_service.dart';
 import '../services/map_marker_service.dart';
 import '../services/map_tile_cache_service.dart';
 import '../utils/contact_search.dart';
+import '../utils/disconnect_navigation_mixin.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/contact_add_feedback.dart';
@@ -57,7 +59,7 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
   // Zoom level at which node labels start to appear
   static const double _labelZoomThreshold = 14.0;
   static const double _mapMinZoom = 2.0;
@@ -208,6 +210,11 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     return Consumer3<MeshCoreConnector, AppSettingsService, PathHistoryService>(
       builder: (context, connector, settingsService, pathHistory, child) {
+        // Return to the connect page on disconnect, as Contacts and
+        // Channels do. (#1334)
+        if (!checkConnectionAndNavigate(connector)) {
+          return const SizedBox.shrink();
+        }
         final tileCache = context.read<MapTileCacheService>();
         final isDesktop = _isDesktopPlatform(defaultTargetPlatform);
         final settings = settingsService.settings;
@@ -421,7 +428,7 @@ class _MapScreenState extends State<MapScreen> {
             context,
             MaterialPageRoute(builder: (context) => const SettingsScreen()),
           ),
-          appBarBuilder: (context, pinned) => AppBar(
+          appBarBuilder: (context, pinned) => FitAppBar(
             // Top-level tab: no auto back-arrow. Hamburger when the panel is
             // not pinned; nothing when pinned (panel docked), so no dead
             // arrow (#390).

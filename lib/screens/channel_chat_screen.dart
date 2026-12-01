@@ -463,7 +463,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
         context,
         MaterialPageRoute(builder: (context) => const SettingsScreen()),
       ),
-      appBarBuilder: (context, pinned) => AppBar(
+      appBarBuilder: (context, pinned) => FitAppBar(
         // Explicit, because with a drawer present Scaffold would put a hamburger
         // here, and iOS has no system back to fall back on (#1052).
         leading: const BackButton(),

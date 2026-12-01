@@ -97,12 +97,16 @@ class TranslatedMessageContent extends StatelessWidget {
       if (m.start > last) {
         spans.add(plain(text.substring(last, m.start)));
       }
+      // Flutter scales a WidgetSpan child by the paragraph's text scale, so
+      // the chip must not apply the system text scale a second time. (#1363)
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: isCard
-              ? ContactCardChip(card: m.group(0)!, style: textStyle)
-              : mentionChip(context, m.group(1)!, textStyle),
+          child: MediaQuery.withNoTextScaling(
+            child: isCard
+                ? ContactCardChip(card: m.group(0)!, style: textStyle)
+                : mentionChip(context, m.group(1)!, textStyle),
+          ),
         ),
       );
       last = m.end;

@@ -1,0 +1,4 @@
+schema_version: 1
+issue: 1363
+impact: none
+reason: A rendering fix. Mention and contact card chips now draw at the message text size instead of double it; the manual describes neither size.

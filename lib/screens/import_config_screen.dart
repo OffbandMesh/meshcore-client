@@ -44,7 +44,7 @@ class _ImportConfigScreenState extends State<ImportConfigScreen> {
     final config = _config;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(l10n.importConfig_title),
         centerTitle: true,
         actions: [

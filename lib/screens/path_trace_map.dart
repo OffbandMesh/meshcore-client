@@ -604,7 +604,7 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen> {
         final tileCache = context.read<MapTileCacheService>();
 
         return Scaffold(
-          appBar: AppBar(
+          appBar: FitAppBar(
             title: AppBarTitle(widget.title),
             centerTitle: false,
             actions: [

@@ -11,6 +11,7 @@ import '../models/contact.dart';
 import '../utils/contact_search.dart';
 import '../utils/platform_info.dart';
 import '../widgets/app_bar.dart';
+import '../widgets/app_bar_title.dart' show FitAppBar;
 import '../widgets/list_filter_widget.dart';
 import '../widgets/blocked_badge.dart';
 import '../widgets/contact_add_feedback.dart';
@@ -62,7 +63,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: FitAppBar(
         title: AppBarTitle(
           l10n.discoveredContacts_Title,
           indicators: false,
