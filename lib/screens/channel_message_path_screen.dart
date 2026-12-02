@@ -506,23 +506,14 @@ class _ChannelMessagePathMapScreenState
           hashWidth,
         );
 
-        final points = <LatLng>[];
-
-        if ((widget.message.isOutgoing && !widget.channelMessage) ||
-            (widget.message.isOutgoing && widget.channelMessage)) {
-          points.add(LatLng(connector.selfLatitude!, connector.selfLongitude!));
-        }
-
-        for (final hop in hops) {
-          if (hop.hasLocation) {
-            points.add(hop.position!);
-          }
-        }
-
-        if ((!widget.message.isOutgoing && !widget.channelMessage) ||
-            (!widget.message.isOutgoing && widget.channelMessage)) {
-          points.add(LatLng(connector.selfLatitude!, connector.selfLongitude!));
-        }
+        final points = messageRoutePoints(
+          isOutgoing: widget.message.isOutgoing,
+          self: connector.selfPosition,
+          hopPositions: [
+            for (final hop in hops)
+              if (hop.hasLocation) hop.position!,
+          ],
+        );
 
         final polylines = points.length > 1
             ? [
@@ -764,10 +755,8 @@ class _ChannelMessagePathMapScreenState
       }
     }
 
-    final selfLat = context.read<MeshCoreConnector>().selfLatitude;
-    final selfLon = context.read<MeshCoreConnector>().selfLongitude;
-    if (selfLat != null && selfLon != null) {
-      final selfPoint = LatLng(selfLat, selfLon);
+    final selfPoint = context.read<MeshCoreConnector>().selfPosition;
+    if (selfPoint != null) {
       markers.add(
         Marker(
           point: selfPoint,
@@ -961,6 +950,20 @@ class _PathHop {
   }
 }
 
+/// The map route for a message: the hops that have a location, from the own
+/// position for a sent message and to it for a received one. Without a known
+/// own position the route is the hops alone (#1386).
+@visibleForTesting
+List<LatLng> messageRoutePoints({
+  required bool isOutgoing,
+  required LatLng? self,
+  required List<LatLng> hopPositions,
+}) => [
+  if (isOutgoing && self != null) self,
+  ...hopPositions,
+  if (!isOutgoing && self != null) self,
+];
+
 class _ObservedPath {
   final Uint8List pathBytes;
   final bool isPrimary;
@@ -989,10 +992,7 @@ List<_PathHop> _buildPathHops(
   for (final candidates in candidatesByPrefix.values) {
     candidates.sort((a, b) => b.lastSeen.compareTo(a.lastSeen));
   }
-  final startPoint =
-      (connector.selfLatitude != null && connector.selfLongitude != null)
-      ? LatLng(connector.selfLatitude!, connector.selfLongitude!)
-      : null;
+  final startPoint = connector.selfPosition;
   var previousPosition = startPoint;
   final distance = Distance();
   var lastDistance = 0.0;
