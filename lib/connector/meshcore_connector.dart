@@ -2148,6 +2148,70 @@ class MeshCoreConnector extends ChangeNotifier {
     // not known yet at this point. It is driven from the advert reply instead.
   }
 
+  /// The radio sent this DM as an introduction and is holding it until the
+  /// recipient accepts the sender as a contact.
+  ///
+  /// Moves the in-flight message to that contact into
+  /// [MessageStatus.awaitingAcceptance], which stops the retry machinery for it
+  /// and frees its queue slot. Returns true when a message was moved.
+  ///
+  /// Capability-gated on the radio answering `0xC5` at all, which is the
+  /// minimum that can carry this report. A non-Offband radio cannot produce it,
+  /// and a report arriving from one anyway is ignored rather than parking a
+  /// message in a state only the Offband path can resolve. The feature's own
+  /// caps bit tightens this gate once firmware assigns one.
+  ///
+  /// Separate from the wire parse on purpose: the sub-code and its payload are
+  /// still unassigned (see `offband_dm_intro.dart`), while the correlation and
+  /// the gate are not, so this is testable and complete today and the parse is
+  /// a thin adapter over it later. (#1384)
+  bool handleDmHeldForIntroduction(Uint8List recipientPrefix, {int? attempt}) {
+    if (!supportsDeviceUiCommand) {
+      _appDebugLogService?.warn(
+        'Held-introduction report ignored: this radio does not answer 0xC5',
+        tag: 'DeviceUI',
+      );
+      return false;
+    }
+    final retryService = _retryService;
+    if (retryService == null) return false;
+
+    final contact = _contacts.cast<Contact?>().firstWhere(
+      (c) => c != null && _matchesPrefix(c.publicKey, recipientPrefix),
+      orElse: () => null,
+    );
+    if (contact == null) {
+      _appDebugLogService?.warn(
+        'Held-introduction report for an unknown contact prefix '
+        '${recipientPrefix.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}',
+        tag: 'DeviceUI',
+      );
+      return false;
+    }
+
+    final messageId = retryService.pendingMessageIdForContact(
+      contact.publicKeyHex,
+      attempt: attempt,
+    );
+    if (messageId == null) {
+      _appDebugLogService?.warn(
+        'Held-introduction report for ${contact.name} with no message in '
+        'flight; nothing to hold',
+        tag: 'DeviceUI',
+      );
+      return false;
+    }
+
+    final held = retryService.markAwaitingAcceptance(messageId);
+    if (held) {
+      _appDebugLogService?.info(
+        'DM to ${contact.name} is held for introduction, awaiting acceptance',
+        tag: 'DeviceUI',
+      );
+    }
+    return held;
+  }
+
   /// Single entry point for `0xC5`: both surfaces and the shared error sub-code
   /// ride one command byte, so the matrix parser is tried first (it owns 0x7F)
   /// and the scope parser handles what is left.
