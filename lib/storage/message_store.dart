@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../connector/offband_dm_intro.dart';
 import '../models/message.dart';
 import '../models/translation_support.dart';
 import '../helpers/reaction_helper.dart';
@@ -132,6 +133,15 @@ class MessageStore {
   @visibleForTesting
   static String encodeHistoryForTest(List<Message> messages) =>
       jsonEncode(messages.map(_messageToJson).toList());
+
+  /// The inverse, for tests that need to read a hand-edited fixture back --
+  /// a stored value this build does not know, for instance, which cannot be
+  /// produced by encoding a `Message` at all. (#1389)
+  @visibleForTesting
+  static List<Message> decodeHistoryForTest(String json) =>
+      (jsonDecode(json) as List<dynamic>)
+          .map((e) => _messageFromJson(e as Map<String, dynamic>))
+          .toList();
 
   static String _mergeKey(Message m) {
     if (m.messageId.isNotEmpty) return 'id:${m.messageId}';
@@ -279,6 +289,9 @@ class MessageStore {
       'rssi': msg.rssi,
       'isFloodRoute': msg.isFloodRoute,
       'radioErrorCode': msg.radioErrorCode,
+      // The WIRE byte, not the enum index: it is firmware's number and stable
+      // across reorderings of the Dart enum. (#1389)
+      'introRevokedReason': msg.introRevokedReason?.stored,
     };
   }
 
@@ -345,6 +358,12 @@ class MessageStore {
       rssi: json['rssi'] as int?,
       isFloodRoute: json['isFloodRoute'] as bool?,
       radioErrorCode: json['radioErrorCode'] as int?,
+      // A byte this build does not know reads back as null, which renders no
+      // reason rather than a wrong one. (#1389)
+      introRevokedReason: switch (json['introRevokedReason']) {
+        final int stored => IntroRevokedReason.fromStored(stored),
+        _ => null,
+      },
     );
   }
 }

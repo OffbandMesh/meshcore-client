@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import '../connector/meshcore_protocol.dart';
+import '../connector/offband_dm_intro.dart';
 import '../helpers/reaction_helper.dart';
 import 'translation_support.dart';
 
@@ -95,6 +96,15 @@ class Message {
   /// why. Null otherwise. (#1028)
   final int? radioErrorCode;
 
+  /// Why a held introduction ended without being accepted, as the recipient's
+  /// radio reported it over `0xC5 0x21`. Null on every other message, and null
+  /// on a [MessageStatus.notAccepted] message the client resolved by its own
+  /// 24-hour bound or whose reason byte this build does not know. (#1389)
+  ///
+  /// Null is never rendered as a reason. "Nobody answered" and "the radio did
+  /// not say" are different facts, and only the radio can state the first.
+  final IntroRevokedReason? introRevokedReason;
+
   Message({
     required this.senderKey,
     required this.text,
@@ -126,6 +136,7 @@ class Message {
     this.rssi,
     this.isFloodRoute,
     this.radioErrorCode,
+    this.introRevokedReason,
   }) : messageId =
            messageId ??
            '${timestamp.millisecondsSinceEpoch}_${pubKeyToHex(senderKey)}_${text.hashCode}',
@@ -163,6 +174,7 @@ class Message {
     int? rssi,
     bool? isFloodRoute,
     Object? radioErrorCode = _unset,
+    Object? introRevokedReason = _unset,
   }) {
     return Message(
       senderKey: senderKey,
@@ -209,6 +221,13 @@ class Message {
                 ? this.radioErrorCode
                 : null)
           : radioErrorCode as int?,
+      // Same rule for the introduction reason: it describes a hold that has
+      // ended, so a status change away from notAccepted drops it. (#1389)
+      introRevokedReason: introRevokedReason == _unset
+          ? (status == null || status == MessageStatus.notAccepted
+                ? this.introRevokedReason
+                : null)
+          : introRevokedReason as IntroRevokedReason?,
     );
   }
 
