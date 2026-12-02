@@ -2311,9 +2311,23 @@ class MeshCoreConnector extends ChangeNotifier {
 
   /// Set the recipient-side introduction behaviour, preserving the signal flag
   /// this connection has already negotiated. (#1388)
+  ///
+  /// Refuses until the GET has answered, for the mirror of the reason
+  /// [enableDmIntroSignals] does: one SET carries both values, so writing a
+  /// mode before the flag is known would send `signal = 0` and silently turn
+  /// off the held-introduction reports for the connection.
   Future<void> setDmIntroMode(DmIntroMode mode) async {
     if (!_deviceUiGateOpen('dmintro SET', advertised: supportsDmIntro)) return;
-    final signal = _dmIntroSettings?.signalEnabled ?? _dmIntroOptInSent;
+    final current = _dmIntroSettings;
+    if (current == null) {
+      _appDebugLogService?.warn(
+        'dmintro SET suppressed: the radio has not reported its signal flag '
+        'yet, and this write must not clear it',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
+    final signal = current.signalEnabled;
     _pendingDeviceUiWrite = DeviceUiSurface.dmIntro;
     _appDebugLogService?.info(
       'dmintro SET -> [0xC5][0x1F][mode=${mode.stored}]'
@@ -2892,12 +2906,62 @@ class MeshCoreConnector extends ChangeNotifier {
   int _convLoadStoreMs = 0;
   int _convLoadMergeMs = 0;
 
+  /// Resolve a held introduction the 24-hour bound should already have ended.
+  ///
+  /// The bound is a `Timer` in [MessageRetryService], so it dies with the
+  /// process. Without this, closing the app while a DM was awaiting acceptance
+  /// left that message claiming "waiting for them to accept" **forever** --
+  /// the permanent lie the bound exists to prevent, and a direct breach of
+  /// #1267's acceptance criterion that the state cannot be permanent.
+  ///
+  /// Resolved at READ time, against the message's own timestamp, so it needs
+  /// no write on the load path and is idempotent. A message younger than the
+  /// bound is left alone and resolves on a later open, or by its live timer if
+  /// the app is still the one that sent it. The reason stays null: a timeout
+  /// knows nothing about why, and only the radio can say. (#1389)
+  ///
+  /// It also covers the radio-switch case, which the live timer cannot:
+  /// `_updateMessage` only writes a status it can find in `_conversations`,
+  /// and those are wiped per radio (#1163), so a bound firing while another
+  /// radio is connected correctly writes nothing anywhere. This is what
+  /// resolves that message when its own radio comes back.
+  List<Message> _resolveStaleIntroHolds(List<Message> messages) {
+    final cutoff = DateTime.now().subtract(
+      MessageRetryService.maxAwaitingAcceptance,
+    );
+    var changed = 0;
+    final resolved = messages.map((m) {
+      if (m.status != MessageStatus.awaitingAcceptance) return m;
+      final at = m.sentAt ?? m.timestamp;
+      if (at.isAfter(cutoff)) return m;
+      changed++;
+      return m.copyWith(status: MessageStatus.notAccepted);
+    }).toList();
+    if (changed > 0) {
+      _appDebugLogService?.info(
+        '$changed held introduction(s) passed the '
+        '${MessageRetryService.maxAwaitingAcceptance.inHours}h bound while the '
+        'app was closed, resolved to not accepted',
+        tag: 'AckHash',
+      );
+    }
+    return resolved;
+  }
+
+  /// [_resolveStaleIntroHolds], which is pure and time-dependent, so it is
+  /// tested as a mapping rather than by faking a conversation load.
+  @visibleForTesting
+  List<Message> resolveStaleIntroHoldsForTest(List<Message> messages) =>
+      _resolveStaleIntroHolds(messages);
+
   Future<void> _loadMessagesForContact(String contactKeyHex) async {
     if (_loadedConversationKeys.contains(contactKeyHex)) return;
     _loadedConversationKeys.add(contactKeyHex);
 
     final storeWatch = Stopwatch()..start();
-    final allMessages = await _messageStore.loadMessages(contactKeyHex);
+    final allMessages = _resolveStaleIntroHolds(
+      await _messageStore.loadMessages(contactKeyHex),
+    );
     storeWatch.stop();
     final mergeWatch = Stopwatch()..start();
     _convLoadCount++;
@@ -2967,7 +3031,9 @@ class MeshCoreConnector extends ChangeNotifier {
     String contactKeyHex, {
     int count = 50,
   }) async {
-    final allMessages = await _messageStore.loadMessages(contactKeyHex);
+    final allMessages = _resolveStaleIntroHolds(
+      await _messageStore.loadMessages(contactKeyHex),
+    );
     final currentMessages = _conversations[contactKeyHex] ?? [];
 
     if (allMessages.length <= currentMessages.length) {
