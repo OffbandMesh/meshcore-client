@@ -13,6 +13,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshcore_open/connector/offband_dm_intro.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/message.dart';
 import 'package:meshcore_open/services/message_retry_service.dart';
@@ -220,5 +221,151 @@ void main() {
         h.svc.dispose();
       },
     );
+  });
+
+  // #1389: the radio's own report of a revoked hold, and the ack-hash lookup
+  // both reports are correlated through.
+  group('correlation by the ack hash the radio quotes', () {
+    test('it finds the message the confirmed hash belongs to', () async {
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      expect(h.svc.pendingMessageIdForAckHash(0x1234), id);
+      h.svc.dispose();
+    });
+
+    test('a hash nothing in flight expects finds nothing', () async {
+      final h = await _sent();
+      expect(h.svc.pendingMessageIdForAckHash(0xDEADBEEF), isNull);
+      h.svc.dispose();
+    });
+
+    test('it still finds a HELD message, which is the whole point', () async {
+      // `markAwaitingAcceptance` deliberately marks the message resolved to
+      // free the per-contact queue. If that counted as "no longer findable",
+      // the 0x21 revoke that follows would match nothing and the message
+      // would sit claiming to be waiting until the 24-hour bound expired --
+      // #1223 with its sign flipped, which is what #1389 exists to prevent.
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.markAwaitingAcceptance(id);
+
+      expect(h.svc.pendingMessageIdForAckHash(0x1234), id);
+      h.svc.dispose();
+    });
+
+    test('the lookup does not consume the mapping the accept needs', () async {
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.markAwaitingAcceptance(id);
+
+      h.svc.pendingMessageIdForAckHash(0x1234);
+      h.svc.pendingMessageIdForAckHash(0x1234);
+      h.svc.handleAckReceived(0x1234, 5000);
+
+      expect(
+        h.updates.last.status,
+        MessageStatus.delivered,
+        reason: 'a destructive lookup would lose the acceptance',
+      );
+      h.svc.dispose();
+    });
+
+    test('a finished message is not found by its old hash', () async {
+      final h = await _sent();
+      h.svc.handleAckReceived(0x1234, 100);
+      expect(h.svc.pendingMessageIdForAckHash(0x1234), isNull);
+      h.svc.dispose();
+    });
+  });
+
+  group("a revoked hold carries the radio's reason", () {
+    test('the reason reaches the message', () async {
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.markAwaitingAcceptance(id);
+
+      h.svc.resolveNotAccepted(id, reason: IntroRevokedReason.declined);
+
+      expect(h.updates.last.status, MessageStatus.notAccepted);
+      expect(h.updates.last.introRevokedReason, IntroRevokedReason.declined);
+      h.svc.dispose();
+    });
+
+    test('the bound leaves the reason null, and that is not the same as '
+        'a reason of "expired"', () async {
+      // Only the radio can say a hold expired. The client timing out knows
+      // nothing about why, and must not borrow the word.
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.markAwaitingAcceptance(id);
+
+      h.svc.resolveNotAccepted(id);
+
+      expect(h.updates.last.status, MessageStatus.notAccepted);
+      expect(h.updates.last.introRevokedReason, isNull);
+      h.svc.dispose();
+    });
+
+    test('a revoke for a message still in `sent` resolves it too', () async {
+      // The 0x20 held report can be lost -- a dropped frame, or a reconnect
+      // between the two frames. Refusing the revoke then would put the
+      // message back on the retry path to report a bare failure, when the
+      // radio has just said precisely why it was not delivered.
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      expect(h.updates.last.status, MessageStatus.sent);
+
+      h.svc.resolveNotAccepted(id, reason: IntroRevokedReason.blocked);
+
+      expect(h.updates.last.status, MessageStatus.notAccepted);
+      expect(h.updates.last.introRevokedReason, IntroRevokedReason.blocked);
+      h.svc.dispose();
+    });
+
+    test('a revoked send does not block the contact', () async {
+      // What makes this pass is `_cleanupMessage`: the queue gate resolves
+      // active ids through `_pendingContacts`, so removing that entry opens
+      // it. Verified by deleting the explicit `_onMessageResolved` call, after
+      // which this still passed. It asserts the user-visible outcome -- the
+      // next DM to this contact goes out -- not the mechanism.
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.resolveNotAccepted(id, reason: IntroRevokedReason.queueFull);
+
+      await h.svc.sendMessageWithRetry(contact: _contact(), text: 'second');
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      expect(
+        h.sends,
+        contains('second'),
+        reason: 'a revoked send must not block the contact forever',
+      );
+      h.svc.dispose();
+    });
+
+    test('a delivered message is never overwritten by a late revoke', () async {
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.handleAckReceived(0x1234, 100);
+      expect(h.updates.last.status, MessageStatus.delivered);
+
+      h.svc.resolveNotAccepted(id, reason: IntroRevokedReason.expired);
+
+      expect(h.updates.last.status, MessageStatus.delivered);
+      h.svc.dispose();
+    });
+
+    test('a resend clears the old reason with the old status', () async {
+      // The reason describes a hold that has ended. Carrying it onto a fresh
+      // attempt would caption a pending message with a stale refusal.
+      final h = await _sent();
+      final id = h.updates.last.messageId;
+      h.svc.markAwaitingAcceptance(id);
+      h.svc.resolveNotAccepted(id, reason: IntroRevokedReason.declined);
+
+      final resent = h.updates.last.copyWith(status: MessageStatus.pending);
+      expect(resent.introRevokedReason, isNull);
+      h.svc.dispose();
+    });
   });
 }

@@ -140,6 +140,12 @@ enum DeviceUiSurface {
 
   /// Display rotation over `0xC5` `0x1A`/`0x1B` (#1098, firmware #1990).
   rotation,
+
+  /// Single-key DM introductions over `0xC5` `0x1E`-`0x22` (#1388, firmware
+  /// #2327). One surface for the settings write and the decline: a `0x7F`
+  /// refusal names no sub-code, so finer attribution than this would be a
+  /// guess.
+  dmIntro,
 }
 
 /// The refusal reason for a GPS write. Reason 1 means Power save on a build

@@ -8842,11 +8842,41 @@ abstract class AppLocalizations {
   /// **'Waiting for them to accept your message request.'**
   String get chat_awaitingAcceptance;
 
-  /// Shown under an outgoing DM that was held for acceptance and never accepted. Deliberately claims no reason: the client cannot tell a refusal from an unread request (#1383).
+  /// Shown under an outgoing DM that was held for acceptance and never accepted, when the radio gave no reason. Deliberately claims no reason: the client cannot tell a refusal from an unread request (#1383).
   ///
   /// In en, this message translates to:
   /// **'Not accepted. They may not have seen the request.'**
   String get chat_notAccepted;
+
+  /// Outgoing DM introduction refused because the recipient radio's hold queue was full or this sender hit its per-sender cap (0xC5 0x21 reason 1, #1389).
+  ///
+  /// In en, this message translates to:
+  /// **'Their radio could not take the request right now.'**
+  String get chat_notAcceptedQueueFull;
+
+  /// Outgoing DM introduction dropped by the recipient's radio after nobody answered in time (0xC5 0x21 reason 2, #1389).
+  ///
+  /// In en, this message translates to:
+  /// **'The request expired before anyone answered.'**
+  String get chat_notAcceptedExpired;
+
+  /// Outgoing DM introduction a person on the recipient's radio actively declined (0xC5 0x21 reason 3, #1389).
+  ///
+  /// In en, this message translates to:
+  /// **'They declined your message request.'**
+  String get chat_notAcceptedDeclined;
+
+  /// Outgoing DM introduction refused because the sender is blocked on the recipient's radio (0xC5 0x21 reason 4, #1389).
+  ///
+  /// In en, this message translates to:
+  /// **'You are blocked on their radio.'**
+  String get chat_notAcceptedBlocked;
+
+  /// Outgoing DM introduction refused because the recipient's radio has introductions turned off (0xC5 0x21 reason 5, #1389).
+  ///
+  /// In en, this message translates to:
+  /// **'They do not accept message requests.'**
+  String get chat_notAcceptedIntroductionsOff;
 
   /// No description provided for @contacts_myContactQr.
   ///

@@ -73,7 +73,11 @@ class _DeviceUiViewState extends State<DeviceUiView> {
     DeviceUiSurface.channelNotify ||
     DeviceUiSurface.display ||
     DeviceUiSurface.led ||
-    DeviceUiSurface.rotation => false,
+    DeviceUiSurface.rotation ||
+    // DM introductions have no pane of their own yet: the opt-in is part of
+    // the connection handshake, not a screen. A refusal of it is logged and
+    // is not this screen's to show (#1388).
+    DeviceUiSurface.dmIntro => false,
   };
 
   @override

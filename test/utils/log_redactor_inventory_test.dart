@@ -53,6 +53,16 @@ const _deviceUiSubCodesReviewed = {
   'offbandUiRotationGet',
   'offbandUiRotationSet',
   'offbandUiInfoGet',
+  // Single-key DM introductions, reviewed 2026-12-02 for #1388/#1389. None
+  // carries a password or a PIN: GET is empty, SET is two enum bytes, the two
+  // reports carry an ACK hash and a reason byte, and DECLINE carries a
+  // PUBLIC key -- which is public by definition and already logged as a
+  // prefix elsewhere in this app, exactly as this path logs it.
+  'offbandUiDmIntroGet',
+  'offbandUiDmIntroSet',
+  'offbandUiIntroHeld',
+  'offbandUiIntroRevoked',
+  'offbandUiIntroDecline',
   'offbandUiErr',
   'offbandUiErrReasonMalformed',
 };

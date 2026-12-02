@@ -3,6 +3,7 @@ import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/connector/offband_capability_advert.dart';
 import 'package:meshcore_open/connector/offband_channel_notify.dart';
 import 'package:meshcore_open/connector/offband_device_ui.dart';
+import 'package:meshcore_open/connector/offband_dm_intro.dart';
 import 'package:meshcore_open/connector/offband_screen_settings.dart';
 import 'package:meshcore_open/connector/offband_tones.dart';
 
@@ -68,6 +69,15 @@ void main() {
     0x1A: 'ROTATION_GET',
     0x1B: 'ROTATION_SET',
     0x1C: 'INFO_GET',
+    0x1D: 'CLI_REPLY_CONT', // #2215, firmware-side reservation, not sent yet
+    // Single-key DM introductions, reserved by firmware #2432 (PR
+    // OffbandMesh/meshcore-firmware#2433) under advert tag 0x09, for client
+    // epic #1267. `[verified: 2026-12-02, gh pr diff 2433]`
+    0x1E: 'DMINTRO_GET',
+    0x1F: 'DMINTRO_SET',
+    0x20: 'INTRO_HELD', // radio -> client, unsolicited
+    0x21: 'INTRO_REVOKED', // radio -> client, unsolicited
+    0x22: 'INTRO_DECLINE',
     0x7F: 'ERR',
   };
 
@@ -96,6 +106,11 @@ void main() {
     'offbandUiChannelNotifyGet': offbandUiChannelNotifyGet,
     'offbandUiChannelNotifySet': offbandUiChannelNotifySet,
     'offbandUiInfoGet': offbandUiInfoGet,
+    'offbandUiDmIntroGet': offbandUiDmIntroGet,
+    'offbandUiDmIntroSet': offbandUiDmIntroSet,
+    'offbandUiIntroHeld': offbandUiIntroHeld,
+    'offbandUiIntroRevoked': offbandUiIntroRevoked,
+    'offbandUiIntroDecline': offbandUiIntroDecline,
     'offbandUiErr': offbandUiErr,
   };
 
@@ -160,19 +175,62 @@ void main() {
     },
   );
 
-  test('0x1D is the next free sub-code', () {
+  test('0x23 is the next free sub-code', () {
     // Recorded so the next feature does not repeat the guess. The header says
-    // it in terms: "Next free sub-code: 0x1D. 0x7F is OFFBAND_UI_ERR and is
+    // it in terms: "Next free sub-code: 0x23. 0x7F is OFFBAND_UI_ERR and is
     // not available."
-    expect(registry.containsKey(0x1D), isFalse);
-    expect(clientUses.values.contains(0x1D), isFalse);
+    expect(registry.containsKey(0x23), isFalse);
+    expect(clientUses.values.contains(0x23), isFalse);
+  });
+
+  test('the DM introduction sub-codes are the five firmware reserved', () {
+    // Pinned against the reserved block rather than left to the drift check
+    // alone: these five were held UNASSIGNED in the client for four days
+    // precisely because allocation is merge-ordered, and a later session
+    // renumbering them to "tidy" the range would silently re-create the
+    // 0x18/0x19 collision in a new place.
+    expect(offbandUiDmIntroGet, 0x1E);
+    expect(offbandUiDmIntroSet, 0x1F);
+    expect(offbandUiIntroHeld, 0x20);
+    expect(offbandUiIntroRevoked, 0x21);
+    expect(offbandUiIntroDecline, 0x22);
+    expect(registry[offbandUiDmIntroGet], 'DMINTRO_GET');
+    expect(registry[offbandUiIntroRevoked], 'INTRO_REVOKED');
+    // 0x1D belongs to CLI reply continuation. The introduction block starts
+    // after it, not on it.
+    expect(offbandUiDmIntroGet, isNot(0x1D));
   });
 
   test('the advert tags match the merged registry', () {
     expect(offbandInfoTagChanNotify, 0x01);
     expect(offbandInfoTagDisplayRotation, 0x02);
     expect(offbandInfoTagAckCapacity, 0x03);
+    expect(offbandInfoTagDisplayControl, 0x04);
+    expect(offbandInfoTagLedControl, 0x05);
+    expect(offbandInfoTagCliLocal, 0x06);
+    expect(offbandInfoTagCliRemote, 0x07);
+    expect(offbandInfoTagDmIntro, 0x09);
     expect(offbandInfoTagContinue, 0xFF);
+  });
+
+  test('0x0A is the next free advert tag', () {
+    // The header: "Next free tag: 0x0A. 0x00 is not a valid tag." 0x08 is
+    // TAG_CLI_REPLY_CONT, reserved firmware-side (#2215) and not consumed by
+    // the client, so it is deliberately absent from the tag list above and
+    // must not be taken as free.
+    const clientTags = <int>[
+      offbandInfoTagChanNotify,
+      offbandInfoTagDisplayRotation,
+      offbandInfoTagAckCapacity,
+      offbandInfoTagDisplayControl,
+      offbandInfoTagLedControl,
+      offbandInfoTagCliLocal,
+      offbandInfoTagCliRemote,
+      offbandInfoTagDmIntro,
+    ];
+    expect(clientTags.contains(0x08), isFalse);
+    expect(clientTags.contains(0x0A), isFalse);
+    expect(clientTags.toSet().length, clientTags.length);
   });
 
   test('caps2 0x80 is the last capability bit, and no byte 3 follows it', () {

@@ -5283,6 +5283,24 @@ class AppLocalizationsRu extends AppLocalizations {
       'Not accepted. They may not have seen the request.';
 
   @override
+  String get chat_notAcceptedQueueFull =>
+      'Their radio could not take the request right now.';
+
+  @override
+  String get chat_notAcceptedExpired =>
+      'The request expired before anyone answered.';
+
+  @override
+  String get chat_notAcceptedDeclined => 'They declined your message request.';
+
+  @override
+  String get chat_notAcceptedBlocked => 'You are blocked on their radio.';
+
+  @override
+  String get chat_notAcceptedIntroductionsOff =>
+      'They do not accept message requests.';
+
+  @override
   String get contacts_myContactQr => 'My contact QR';
 
   @override
