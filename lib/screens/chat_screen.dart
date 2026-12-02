@@ -14,6 +14,7 @@ import '../utils/platform_info.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/cyr2lat.dart';
+import '../helpers/intro_reason_text.dart';
 import '../helpers/reaction_helper.dart';
 import '../widgets/message_status_icon.dart';
 import '../helpers/chat_scroll_controller.dart';
@@ -2022,7 +2023,10 @@ class _MessageBubble extends StatelessWidget {
               child: Text(
                 message.status == MessageStatus.awaitingAcceptance
                     ? context.l10n.chat_awaitingAcceptance
-                    : context.l10n.chat_notAccepted,
+                    : introNotAcceptedText(
+                        context.l10n,
+                        message.introRevokedReason,
+                      ),
                 style: TextStyle(
                   fontSize: 11,
                   color: colorScheme.onSurfaceVariant,

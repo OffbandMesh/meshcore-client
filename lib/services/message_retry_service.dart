@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:crypto/crypto.dart';
+import '../connector/offband_dm_intro.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/path_selection.dart';
@@ -784,43 +785,109 @@ class MessageRetryService extends ChangeNotifier {
     return true;
   }
 
-  /// Resolves a held message to [MessageStatus.notAccepted] once
-  /// [maxAwaitingAcceptance] has passed with no acceptance.
+  /// Resolves a held message to [MessageStatus.notAccepted].
+  ///
+  /// Called with a [reason] when the recipient's radio said why (`0xC5 0x21`,
+  /// #1389), and with none when [maxAwaitingAcceptance] simply ran out. Those
+  /// are different facts and the message records which one happened: a null
+  /// reason renders no reason at all rather than a guessed one.
   ///
   /// Visible for tests so the bound can be exercised without a day's wait.
-  void resolveNotAccepted(String messageId) {
+  void resolveNotAccepted(String messageId, {IntroRevokedReason? reason}) {
     _awaitingAcceptanceTimers.remove(messageId)?.cancel();
     final message = _pendingMessages[messageId];
     if (message == null) return;
-    // An acceptance that arrived first wins: only a still-waiting message is
-    // resolved this way.
-    if (message.status != MessageStatus.awaitingAcceptance) return;
+    // An acceptance, a delivery or an earlier failure that arrived first wins:
+    // only an outstanding message is resolved this way.
+    //
+    // `sent` is accepted as well as `awaitingAcceptance`, because a radio can
+    // revoke a hold whose `0x20` never reached us -- a dropped frame, or a
+    // reconnect between the two. Refusing that would leave the message on the
+    // normal retry path to report a bare failure, when the radio has just said
+    // precisely why it was not delivered. (#1389)
+    if (message.status != MessageStatus.awaitingAcceptance &&
+        message.status != MessageStatus.sent) {
+      return;
+    }
 
-    final updated = message.copyWith(status: MessageStatus.notAccepted);
+    // Whichever path got here, the message stops being retried: a revoke is
+    // final. `markAwaitingAcceptance` already cancelled these for a held
+    // message; for a `sent` one they are still armed.
+    _timeoutTimers.remove(messageId)?.cancel();
+    _sentConfirmationTimers.remove(messageId)?.cancel();
+
+    final updated = message.copyWith(
+      status: MessageStatus.notAccepted,
+      introRevokedReason: reason,
+    );
     _pendingMessages[messageId] = updated;
     _config?.updateMessage(updated);
+
+    // Drop this message from `_activeMessages` before its `_pendingContacts`
+    // entry goes.
+    //
+    // **This is not what unblocks the per-contact queue**, and a comment here
+    // once said it was. The gate in `sendMessageWithRetry` resolves each
+    // active id through `_pendingContacts`, so `_cleanupMessage` removing that
+    // entry already makes the gate fall open -- removing this call leaves the
+    // "next DM still goes out" test green, which is how the overstatement was
+    // caught. What it actually prevents is a stale id accumulating in
+    // `_activeMessages` for the life of the service, one per revoked send.
+    final contact = _pendingContacts[messageId];
+    if (contact != null) {
+      _onMessageResolved(messageId, contact.publicKeyHex);
+    }
+
     _cleanupMessage(messageId);
     notifyListeners();
   }
 
-  /// The in-flight outgoing message to [contactKeyHex], or null when there is
-  /// none.
+  /// The message an introduction report names, found by the ack hash the radio
+  /// quoted, or null when nothing in flight matches.
   ///
-  /// One message is in flight per contact, so a held-introduction report that
-  /// names only the recipient is unambiguous without an attempt number. When
-  /// [attempt] is given it must match, so a report that arrives late, after
-  /// this side already moved on to a later attempt, is ignored rather than
-  /// applied to the wrong one.
+  /// The `0x20`/`0x21` frames carry the same 4-byte expected ACK that
+  /// `RESP_CODE_SENT` carried for that send, so this is an exact match and not
+  /// a per-contact guess. Both maps are consulted because frame order is not
+  /// guaranteed: once `RESP_CODE_SENT` has landed the hash is in
+  /// [_ackHashToMessageId], and before that it is still the predicted hash in
+  /// [_expectedHashToMessageId].
   ///
-  /// Used by the connector to turn a radio report into a message id (#1384).
-  String? pendingMessageIdForContact(String contactKeyHex, {int? attempt}) {
-    for (final entry in _pendingContacts.entries) {
-      if (entry.value.publicKeyHex != contactKeyHex) continue;
-      final message = _pendingMessages[entry.key];
+  /// **Non-destructive.** Neither map is consumed: the accept arrives later as
+  /// the ordinary ACK for this same hash, and `handleAckReceived` needs the
+  /// mapping intact to resolve it to delivered.
+  ///
+  /// **`_resolvedMessages` is deliberately NOT a filter here.** That set means
+  /// "the per-contact queue slot is free", and `markAwaitingAcceptance` adds to
+  /// it on purpose so a day-long hold does not block every later DM to that
+  /// contact. A held message is therefore always in it, and filtering on it
+  /// would make the `0x21` revoke that follows unmatchable -- the message would
+  /// then sit claiming to be waiting until the 24-hour bound expired, which is
+  /// the exact failure #1389 exists to prevent. The status check below is what
+  /// rejects a finished message, and `_cleanupMessage` removes both the entry
+  /// and its hash mappings once one is finished.
+  ///
+  /// Used by the connector to turn a radio report into a message id
+  /// (#1384, #1389).
+  String? pendingMessageIdForAckHash(int ackHash) {
+    final ackHashHex = ackHash.toRadixString(16).padLeft(8, '0');
+
+    for (final candidate in [
+      _ackHashToMessageId[ackHashHex]?.messageId,
+      _expectedHashToMessageId[ackHashHex],
+    ]) {
+      if (candidate == null) continue;
+      final message = _pendingMessages[candidate];
       if (message == null) continue;
-      if (_resolvedMessages.contains(entry.key)) continue;
-      if (attempt != null && message.retryCount != attempt) continue;
-      return entry.key;
+      switch (message.status) {
+        case MessageStatus.pending:
+        case MessageStatus.sent:
+        case MessageStatus.awaitingAcceptance:
+          return candidate;
+        case MessageStatus.delivered:
+        case MessageStatus.failed:
+        case MessageStatus.notAccepted:
+          continue;
+      }
     }
     return null;
   }

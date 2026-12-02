@@ -74,6 +74,7 @@ import '../helpers/stale_contacts.dart' as stale;
 import '../storage/channel_region_scope_store.dart';
 import 'offband_capability_advert.dart';
 import 'offband_channel_notify.dart';
+import 'offband_dm_intro.dart';
 import 'offband_device_ui.dart';
 import 'offband_indicators.dart';
 import 'offband_screen_settings.dart';
@@ -580,6 +581,15 @@ class MeshCoreConnector extends ChangeNotifier {
   bool _advertRequestOutstanding = false;
   int _advertContinuationRound = 0;
   final Map<int, Uint8List> _advertTags = {};
+
+  /// Introduction settings as this radio last reported them (#1388). Cleared on
+  /// disconnect: the radio resets the signal flag on every new connection, so a
+  /// value carried across one would claim an opt-in that no longer exists.
+  DmIntroSettings? _dmIntroSettings;
+
+  /// Whether the opt-in write has been sent on THIS connection. One per
+  /// connection, because the radio's flag resets with the connection.
+  bool _dmIntroOptInSent = false;
   ButtonMatrix? _buttonMatrix;
   String? _lastDeviceUiSuppression;
   DeviceNotifyScope? _deviceNotifyScope;
@@ -1319,6 +1329,25 @@ class MeshCoreConnector extends ChangeNotifier {
     advert: _capabilityAdvert,
   ).remote;
 
+  /// Whether this radio sends and accepts single-key DM introductions, and can
+  /// report a held one over `0xC5` `0x20`/`0x21` (#1267, firmware #2327).
+  ///
+  /// Tag-gated only, with no caps-bit fallback: caps byte 2 is full, and the
+  /// tag was reserved in the same firmware change as the sub-codes
+  /// (OffbandMesh/meshcore-firmware#2432), so no radio exists that can
+  /// introduce but cannot advertise. The owner's capability split means a
+  /// radio without this tag keeps today's behaviour exactly, which is what
+  /// makes a stock client provably unaffected.
+  bool get supportsDmIntro =>
+      _capabilityAdvert?.has(offbandInfoTagDmIntro) ?? false;
+
+  /// This radio's introduction settings, or null until it has answered `0x1E`.
+  ///
+  /// Null is "not read yet", never "off": [supportsDmIntro] answers capability
+  /// and conflating the two would hide a supported radio behind an unanswered
+  /// read.
+  DmIntroSettings? get dmIntroSettings => _dmIntroSettings;
+
   /// The LED and display state the radio last reported, from device-info or a
   /// reply. Null when it has not said.
   bool? get ledEnabled => _ledEnabled;
@@ -1645,6 +1674,11 @@ class MeshCoreConnector extends ChangeNotifier {
     // Rotation's gate is TAG_DISPLAY_ROTATION, so this is the first point at
     // which it can be asked for at all (#1098).
     if (supportsDisplayRotation) unawaited(requestDisplayRotation());
+    // TAG_DM_INTRO, likewise. The GET is the first half of the per-connection
+    // opt-in: its reply carries the radio's own mode, which the SET has to
+    // write back unchanged, and the radio sends no held-introduction report
+    // until that SET lands (#1388).
+    if (supportsDmIntro) unawaited(requestDmIntroSettings());
   }
 
   /// Ask the radio which notify mode [channel] has for its own buzzer (#544).
@@ -2132,6 +2166,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _advertRequestOutstanding = false;
     _advertContinuationRound = 0;
     _advertTags.clear();
+    _dmIntroSettings = null;
+    _dmIntroOptInSent = false;
   }
 
   void _reconcileDeviceUi() {
@@ -2148,68 +2184,184 @@ class MeshCoreConnector extends ChangeNotifier {
     // not known yet at this point. It is driven from the advert reply instead.
   }
 
-  /// The radio sent this DM as an introduction and is holding it until the
-  /// recipient accepts the sender as a contact.
+  /// The message a `0x20`/`0x21` report names, or null when the gate is shut or
+  /// nothing in flight matches. Logs which of those it was.
   ///
-  /// Moves the in-flight message to that contact into
-  /// [MessageStatus.awaitingAcceptance], which stops the retry machinery for it
-  /// and frees its queue slot. Returns true when a message was moved.
-  ///
-  /// Capability-gated on the radio answering `0xC5` at all, which is the
-  /// minimum that can carry this report. A non-Offband radio cannot produce it,
-  /// and a report arriving from one anyway is ignored rather than parking a
-  /// message in a state only the Offband path can resolve. The feature's own
-  /// caps bit tightens this gate once firmware assigns one.
-  ///
-  /// Separate from the wire parse on purpose: the sub-code and its payload are
-  /// still unassigned (see `offband_dm_intro.dart`), while the correlation and
-  /// the gate are not, so this is testable and complete today and the parse is
-  /// a thin adapter over it later. (#1384)
-  bool handleDmHeldForIntroduction(Uint8List recipientPrefix, {int? attempt}) {
-    if (!supportsDeviceUiCommand) {
+  /// The gate is [supportsDmIntro], the feature's own advert tag. A radio
+  /// without it cannot produce these frames, and one arriving anyway is
+  /// ignored rather than parking a message in a state only the Offband path
+  /// can resolve.
+  String? _introReportTarget(int ackHash, String what) {
+    final ackHex = ackHash.toRadixString(16).padLeft(8, '0');
+    if (!supportsDmIntro) {
       _appDebugLogService?.warn(
-        'Held-introduction report ignored: this radio does not answer 0xC5',
+        '$what ignored for ack $ackHex: this radio does not advertise '
+        'DM introductions',
         tag: 'DeviceUI',
       );
-      return false;
+      return null;
     }
     final retryService = _retryService;
-    if (retryService == null) return false;
-
-    final contact = _contacts.cast<Contact?>().firstWhere(
-      (c) => c != null && _matchesPrefix(c.publicKey, recipientPrefix),
-      orElse: () => null,
-    );
-    if (contact == null) {
+    if (retryService == null) {
       _appDebugLogService?.warn(
-        'Held-introduction report for an unknown contact prefix '
-        '${recipientPrefix.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}',
+        '$what ignored for ack $ackHex: no retry service attached',
         tag: 'DeviceUI',
       );
-      return false;
+      return null;
     }
-
-    final messageId = retryService.pendingMessageIdForContact(
-      contact.publicKeyHex,
-      attempt: attempt,
-    );
+    final messageId = retryService.pendingMessageIdForAckHash(ackHash);
     if (messageId == null) {
       _appDebugLogService?.warn(
-        'Held-introduction report for ${contact.name} with no message in '
-        'flight; nothing to hold',
+        '$what for ack $ackHex matches no outstanding message; ignored',
         tag: 'DeviceUI',
       );
-      return false;
+      return null;
     }
+    return messageId;
+  }
 
-    final held = retryService.markAwaitingAcceptance(messageId);
+  /// `0xC5 0x20`: the radio sent this DM as an introduction and is holding it
+  /// until the recipient accepts the sender as a contact.
+  ///
+  /// Moves the message into [MessageStatus.awaitingAcceptance], which stops the
+  /// retry machinery for it and frees its queue slot. Returns true when a
+  /// message was moved.
+  ///
+  /// Correlated by the ack hash the radio quotes, which is the same expected
+  /// ACK `RESP_CODE_SENT` carried for that send, so it is exact rather than a
+  /// per-contact guess. (#1384)
+  bool handleIntroHeld(int ackHash) {
+    final messageId = _introReportTarget(ackHash, 'Held-introduction report');
+    if (messageId == null) return false;
+
+    final held = _retryService!.markAwaitingAcceptance(messageId);
     if (held) {
       _appDebugLogService?.info(
-        'DM to ${contact.name} is held for introduction, awaiting acceptance',
+        'DM with ack ${ackHash.toRadixString(16).padLeft(8, '0')} is held for '
+        'introduction, awaiting acceptance',
         tag: 'DeviceUI',
       );
     }
     return held;
+  }
+
+  /// `0xC5 0x21`: the recipient's radio gave up on a held introduction.
+  ///
+  /// Resolves the message to [MessageStatus.notAccepted], carrying the radio's
+  /// reason when it is one this build knows. An unknown reason byte still
+  /// resolves the message -- the hold is over either way -- and is logged
+  /// exactly, because dropping the frame would leave the message claiming to be
+  /// waiting until the client's own 24-hour bound expired. (#1389)
+  bool handleIntroRevoked(IntroRevokedReport report) {
+    final messageId = _introReportTarget(
+      report.ackHash,
+      'Revoked-introduction report',
+    );
+    if (messageId == null) return false;
+
+    _retryService!.resolveNotAccepted(messageId, reason: report.reason);
+    _appDebugLogService?.info('Introduction revoked: $report', tag: 'DeviceUI');
+    return true;
+  }
+
+  /// Read this radio's introduction settings (`0xC5 0x1E`). (#1388)
+  Future<void> requestDmIntroSettings() async {
+    if (!_deviceUiGateOpen('dmintro GET', advertised: supportsDmIntro)) return;
+    _appDebugLogService?.info('dmintro GET -> [0xC5][0x1E]', tag: 'DeviceUI');
+    await sendFrame(buildDmIntroGetFrame());
+  }
+
+  /// Ask this radio to send us `0x20`/`0x21` for the rest of this connection.
+  ///
+  /// The radio clears its signal flag on every new connection, so a stock
+  /// client is never sent frames it cannot read. That makes the opt-in part of
+  /// the per-connection handshake rather than a setting, and it is why this is
+  /// driven from the advert and re-sent after every reconnect.
+  ///
+  /// **Writes back the radio's own [DmIntroSettings.mode] unchanged.** There is
+  /// one SET for the pair, and `mode` is a recipient-side setting the user may
+  /// have set on the device itself; a client that sent a mode of its own
+  /// choosing here would silently overwrite it. So this does nothing until the
+  /// GET has answered. (#1388)
+  Future<void> enableDmIntroSignals() async {
+    if (!_deviceUiGateOpen('dmintro SET', advertised: supportsDmIntro)) return;
+    final current = _dmIntroSettings;
+    if (current == null) {
+      _appDebugLogService?.warn(
+        'dmintro SET suppressed: the radio has not reported its mode yet, and '
+        'this write must not invent one',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
+    // Exactly once per connection. Without this the echo would re-enter here
+    // whenever a radio answered with the flag still clear, and the two would
+    // trade frames forever -- diagnostics becoming the outage (SAFELANE §11
+    // rule 10). One attempt, then the log says it did not take.
+    if (_dmIntroOptInSent) return;
+    if (current.signalEnabled) return;
+    _dmIntroOptInSent = true;
+    _pendingDeviceUiWrite = DeviceUiSurface.dmIntro;
+    _appDebugLogService?.info(
+      'dmintro SET -> [0xC5][0x1F][mode=${current.mode.stored}][signal=1]',
+      tag: 'DeviceUI',
+    );
+    await sendFrame(buildDmIntroSetFrame(mode: current.mode, signal: true));
+  }
+
+  /// Set the recipient-side introduction behaviour, preserving the signal flag
+  /// this connection has already negotiated. (#1388)
+  Future<void> setDmIntroMode(DmIntroMode mode) async {
+    if (!_deviceUiGateOpen('dmintro SET', advertised: supportsDmIntro)) return;
+    final signal = _dmIntroSettings?.signalEnabled ?? _dmIntroOptInSent;
+    _pendingDeviceUiWrite = DeviceUiSurface.dmIntro;
+    _appDebugLogService?.info(
+      'dmintro SET -> [0xC5][0x1F][mode=${mode.stored}]'
+      '[signal=${signal ? 1 : 0}]',
+      tag: 'DeviceUI',
+    );
+    await sendFrame(buildDmIntroSetFrame(mode: mode, signal: signal));
+  }
+
+  /// Decline a pending introduction from [publicKey] (`0xC5 0x22`). (#1388)
+  Future<void> declineIntroduction(Uint8List publicKey) async {
+    if (!_deviceUiGateOpen('intro DECLINE', advertised: supportsDmIntro)) {
+      return;
+    }
+    _pendingDeviceUiWrite = DeviceUiSurface.dmIntro;
+    _appDebugLogService?.info(
+      'intro DECLINE -> [0xC5][0x22][${pubKeyToHex(publicKey).substring(0, 12)}…]',
+      tag: 'DeviceUI',
+    );
+    await sendFrame(buildIntroDeclineFrame(publicKey));
+  }
+
+  void _handleDmIntroSettingsReply(
+    DmIntroSettings settings, {
+    required bool isWrite,
+  }) {
+    if (isWrite && _pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
+      _pendingDeviceUiWrite = null;
+    }
+    _dmIntroSettings = settings;
+    _appDebugLogService?.info('dmintro reply: $settings', tag: 'DeviceUI');
+    notifyListeners();
+
+    if (settings.signalEnabled) return;
+    if (_dmIntroOptInSent) {
+      // The opt-in went out and the radio still reports the flag clear. Never
+      // silent (§6): the held-introduction path is inert for this connection
+      // and this line is the only thing that says why.
+      _appDebugLogService?.warn(
+        'dmintro: opt-in was sent but the radio still reports signal off, so '
+        'no held-introduction report will arrive on this connection',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
+    // The GET is what unblocks the opt-in, because the write has to carry the
+    // radio's own mode back.
+    unawaited(enableDmIntroSignals());
   }
 
   /// Single entry point for `0xC5`: both surfaces and the shared error sub-code
@@ -2267,6 +2419,35 @@ class MeshCoreConnector extends ChangeNotifier {
       _handleIndicatorReply(indicator);
       return;
     }
+    final dmIntro = parseDmIntroSettingsReply(frame);
+    if (dmIntro != null) {
+      _handleDmIntroSettingsReply(
+        dmIntro,
+        isWrite: frame[1] == offbandUiDmIntroSet,
+      );
+      return;
+    }
+    final held = parseIntroHeldReply(frame);
+    if (held != null) {
+      handleIntroHeld(held);
+      return;
+    }
+    final revoked = parseIntroRevokedReply(frame);
+    if (revoked != null) {
+      handleIntroRevoked(revoked);
+      return;
+    }
+    final declined = parseIntroDeclineReply(frame);
+    if (declined != null) {
+      if (_pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
+        _pendingDeviceUiWrite = null;
+      }
+      _appDebugLogService?.info(
+        'intro DECLINE echoed for ${pubKeyToHex(declined).substring(0, 12)}…',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
     _appDebugLogService?.warn(
       '0xC5 reply not understood (sub=0x'
       '${frame.length > 1 ? frame[1].toRadixString(16).padLeft(2, '0') : '??'}, '
@@ -2311,6 +2492,7 @@ class MeshCoreConnector extends ChangeNotifier {
       DeviceUiSurface.display => 'Display',
       DeviceUiSurface.led => 'LED',
       DeviceUiSurface.rotation => 'Rotation',
+      DeviceUiSurface.dmIntro => 'DM introductions',
       null => 'Device UI request',
     };
     _appDebugLogService?.warn(
@@ -5475,6 +5657,10 @@ class MeshCoreConnector extends ChangeNotifier {
     _advertRequestOutstanding = false;
     _advertContinuationRound = 0;
     _advertTags.clear();
+    // The radio clears its own signal flag on every new connection, so holding
+    // ours across one would claim an opt-in the radio no longer has (#1388).
+    _dmIntroSettings = null;
+    _dmIntroOptInSent = false;
     _ledEnabled = null;
     _displayMode = null;
     _displayRotation = null;
