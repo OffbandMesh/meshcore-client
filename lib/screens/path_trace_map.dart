@@ -386,8 +386,8 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen> {
         // and `.name` returns it unchanged. (#750)
         receivedName: context.l10n.pathTrace_you,
         type: advTypeChat,
-        latitude: connector.selfLatitude,
-        longitude: connector.selfLongitude,
+        latitude: connector.selfPosition?.latitude,
+        longitude: connector.selfPosition?.longitude,
         lastSeen: DateTime.now(),
       );
       if (widget.pathContacts != null) {
@@ -538,8 +538,8 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen> {
         _targetContactPosition = targetPos;
         _targetContactIsGuessed = targetGuessed;
 
-        _points = <LatLng>[];
-        _points.add(LatLng(connector.selfLatitude!, connector.selfLongitude!));
+        final self = connector.selfPosition;
+        _points = <LatLng>[?self];
         int hopLast = 0;
         int hopLastLast = 0;
         for (final hop in _traceData!.hops) {
@@ -740,10 +740,8 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen> {
       hopLast = hop;
     }
 
-    final selfLat = context.read<MeshCoreConnector>().selfLatitude;
-    final selfLon = context.read<MeshCoreConnector>().selfLongitude;
-    if (selfLat != null && selfLon != null) {
-      final selfPoint = LatLng(selfLat, selfLon);
+    final selfPoint = context.read<MeshCoreConnector>().selfPosition;
+    if (selfPoint != null) {
       markers.add(
         Marker(
           point: selfPoint,
