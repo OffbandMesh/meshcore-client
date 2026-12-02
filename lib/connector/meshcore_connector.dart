@@ -3403,9 +3403,14 @@ class MeshCoreConnector extends ChangeNotifier {
 
     // If this is a reaction message, update the target message's reaction status
     final reactionInfo = ReactionHelper.parseReaction(message.text);
+    // Terminal statuses only. `notAccepted` joins them because a reaction sent
+    // to a contact that never accepted the introduction is finished, and its
+    // chip should stop showing as in flight. `awaitingAcceptance` is
+    // deliberately absent: that one is still outstanding. (#1383)
     if (reactionInfo != null &&
         (message.status == MessageStatus.delivered ||
-            message.status == MessageStatus.failed)) {
+            message.status == MessageStatus.failed ||
+            message.status == MessageStatus.notAccepted)) {
       final contactKey2 = pubKeyToHex(message.senderKey);
       _setReactionStatus(contactKey2, reactionInfo, message.status);
       _messageStore.saveMessages(

@@ -3,7 +3,30 @@ import '../connector/meshcore_protocol.dart';
 import '../helpers/reaction_helper.dart';
 import 'translation_support.dart';
 
-enum MessageStatus { pending, sent, delivered, failed }
+/// Outgoing message state.
+///
+/// **Append only.** `message_store.dart` persists `status.index` and reads it
+/// back as `MessageStatus.values[i]`, so inserting a value anywhere but the end
+/// silently reinterprets every stored message.
+///
+/// [awaitingAcceptance] and [notAccepted] exist for single-key DM
+/// introductions (#1267, firmware #2327). A recipient that does not hold the
+/// sender's key holds the message until a person accepts it, and the ACK comes
+/// back only then. That is not a 90-second event, which is all the retry budget
+/// covers, so without a state of its own an introduced DM is reported failed
+/// and then delivered: the defect #1223 and #316 closed.
+///
+/// [notAccepted] is the honest terminal state when nobody accepts. It does not
+/// claim a reason, because the client cannot tell a refusal from a phone left
+/// in a pocket.
+enum MessageStatus {
+  pending,
+  sent,
+  delivered,
+  failed,
+  awaitingAcceptance,
+  notAccepted,
+}
 
 class Message {
   static const Object _unset = Object();
