@@ -315,6 +315,10 @@ class _NavPanel extends StatelessWidget {
 }
 
 /// App-level actions pinned to the bottom of the panel.
+///
+/// Icons only: a text label in half of the panel broke mid-word at large text
+/// sizes and in longer languages. Each label stays as the tooltip and the
+/// screen-reader label. (#1381)
 class _Footer extends StatelessWidget {
   final VoidCallback? onDisconnect;
   final VoidCallback? onSettings;
@@ -329,25 +333,22 @@ class _Footer extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           if (onDisconnect != null)
-            Expanded(
-              child: TextButton.icon(
-                // Kept visually distinct: this drops the radio connection,
-                // and it was a red menu entry before the move.
-                style: TextButton.styleFrom(foregroundColor: colors.error),
-                icon: const Icon(Icons.logout, size: 18),
-                label: Text(l10n.common_disconnect),
-                onPressed: onDisconnect,
-              ),
+            IconButton(
+              // Kept visually distinct: this drops the radio connection,
+              // and it was a red menu entry before the move.
+              color: colors.error,
+              tooltip: l10n.common_disconnect,
+              icon: const Icon(Icons.logout),
+              onPressed: onDisconnect,
             ),
           if (onSettings != null)
-            Expanded(
-              child: TextButton.icon(
-                icon: const Icon(Icons.settings, size: 18),
-                label: Text(l10n.settings_title),
-                onPressed: onSettings,
-              ),
+            IconButton(
+              tooltip: l10n.settings_title,
+              icon: const Icon(Icons.settings),
+              onPressed: onSettings,
             ),
         ],
       ),
