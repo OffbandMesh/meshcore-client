@@ -3200,6 +3200,14 @@
       }
     }
   },
+  "chat_awaitingAcceptance": "Waiting for them to accept your message request.",
+  "@chat_awaitingAcceptance": {
+    "description": "Shown under an outgoing DM the recipient's radio is holding until a person accepts the sender as a contact (#1383)."
+  },
+  "chat_notAccepted": "Not accepted. They may not have seen the request.",
+  "@chat_notAccepted": {
+    "description": "Shown under an outgoing DM that was held for acceptance and never accepted. Deliberately claims no reason: the client cannot tell a refusal from an unread request (#1383)."
+  },
   "contacts_myContactQr": "My contact QR",
   "contacts_myContactQrInstructions": "Have them scan this, or send them the link below. It works even if they have never heard your advert.",
   "contacts_contactLinkCopied": "Contact link copied",

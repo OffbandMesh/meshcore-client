@@ -5070,6 +5070,14 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get chat_awaitingAcceptance =>
+      'Waiting for them to accept your message request.';
+
+  @override
+  String get chat_notAccepted =>
+      'Not accepted. They may not have seen the request.';
+
+  @override
   String get contacts_myContactQr => 'My contact QR';
 
   @override

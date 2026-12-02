@@ -8836,6 +8836,18 @@ abstract class AppLocalizations {
   /// **'Not sent: the radio didn\'t accept it (error {code}).'**
   String chat_sendRefused(int code);
 
+  /// Shown under an outgoing DM the recipient's radio is holding until a person accepts the sender as a contact (#1383).
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for them to accept your message request.'**
+  String get chat_awaitingAcceptance;
+
+  /// Shown under an outgoing DM that was held for acceptance and never accepted. Deliberately claims no reason: the client cannot tell a refusal from an unread request (#1383).
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted. They may not have seen the request.'**
+  String get chat_notAccepted;
+
   /// No description provided for @contacts_myContactQr.
   ///
   /// In en, this message translates to:

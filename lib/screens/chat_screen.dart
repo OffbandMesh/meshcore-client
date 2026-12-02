@@ -2011,6 +2011,24 @@ class _MessageBubble extends StatelessWidget {
                 style: TextStyle(fontSize: 11, color: colorScheme.error),
               ),
             ),
+          // A held introduction says so in words: the icon alone does not
+          // explain that the wait is on a person rather than the mesh, and
+          // neither state should read as a send failure. (#1383)
+          if (message.isOutgoing &&
+              (message.status == MessageStatus.awaitingAcceptance ||
+                  message.status == MessageStatus.notAccepted))
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                message.status == MessageStatus.awaitingAcceptance
+                    ? context.l10n.chat_awaitingAcceptance
+                    : context.l10n.chat_notAccepted,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           if (message.reactions.isNotEmpty) ...[
             const SizedBox(height: 4),
             Padding(
@@ -2099,9 +2117,16 @@ class _MessageBubble extends StatelessWidget {
         final emoji = entry.key;
         final count = entry.value;
         final status = message.reactionStatuses[emoji];
+        // A reaction held pending an introduction is still in flight, so it
+        // dims like any other unresolved one; one that was never accepted is
+        // finished and offers a retry, like a failure. (#1383)
         final isPending =
-            status == MessageStatus.pending || status == MessageStatus.sent;
-        final isFailed = status == MessageStatus.failed;
+            status == MessageStatus.pending ||
+            status == MessageStatus.sent ||
+            status == MessageStatus.awaitingAcceptance;
+        final isFailed =
+            status == MessageStatus.failed ||
+            status == MessageStatus.notAccepted;
 
         return GestureDetector(
           onTap: isFailed && onRetryReaction != null
@@ -2224,6 +2249,14 @@ class _MessageBubble extends StatelessWidget {
         break;
       case MessageStatus.failed:
         icon = Icons.error_outline;
+        break;
+      // Waiting on a person, not on the mesh: deliberately neither the check
+      // of delivered nor the error of failed. (#1383)
+      case MessageStatus.awaitingAcceptance:
+        icon = Icons.person_search_outlined;
+        break;
+      case MessageStatus.notAccepted:
+        icon = Icons.person_off_outlined;
         break;
     }
 
