@@ -803,6 +803,28 @@ class MessageRetryService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The in-flight outgoing message to [contactKeyHex], or null when there is
+  /// none.
+  ///
+  /// One message is in flight per contact, so a held-introduction report that
+  /// names only the recipient is unambiguous without an attempt number. When
+  /// [attempt] is given it must match, so a report that arrives late, after
+  /// this side already moved on to a later attempt, is ignored rather than
+  /// applied to the wrong one.
+  ///
+  /// Used by the connector to turn a radio report into a message id (#1384).
+  String? pendingMessageIdForContact(String contactKeyHex, {int? attempt}) {
+    for (final entry in _pendingContacts.entries) {
+      if (entry.value.publicKeyHex != contactKeyHex) continue;
+      final message = _pendingMessages[entry.key];
+      if (message == null) continue;
+      if (_resolvedMessages.contains(entry.key)) continue;
+      if (attempt != null && message.retryCount != attempt) continue;
+      return entry.key;
+    }
+    return null;
+  }
+
   bool get hasPendingMessages => _pendingMessages.isNotEmpty;
 
   /// Update the stored contact snapshot for all pending messages to this contact.
