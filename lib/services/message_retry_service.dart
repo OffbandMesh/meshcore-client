@@ -723,6 +723,86 @@ class MessageRetryService extends ChangeNotifier {
     return true;
   }
 
+  /// How long a message may sit in [MessageStatus.awaitingAcceptance] before
+  /// the client resolves it by itself.
+  ///
+  /// The radio holds an introduced DM until a person accepts it. Past this
+  /// bound the message becomes [MessageStatus.notAccepted], which claims no
+  /// reason, rather than sitting forever claiming to be waiting. Without that
+  /// the new state would be #1223 with its sign flipped: a false "waiting"
+  /// that nothing ever corrects.
+  ///
+  /// **This bound is what makes the state honest, not a stopgap until the
+  /// firmware sends a revoke signal. Do not delete it when that signal
+  /// arrives.** A signal is an optimization that tightens the bound, and it
+  /// does not survive a dropped frame, a radio reboot, a BLE disconnect
+  /// mid-hold, or a stock radio that never sends one. None of those is an edge
+  /// case. The client has to be able to resolve its own state from what it can
+  /// observe, which is the lesson of #1223 from the other end.
+  ///
+  /// A day covers someone seeing the request overnight and stops the chat from
+  /// still claiming to be waiting a week later. Client policy, not a protocol
+  /// value. (#1267/#1383)
+  static const Duration maxAwaitingAcceptance = Duration(hours: 24);
+
+  final Map<String, Timer> _awaitingAcceptanceTimers = {};
+
+  /// The radio sent this message as an introduction and is holding it until the
+  /// recipient accepts it.
+  ///
+  /// Stops the retry machinery for this message and frees the per-contact
+  /// queue, without discarding what a late ACK needs in order to match. Called
+  /// by the connector when the radio reports a held introduction (#1384).
+  /// Returns false when the message is not pending or has already resolved.
+  bool markAwaitingAcceptance(String messageId) {
+    final message = _pendingMessages[messageId];
+    final contact = _pendingContacts[messageId];
+    if (message == null || contact == null) return false;
+    if (_resolvedMessages.contains(messageId)) return false;
+
+    // No further attempts and no timeout-driven failure. A human acceptance is
+    // not a 90-second event, which is all the ACK budget covers.
+    _timeoutTimers.remove(messageId)?.cancel();
+    _sentConfirmationTimers.remove(messageId)?.cancel();
+
+    final updated = message.copyWith(status: MessageStatus.awaitingAcceptance);
+    _pendingMessages[messageId] = updated;
+    _config?.updateMessage(updated);
+
+    // The message stays in `_pendingMessages` and `_expectedAckHashes` on
+    // purpose: the accept arrives as the ordinary ACK and `handleAckReceived`
+    // needs both to match it. Only the queue slot is released, because one
+    // message is in flight per contact and holding that for a day would block
+    // every later DM to this contact.
+    _onMessageResolved(messageId, contact.publicKeyHex);
+
+    _awaitingAcceptanceTimers[messageId] = Timer(
+      maxAwaitingAcceptance,
+      () => resolveNotAccepted(messageId),
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// Resolves a held message to [MessageStatus.notAccepted] once
+  /// [maxAwaitingAcceptance] has passed with no acceptance.
+  ///
+  /// Visible for tests so the bound can be exercised without a day's wait.
+  void resolveNotAccepted(String messageId) {
+    _awaitingAcceptanceTimers.remove(messageId)?.cancel();
+    final message = _pendingMessages[messageId];
+    if (message == null) return;
+    // An acceptance that arrived first wins: only a still-waiting message is
+    // resolved this way.
+    if (message.status != MessageStatus.awaitingAcceptance) return;
+
+    final updated = message.copyWith(status: MessageStatus.notAccepted);
+    _pendingMessages[messageId] = updated;
+    _config?.updateMessage(updated);
+    _cleanupMessage(messageId);
+    notifyListeners();
+  }
+
   bool get hasPendingMessages => _pendingMessages.isNotEmpty;
 
   /// Update the stored contact snapshot for all pending messages to this contact.
@@ -754,6 +834,7 @@ class MessageRetryService extends ChangeNotifier {
     _pendingContacts.remove(messageId);
     _attemptPathHistory.remove(messageId);
     _lastPushedPath.remove(messageId);
+    _awaitingAcceptanceTimers.remove(messageId)?.cancel();
     _timeoutTimers.remove(messageId);
     _sentConfirmationTimers.remove(messageId)?.cancel();
     _resolvedMessages.remove(messageId);
@@ -768,6 +849,18 @@ class MessageRetryService extends ChangeNotifier {
     if (message == null || contact == null) {
       debugPrint(
         'Timeout fired but message $messageId no longer pending (likely already delivered)',
+      );
+      return;
+    }
+
+    // A held introduction is waiting on a person, not on the mesh, so neither a
+    // retry nor a failure applies. `markAwaitingAcceptance` cancels this timer,
+    // so reaching here means one was already in flight; the guard keeps a race
+    // from marking a held message failed. Its own bound resolves it. (#1383)
+    if (message.status == MessageStatus.awaitingAcceptance) {
+      config?.debugLogService?.info(
+        'Timeout ignored for "${message.messageId}": awaiting acceptance',
+        tag: 'AckHash',
       );
       return;
     }
@@ -1055,6 +1148,10 @@ class MessageRetryService extends ChangeNotifier {
       timer.cancel();
     }
     _sentConfirmationTimers.clear();
+    for (var timer in _awaitingAcceptanceTimers.values) {
+      timer.cancel();
+    }
+    _awaitingAcceptanceTimers.clear();
     _pendingMessages.clear();
     _pendingContacts.clear();
     _attemptPathHistory.clear();
