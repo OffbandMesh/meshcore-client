@@ -351,6 +351,22 @@ void main() {
       );
     });
 
+    test('a mode change before the GET answered is refused, not sent with '
+        'signal cleared', () {
+      // One SET carries both values, so a mode write that guessed the flag
+      // would send signal = 0 and silently turn the reports off for the whole
+      // connection. The mirror of the mode rule, in the other direction.
+      connector.handleFrameForTest(
+        Uint8List.fromList(advert([offbandInfoTagDmIntro])),
+      );
+      sent.clear();
+
+      connector.setDmIntroMode(DmIntroMode.auto);
+
+      expect(sentSub(offbandUiDmIntroSet), isFalse);
+      expect(loggedContaining('must not clear it'), isTrue);
+    });
+
     test('a mode change preserves the signal flag already negotiated', () {
       advertiseIntro(mode: DmIntroMode.ask);
       connector.handleFrameForTest([
@@ -572,6 +588,67 @@ void main() {
       retry.handleAckReceived(_ackHash, 5000);
 
       expect(updates.last.status, MessageStatus.delivered);
+    });
+  });
+
+  // The bound is a Timer, and a Timer dies with the process. Found by walking
+  // the interleavings this change can produce rather than by a test failing:
+  // closing the app while a DM awaited acceptance used to leave it claiming
+  // "waiting for them to accept" forever, which is the permanent lie the bound
+  // exists to prevent and a direct breach of #1267's acceptance criteria.
+  group('a hold the app was closed through still resolves', () {
+    Message held(Duration age) => Message(
+      senderKey: _recipientKey,
+      text: 'hi',
+      timestamp: DateTime.now().subtract(age),
+      isOutgoing: true,
+      messageId: 'm-${age.inHours}',
+      status: MessageStatus.awaitingAcceptance,
+      sentAt: DateTime.now().subtract(age),
+    );
+
+    test('one older than the bound reads back as not accepted', () {
+      final out = connector.resolveStaleIntroHoldsForTest([
+        held(const Duration(hours: 25)),
+      ]);
+      expect(out.single.status, MessageStatus.notAccepted);
+      expect(
+        out.single.introRevokedReason,
+        isNull,
+        reason: 'a timeout knows nothing about why; only the radio can say',
+      );
+    });
+
+    test('one inside the bound is left alone', () {
+      final out = connector.resolveStaleIntroHoldsForTest([
+        held(const Duration(hours: 2)),
+      ]);
+      expect(out.single.status, MessageStatus.awaitingAcceptance);
+    });
+
+    test('it touches nothing else', () {
+      final other = Message(
+        senderKey: _recipientKey,
+        text: 'old failure',
+        timestamp: DateTime.now().subtract(const Duration(days: 9)),
+        isOutgoing: true,
+        messageId: 'old',
+        status: MessageStatus.failed,
+      );
+      final delivered = other.copyWith(status: MessageStatus.delivered);
+
+      final out = connector.resolveStaleIntroHoldsForTest([other, delivered]);
+
+      expect(out[0].status, MessageStatus.failed);
+      expect(out[1].status, MessageStatus.delivered);
+    });
+
+    test('it is idempotent, because it runs on every load', () {
+      final once = connector.resolveStaleIntroHoldsForTest([
+        held(const Duration(hours: 30)),
+      ]);
+      final twice = connector.resolveStaleIntroHoldsForTest(once);
+      expect(twice.single.status, MessageStatus.notAccepted);
     });
   });
 
