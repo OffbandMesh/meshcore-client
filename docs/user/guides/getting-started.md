@@ -56,7 +56,9 @@ Once connected, the app opens on three tabs:
 
 The top of each tab shows your radio's name, battery level and the signal of the
 last packet it heard. The menu button at the top left opens the side panel,
-which holds your channel list, **Disconnect** and **Settings**. Disconnecting
+which holds your channel list. At its bottom are two buttons: the red arrow is
+**Disconnect** and the gear is **Settings**. Touch and hold either one, or
+point at it with the mouse, to see its name. Disconnecting
 from any tab, or the radio dropping the connection, takes you back to the
 connect page.
 
