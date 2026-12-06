@@ -2927,7 +2927,7 @@ class MeshCoreConnector extends ChangeNotifier {
   /// resolves that message when its own radio comes back.
   List<Message> _resolveStaleIntroHolds(List<Message> messages) {
     final cutoff = DateTime.now().subtract(
-      MessageRetryService.maxAwaitingAcceptance,
+      MessageRetryService.awaitingAcceptanceBound,
     );
     var changed = 0;
     final resolved = messages.map((m) {
@@ -2940,8 +2940,8 @@ class MeshCoreConnector extends ChangeNotifier {
     if (changed > 0) {
       _appDebugLogService?.info(
         '$changed held introduction(s) passed the '
-        '${MessageRetryService.maxAwaitingAcceptance.inHours}h bound while the '
-        'app was closed, resolved to not accepted',
+        '${MessageRetryService.awaitingAcceptanceBound.inHours}h bound while '
+        'nothing was tracking them, resolved to not accepted',
         tag: 'AckHash',
       );
     }
@@ -2954,12 +2954,86 @@ class MeshCoreConnector extends ChangeNotifier {
   List<Message> resolveStaleIntroHoldsForTest(List<Message> messages) =>
       _resolveStaleIntroHolds(messages);
 
+  /// [_applyIntroHoldSweep]: the mapping plus the write and the timer.
+  @visibleForTesting
+  List<Message> applyIntroHoldSweepForTest(
+    String contactKeyHex,
+    List<Message> messages,
+  ) => _applyIntroHoldSweep(contactKeyHex, messages);
+
+  @visibleForTesting
+  void seedConversationForTest(String contactKeyHex, List<Message> messages) =>
+      _conversations[contactKeyHex] = List<Message>.from(messages);
+
+  @visibleForTesting
+  List<Message> conversationForTest(String contactKeyHex) =>
+      List<Message>.unmodifiable(_conversations[contactKeyHex] ?? const []);
+
+  /// How many held messages this connector is still timing. Zero is the
+  /// assertion that matters after dispose.
+  @visibleForTesting
+  int get introHoldTimerCountForTest => _introHoldTimers.length;
+
+  /// One timer per held message still inside the bound, so the crossing is
+  /// handled in THIS session rather than at the next conversation load.
+  final Map<String, Timer> _introHoldTimers = {};
+
+  /// [_resolveStaleIntroHolds] plus the two things the pure mapping cannot do:
+  /// write the resolution down, and handle a message that crosses the bound
+  /// later in this session.
+  ///
+  /// Both gaps were real. The mapping alone left the STORE saying
+  /// `awaitingAcceptance` forever, so the honest status existed only in memory
+  /// and only because the sweep happened to run again; and
+  /// `_loadedConversationKeys` makes that sweep run **once per contact per
+  /// session**, so a message loaded at hour 23 of its hold, with no live retry
+  /// timer because the process that sent it is gone, was never resolved at all
+  /// while the session lasted. The owner's sessions run for days. (#1389)
+  List<Message> _applyIntroHoldSweep(
+    String contactKeyHex,
+    List<Message> messages,
+  ) {
+    final resolved = _resolveStaleIntroHolds(messages);
+
+    var changed = false;
+    for (var i = 0; i < messages.length; i++) {
+      if (messages[i].status != resolved[i].status) changed = true;
+    }
+    if (changed) {
+      // Disk has to agree with what the user is about to be shown. Without
+      // this the correct status depended on a later sweep, or on an unrelated
+      // save happening to carry it along.
+      _messageStore.saveMessages(contactKeyHex, resolved);
+    }
+
+    for (final message in resolved) {
+      if (message.status != MessageStatus.awaitingAcceptance) continue;
+      if (_introHoldTimers.containsKey(message.messageId)) continue;
+      final at = message.sentAt ?? message.timestamp;
+      final remaining = at
+          .add(MessageRetryService.awaitingAcceptanceBound)
+          .difference(DateTime.now());
+      if (remaining.isNegative) continue; // the mapping above already took it.
+      _introHoldTimers[message.messageId] = Timer(remaining, () {
+        _introHoldTimers.remove(message.messageId);
+        final current = _conversations[contactKeyHex];
+        if (current == null) return;
+        final swept = _resolveStaleIntroHolds(current);
+        _conversations[contactKeyHex] = swept;
+        _messageStore.saveMessages(contactKeyHex, swept);
+        notifyListeners();
+      });
+    }
+    return resolved;
+  }
+
   Future<void> _loadMessagesForContact(String contactKeyHex) async {
     if (_loadedConversationKeys.contains(contactKeyHex)) return;
     _loadedConversationKeys.add(contactKeyHex);
 
     final storeWatch = Stopwatch()..start();
-    final allMessages = _resolveStaleIntroHolds(
+    final allMessages = _applyIntroHoldSweep(
+      contactKeyHex,
       await _messageStore.loadMessages(contactKeyHex),
     );
     storeWatch.stop();
@@ -3031,7 +3105,8 @@ class MeshCoreConnector extends ChangeNotifier {
     String contactKeyHex, {
     int count = 50,
   }) async {
-    final allMessages = _resolveStaleIntroHolds(
+    final allMessages = _applyIntroHoldSweep(
+      contactKeyHex,
       await _messageStore.loadMessages(contactKeyHex),
     );
     final currentMessages = _conversations[contactKeyHex] ?? [];
@@ -13143,6 +13218,13 @@ class MeshCoreConnector extends ChangeNotifier {
     _contactRequestWatchdog?.cancel();
     _pendingKeyCheck?.timer?.cancel();
     _recoverySettleTimer?.cancel();
+    // Deliberately NOT cancelled on disconnect: a hold is waiting on a person,
+    // not on the link, and the message is on disk either way. Only the process
+    // ending ends these. (#1389)
+    for (final timer in _introHoldTimers.values) {
+      timer.cancel();
+    }
+    _introHoldTimers.clear();
     radioStatsNotifier.dispose();
     _receivedFramesController.close();
     _usbManager.dispose();
