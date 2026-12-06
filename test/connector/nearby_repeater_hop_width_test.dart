@@ -102,10 +102,16 @@ void main() {
   Set<String> prefixes() =>
       connector.directRepeaters.map((r) => r.prefixHex).toSet();
 
+  // An ID is listed once two packets name it (#1392), so each is heard twice.
+  void hear(Uint8List frame) {
+    connector.handleFrameForTest(frame);
+    connector.handleFrameForTest(frame);
+  }
+
   test(
     'a 2-byte packet names its own last hop, not a byte of the hop before',
     () {
-      connector.handleFrameForTest(
+      hear(
         _rxFrame(
           payloadType: payloadTypeGRPTXT,
           pathLenRaw: _pathLen(2, 2),
@@ -118,7 +124,7 @@ void main() {
   );
 
   test('a 1-byte packet names its own last hop, not the last three hops', () {
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(3, 1),
@@ -130,7 +136,7 @@ void main() {
   });
 
   test('one repeater heard at 1, 2 and 3 bytes is one entry', () {
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(2, 2),
@@ -138,7 +144,7 @@ void main() {
         payload: [1, 2, 3, 4],
       ),
     );
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(3, 1),
@@ -146,7 +152,7 @@ void main() {
         payload: [1, 2, 3, 4],
       ),
     );
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(1, 3),
@@ -158,7 +164,7 @@ void main() {
   });
 
   test('an advert relayed through 2-byte hops names its own last hop', () {
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeADVERT,
         pathLenRaw: _pathLen(2, 2),
@@ -170,7 +176,7 @@ void main() {
   });
 
   test('different repeaters stay separate entries', () {
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(1, 2),
@@ -178,7 +184,7 @@ void main() {
         payload: [1, 2, 3, 4],
       ),
     );
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(1, 2),
@@ -190,7 +196,7 @@ void main() {
   });
 
   test('the topology map never learns hops split at the wrong width', () {
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(2, 2),
@@ -198,7 +204,7 @@ void main() {
         payload: [1, 2, 3, 4],
       ),
     );
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(3, 1),
@@ -209,7 +215,7 @@ void main() {
     expect(topology.hasNode([0xa8, 0x11, 0xf2]), isFalse);
     expect(topology.hasNode([0xd0, 0x8a, 0xf2]), isFalse);
 
-    connector.handleFrameForTest(
+    hear(
       _rxFrame(
         payloadType: payloadTypeGRPTXT,
         pathLenRaw: _pathLen(2, 3),

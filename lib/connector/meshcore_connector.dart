@@ -154,23 +154,31 @@ class DirectRepeater {
   /// whatever each sender uses), so a prefix that starts another entry's
   /// prefix, or is started by it, is that same repeater: it updates the entry
   /// and the longer prefix is kept. (#1270)
+  ///
+  /// With [unheard], a prefix must arrive in two packets before it is listed
+  /// or widens an entry: the first sighting is parked there. A damaged
+  /// reception yields a one-off ID; a real repeater repeats. (#1392)
   static bool recordHop(
     List<DirectRepeater> list,
     Uint8List prefix,
     double snr, {
+    List<Uint8List>? unheard,
     int cap = 5,
     double snrDelta = 1.0,
   }) {
     if (prefix.isEmpty) return false;
     for (final r in list) {
       if (_sameRepeater(r.pubkeyPrefix, prefix)) {
-        final widened = prefix.length > r.pubkeyPrefix.length;
+        final widened =
+            prefix.length > r.pubkeyPrefix.length &&
+            _heardTwice(unheard, prefix);
         if (widened) r.pubkeyPrefix = Uint8List.fromList(prefix);
         final moved = (r.snr - snr).abs() >= snrDelta;
         r.update(snr);
         return moved || widened;
       }
     }
+    if (!_heardTwice(unheard, prefix)) return false;
     if (list.length >= cap) {
       var weakest = list.first;
       for (final r in list) {
@@ -187,6 +195,22 @@ class DirectRepeater {
       ),
     );
     return true;
+  }
+
+  static const int _unheardCap = 16;
+
+  /// True when [prefix] was already parked in [unheard] (it is taken out);
+  /// otherwise parks it and returns false. A null [unheard] accepts at once.
+  static bool _heardTwice(List<Uint8List>? unheard, Uint8List prefix) {
+    if (unheard == null) return true;
+    final i = unheard.indexWhere((p) => listEquals(p, prefix));
+    if (i >= 0) {
+      unheard.removeAt(i);
+      return true;
+    }
+    unheard.add(Uint8List.fromList(prefix));
+    if (unheard.length > _unheardCap) unheard.removeAt(0);
+    return false;
   }
 
   static bool _sameRepeater(List<int> a, List<int> b) {
@@ -858,6 +882,7 @@ class MeshCoreConnector extends ChangeNotifier {
   double? _selfLatitude;
   double? _selfLongitude;
   final List<DirectRepeater> _directRepeaters = List.empty(growable: true);
+  final List<Uint8List> _unheardRepeaterPrefixes = [];
   bool _isLoadingContacts = false;
   bool _hasLoadedContacts = false;
   bool _isLoadingChannels = false;
@@ -13705,9 +13730,25 @@ class MeshCoreConnector extends ChangeNotifier {
           routeType == _routeTransportDirect) {
         packet.skipBytes(4); // Skip transport-specific bytes
       }
-      //final payloadVer = (header >> 6) & 0x03;
+      final payloadVer = (header >> 6) & 0x03;
       final pathLenRaw = packet.readByte();
       final pathByteLen = _decodePathByteLen(pathLenRaw);
+      // The radio logs every reception, including damaged ones it then
+      // refuses. Refuse what its parser refuses (Dispatcher::tryParsePacket),
+      // or a garbled header turns path bytes into repeater IDs. (#1392)
+      if (payloadVer != 0 ||
+          isReservedPathWidth(pathLenRaw) ||
+          pathByteLen > maxPathSize ||
+          pathByteLen > packet.remaining ||
+          packet.remaining - pathByteLen > maxPacketPayload) {
+        appLogger.info(
+          'RX frame dropped: firmware would refuse it '
+          '(header 0x${header.toRadixString(16)}, '
+          'path byte 0x${pathLenRaw.toRadixString(16)})',
+          tag: 'Connector',
+        );
+        return;
+      }
       final pathBytes = packet.readBytes(pathByteLen);
       final payload = packet.readBytes(packet.remaining);
       // Each packet carries its own hop width; it need not match the width
@@ -13760,7 +13801,12 @@ class MeshCoreConnector extends ChangeNotifier {
                 pathBytes.length >= hopWidth ? pathBytes.length - hopWidth : 0,
               ),
             );
-            if (DirectRepeater.recordHop(_directRepeaters, prefix, snr)) {
+            if (DirectRepeater.recordHop(
+              _directRepeaters,
+              prefix,
+              snr,
+              unheard: _unheardRepeaterPrefixes,
+            )) {
               notifyListeners();
             }
           }
@@ -14058,7 +14104,12 @@ class MeshCoreConnector extends ChangeNotifier {
     // between reads. recordHop self-caps the list at 5 (weakest-SNR), and
     // isStale()/ranking still mark freshness for display. Notify only on a real
     // change to avoid per-packet UI churn. (#150)
-    if (DirectRepeater.recordHop(_directRepeaters, prefix, snr)) {
+    if (DirectRepeater.recordHop(
+      _directRepeaters,
+      prefix,
+      snr,
+      unheard: _unheardRepeaterPrefixes,
+    )) {
       notifyListeners();
     }
   }
