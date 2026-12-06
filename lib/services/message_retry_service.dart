@@ -746,6 +746,22 @@ class MessageRetryService extends ChangeNotifier {
   /// value. (#1267/#1383)
   static const Duration maxAwaitingAcceptance = Duration(hours: 24);
 
+  static Duration _awaitingAcceptanceBound = maxAwaitingAcceptance;
+
+  /// The bound in force. Equal to [maxAwaitingAcceptance] except under a test
+  /// that shortened it, because a day is not a thing a test can wait for and
+  /// the alternative is asserting that a `Timer` object exists, which proves
+  /// nothing about what it does.
+  static Duration get awaitingAcceptanceBound => _awaitingAcceptanceBound;
+
+  @visibleForTesting
+  static void setAwaitingAcceptanceBoundForTest(Duration bound) =>
+      _awaitingAcceptanceBound = bound;
+
+  @visibleForTesting
+  static void resetAwaitingAcceptanceBoundForTest() =>
+      _awaitingAcceptanceBound = maxAwaitingAcceptance;
+
   final Map<String, Timer> _awaitingAcceptanceTimers = {};
 
   /// The radio sent this message as an introduction and is holding it until the
@@ -778,7 +794,7 @@ class MessageRetryService extends ChangeNotifier {
     _onMessageResolved(messageId, contact.publicKeyHex);
 
     _awaitingAcceptanceTimers[messageId] = Timer(
-      maxAwaitingAcceptance,
+      awaitingAcceptanceBound,
       () => resolveNotAccepted(messageId),
     );
     notifyListeners();
