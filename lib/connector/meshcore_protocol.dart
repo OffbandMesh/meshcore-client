@@ -1021,6 +1021,7 @@ const int autoAddSensorFlag =
 const int pubKeySize = 32;
 const int signatureSize = 64;
 const int maxPathSize = 64;
+const int maxPacketPayload = 184;
 const int pathHashSize = 1;
 const int maxNameSize = 32;
 const int maxFrameSize = 172;
@@ -1222,6 +1223,9 @@ int pathHashSizeBytes(int pathLenRaw) => ((pathLenRaw >> 6) & 0x03) + 1;
 /// Byte length of the hop-hash array described by a raw path-length byte.
 int pathByteLength(int pathLenRaw) =>
     pathHopCount(pathLenRaw) * pathHashSizeBytes(pathLenRaw);
+
+/// Width mode 3 (4-byte hops) is reserved: firmware refuses the packet.
+bool isReservedPathWidth(int pathLenRaw) => ((pathLenRaw >> 6) & 0x03) == 3;
 
 /// Merges two stored path-len values for repeats of one message: both are the
 /// raw packed byte (or the -1 flood sentinel / null when unknown), and the one
