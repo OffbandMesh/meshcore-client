@@ -14,6 +14,7 @@ a node map, radio settings and repeater administration.
 - [Use channels](guides/channels.md).
 - [Set a channel's region scope](guides/region-scope.md).
 - [Message contacts directly](guides/contacts-and-messages.md).
+- [Message someone who doesn't have your key](guides/message-requests.md).
 - [Use the map, path traces and line of sight](guides/map-and-line-of-sight.md).
 - [Set your radio's frequency and presets](guides/radio-settings.md).
 - [Choose notifications, sounds and radio tones](guides/notifications-and-tones.md).
