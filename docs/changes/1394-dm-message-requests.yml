@@ -1,0 +1,13 @@
+schema_version: 1
+issue: 1394
+impact: updated
+guides:
+  - docs/user/guides/message-requests.md
+  - docs/user/guides/contacts-and-messages.md
+  - docs/user/index.md
+reason: >-
+  Adds message requests: a DM to someone whose radio does not hold your key is
+  held for them to accept, and shows as waiting, delivered, or not accepted with
+  the radio's reason. New guide for the sender's side, a pointer to it from the
+  direct-message guide, and a manual index entry. The recipient's accept and
+  decline screens are not built yet (#1390) and are not documented.

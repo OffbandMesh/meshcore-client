@@ -54,6 +54,10 @@ Tap a chat contact to open the conversation. Your sent messages show a check
 mark once delivery is confirmed, and the round-trip time. A message that needed
 another try shows its retry count.
 
+A direct message is encrypted between two radios, so it only arrives once each
+radio holds the other's public key. If the person has never heard your advert,
+see [Message someone who doesn't have your key](message-requests.md).
+
 ![Direct chat](../assets/android/chat.png)
 
 ## Routing
