@@ -182,4 +182,117 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(contactNames(), contains('Hotel'));
   });
+
+  // #1399: the nudge above had no termination condition. A held DM
+  // introduction is re-offered by the radio as a synthetic NEW_ADVERT after
+  // every contacts sync and is never in the contact list, so the client
+  // answered every re-offer with another sync, about once a second,
+  // indefinitely. Measured over seven hours on the owner's radios. Free space
+  // in the contact table is not an exit: it continued at 341 of 350.
+  group('the reconcile nudge terminates (#1399)', () {
+    // Past the 800 ms debounce, so each wait sees the sync or its absence.
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 950));
+
+    /// The radio answers the sync that just went out with nothing, which is
+    /// what it always answers while an introduction is held.
+    ///
+    /// This has to come AFTER the debounce has fired, not before: a reply that
+    /// arrives before the request leaves `_isLoadingContacts` set, and then
+    /// every later nudge is suppressed by that instead of by the fix. A first
+    /// draft of these tests got that wrong and passed for the wrong reason.
+    void emptySyncReply() {
+      connector.handleFrameForTest(
+        Uint8List.fromList([respCodeContactsStart, ..._u32(0)]),
+      );
+      connector.handleFrameForTest(
+        Uint8List.fromList([respCodeEndOfContacts, ..._u32(0)]),
+      );
+    }
+
+    /// One turn of the loop the log captured: the radio re-offers a held
+    /// sender, the nudge fires, and the sync comes back empty.
+    Future<void> reOfferAndEmptySync(int keyByte, String name) async {
+      connector.handleFrameForTest(
+        _contactFrame(keyByte, name, code: pushCodeNewAdvert),
+      );
+      await settle();
+      emptySyncReply();
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('a re-offered key nudges once, not once per advert', () async {
+      await reOfferAndEmptySync(0x91, 'intro-919191');
+      expect(getContactsRequests(), 1, reason: 'the first ask is the point');
+
+      for (var i = 0; i < 4; i++) {
+        await reOfferAndEmptySync(0x91, 'intro-919191');
+      }
+
+      expect(
+        getContactsRequests(),
+        1,
+        reason:
+            'a completed sync already declined to deliver this key; asking '
+            'again is the loop',
+      );
+    });
+
+    test('a different unsaved key still gets its own nudge', () async {
+      await reOfferAndEmptySync(0x92, 'intro-929292');
+      await reOfferAndEmptySync(0x93, 'intro-939393');
+
+      expect(
+        getContactsRequests(),
+        2,
+        reason: 'suppression is per key, not a global off switch',
+      );
+    });
+
+    test('a sync that delivers the key lets it nudge again', () async {
+      await reOfferAndEmptySync(0x94, 'Indigo');
+      expect(getContactsRequests(), 1);
+
+      // The radio delivers it as a real contact, which answers the question
+      // the nudge was asking.
+      connector.handleFrameForTest(
+        Uint8List.fromList([respCodeContactsStart, ..._u32(1)]),
+      );
+      connector.handleFrameForTest(_contactFrame(0x94, 'Indigo'));
+      connector.handleFrameForTest(
+        Uint8List.fromList([respCodeEndOfContacts, ..._u32(0)]),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(contactNames(), contains('Indigo'));
+
+      connector.contactsForTest.clear();
+      await reOfferAndEmptySync(0x94, 'Indigo');
+
+      expect(
+        getContactsRequests(),
+        2,
+        reason: 'the suppression is cleared once the key arrives for real',
+      );
+    });
+
+    test('a reconnect starts fresh, because the next radio has its own '
+        'contact list', () async {
+      await reOfferAndEmptySync(0x95, 'intro-959595');
+      expect(getContactsRequests(), 1);
+
+      await connector.disconnect();
+      connector.setConnectedForTest();
+      connector.handleFrameForTest(
+        Uint8List.fromList([respCodeAutoAddConfig, autoAddChatFlag]),
+      );
+
+      await reOfferAndEmptySync(0x95, 'intro-959595');
+
+      expect(
+        getContactsRequests(),
+        2,
+        reason: 'suppression must not outlive the connection it was learned on',
+      );
+    });
+  });
 }
