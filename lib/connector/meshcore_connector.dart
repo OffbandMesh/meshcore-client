@@ -5809,6 +5809,9 @@ class MeshCoreConnector extends ChangeNotifier {
     // Per-connection debounce timers must die with the connection so a timer
     // scheduled against this radio can't fire against the next one (#838 review).
     _advertReconcileDebounce?.cancel();
+    // The suppression is per connection: the next radio has its own contact
+    // list and its own answer about any given key (#1399).
+    _reconcileAskedKeys.clear();
     _channelsChangedDebounce?.cancel();
     _blockDumpInFlight = false;
     _blockKeysTouchedDuringDump.clear();
@@ -6345,8 +6348,37 @@ class MeshCoreConnector extends ChangeNotifier {
   /// node it rejected simply never comes back in the stream. (#838)
   static const Duration _advertReconcileWindow = Duration(milliseconds: 800);
 
-  void _scheduleContactReconcile() {
+  /// Keys a reconcile has already been asked for on this connection and that a
+  /// completed sync did not deliver. Cleared on disconnect, and per key the
+  /// moment the key arrives as a real contact.
+  ///
+  /// Without this the nudge had no termination condition, and a held DM
+  /// introduction span the app and the radio against each other about once a
+  /// second, indefinitely (#1399, measured over seven hours on the owner's
+  /// radios). The radio re-offers a held sender as a synthetic advert after
+  /// every contacts sync; the nudge below answered every re-offer with another
+  /// sync; a held introduction is never in the contact list, so nothing ever
+  /// broke the cycle. Free space in the contact table is not an exit: the
+  /// owner freed nine slots and it continued at 341 of 350.
+  final Set<String> _reconcileAskedKeys = {};
+
+  /// Nudge a contact sync because an advert arrived for a node the radio has
+  /// not saved, and the radio's own policy would have added it (#838).
+  ///
+  /// [contactKeyHex] is the node that prompted this. Once a completed sync has
+  /// declined to deliver that key, the same key never nudges again on this
+  /// connection; a different key still does.
+  void _scheduleContactReconcile(String contactKeyHex) {
     if (!isConnected || _isLoadingContacts) return;
+    if (_reconcileAskedKeys.contains(contactKeyHex)) {
+      _appDebugLogService?.info(
+        'Contact reconcile already asked and not delivered for '
+        '${contactKeyHex.substring(0, 12)}…; not asking again',
+        tag: 'ContactSync',
+      );
+      return;
+    }
+    _reconcileAskedKeys.add(contactKeyHex);
     _advertReconcileDebounce?.cancel();
     _advertReconcileDebounce = Timer(_advertReconcileWindow, () {
       if (!isConnected || _isLoadingContacts) return;
@@ -10918,11 +10950,17 @@ class MeshCoreConnector extends ChangeNotifier {
           "Discovered contact ${contact.name} (type ${contact.typeLabelRaw}) left in discovery; not a synced contact",
           tag: 'Connector',
         );
-        if (_isAutoAddEligible(contact.type)) _scheduleContactReconcile();
+        if (_isAutoAddEligible(contact.type)) {
+          _scheduleContactReconcile(contact.publicKeyHex);
+        }
         notifyListeners();
         return;
       }
       _knownContactKeys.add(contact.publicKeyHex);
+      // The radio delivered this key as a real contact, so the question the
+      // nudge was asking has been answered. A later advert for it is an
+      // ordinary refresh and may nudge again (#1399).
+      _reconcileAskedKeys.remove(contact.publicKeyHex);
       _loadMessagesForContact(contact.publicKeyHex);
 
       // Add path to history if we have a valid path
@@ -13505,7 +13543,7 @@ class MeshCoreConnector extends ChangeNotifier {
           noNotify: true,
           addActive: true,
         );
-        _scheduleContactReconcile();
+        _scheduleContactReconcile(newContact.publicKeyHex);
       } else {
         _handleDiscovery(newContact, rawPacket);
       }
