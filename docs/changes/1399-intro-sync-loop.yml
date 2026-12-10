@@ -1,0 +1,10 @@
+schema_version: 1
+issue: 1399
+impact: none
+reason: >-
+  Stops the app re-syncing the radio's contact list once a second while a DM
+  introduction is held. No screen, setting, string or user-visible behaviour
+  changes: the nudge that drives the sync is internal and was never surfaced,
+  and a genuinely new contact still appears on its first advert exactly as
+  before. The manual it would otherwise touch, message-requests.md, describes
+  the sender's side and says nothing about contact syncing.

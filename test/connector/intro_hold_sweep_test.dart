@@ -29,6 +29,22 @@ import 'package:meshcore_open/storage/message_store.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Wait until [ready] holds, up to [deadline], checking often.
+///
+/// For asserting on something a `Timer` and an unawaited save produce. A fixed
+/// sleep long enough for a loaded CI runner is a slow test for everyone, and a
+/// short one is a flake; this is fast when the machine is fast and patient
+/// when it is not.
+Future<void> _until(
+  bool Function() ready, {
+  Duration deadline = const Duration(seconds: 5),
+}) async {
+  final giveUpAt = DateTime.now().add(deadline);
+  while (!ready() && DateTime.now().isBefore(giveUpAt)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -126,7 +142,17 @@ void main() {
       );
       connector.seedConversationForTest(contactKey, loaded);
 
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Poll to a generous deadline rather than sleeping a fixed 300 ms. The
+      // first version slept once and passed on a developer machine while
+      // failing on a loaded CI runner, where a 120 ms timer and the save it
+      // triggers do not land inside 300 ms (meshcore-client#1400 CI, run
+      // 48008541474). The assertion is unchanged; only the patience is. A
+      // broken mechanism still fails here, it just takes up to 5 s to say so.
+      await _until(
+        () =>
+            connector.conversationForTest(contactKey).single.status ==
+            MessageStatus.notAccepted,
+      );
 
       expect(
         connector.conversationForTest(contactKey).single.status,
