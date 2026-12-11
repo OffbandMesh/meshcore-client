@@ -127,11 +127,20 @@ void main() {
       // The gap: the sweep runs once per contact per session, so without a
       // timer this message would still claim to be waiting when the bound
       // passed, for however long the session lasts.
+      // Two seconds, not 120 ms. The sweep reads the clock twice (once to map
+      // statuses, once to size the timer), and a 120 ms bound let a loaded
+      // runner land those two reads either side of it: the mapping said "still
+      // held", the arming said "already expired", and nothing resolved the
+      // message at all. Wide enough that the straddle needs a two-second
+      // pause, and the production side now arms at zero rather than skipping.
       MessageRetryService.setAwaitingAcceptanceBoundForTest(
-        const Duration(milliseconds: 120),
+        const Duration(seconds: 2),
       );
 
-      final message = held(Duration.zero);
+      // Its own id. The retry service keys resolution state by message id and
+      // outlives a single test, so reusing the shared default 'm1' let an
+      // earlier test's resolution of 'm1' refuse this one's.
+      final message = held(Duration.zero, id: 'mid-session');
       final loaded = connector.applyIntroHoldSweepForTest(contactKey, [
         message,
       ]);
@@ -160,6 +169,35 @@ void main() {
       );
       final stored = await store.loadMessages(contactKey);
       expect(stored.single.status, MessageStatus.notAccepted);
+    });
+
+    test('every message left held comes out of a sweep with a timer', () async {
+      // The invariant the flake broke: a message the sweep leaves
+      // `awaitingAcceptance` must have something that will resolve it. The old
+      // code could leave one with neither, when its two clock reads landed
+      // either side of the bound. One read now, so the two agree by
+      // construction.
+      //
+      // Honest about its reach: this passes against the old code too, because
+      // the race needed a pause between two adjacent statements. It is the
+      // contract, not a reproduction.
+      MessageRetryService.setAwaitingAcceptanceBoundForTest(
+        const Duration(seconds: 30),
+      );
+
+      // Distinct ids: the timer map is keyed by message id, so three copies of
+      // the default 'm1' would be one held message wearing three hats.
+      final swept = connector.applyIntroHoldSweepForTest(contactKey, [
+        held(Duration.zero, id: 'a'),
+        held(const Duration(seconds: 10), id: 'b'),
+        held(const Duration(seconds: 29), id: 'c'),
+      ]);
+
+      final stillHeld = swept
+          .where((m) => m.status == MessageStatus.awaitingAcceptance)
+          .length;
+      expect(stillHeld, 3, reason: 'all three are inside a 30 s bound');
+      expect(connector.introHoldTimerCountForTest, stillHeld);
     });
 
     test('no timer is armed for a message already past the bound', () async {
