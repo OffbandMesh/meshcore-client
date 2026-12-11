@@ -44,7 +44,7 @@ class DmsScreen extends StatelessWidget {
           isTopLevel: true,
           selectedIndex: 0,
           onDestinationSelected: (index) => _switch(index, context),
-          dmsUnreadCount: connector.getTotalContactsUnreadCount(),
+          dmsUnreadCount: connector.dmsBadgeCount,
           channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
           onDisconnect: () => Navigator.of(context).popUntil((r) => r.isFirst),
           onSettings: () => Navigator.push(

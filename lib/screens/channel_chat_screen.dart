@@ -451,9 +451,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       // (#389). The bar above is only for tab highlighting/switching.
       isTopLevel: false,
       onDestinationSelected: _handleQuickSwitch,
-      dmsUnreadCount: context
-          .watch<MeshCoreConnector>()
-          .getTotalContactsUnreadCount(),
+      dmsUnreadCount: context.watch<MeshCoreConnector>().dmsBadgeCount,
       channelsUnreadCount: context
           .watch<MeshCoreConnector>()
           .getTotalChannelsUnreadCount(),
