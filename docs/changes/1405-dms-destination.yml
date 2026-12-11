@@ -1,0 +1,17 @@
+issue: 1405
+slug: dms-destination
+impact: user-docs
+summary: >
+  A fourth bottom-bar destination, DMs, holding the conversation list and any
+  pending message requests. The unread dot moves from Contacts to DMs.
+docs:
+  - path: docs/user/guides/contacts-and-messages.md
+    change: >
+      Opening a DM is now through the DMs tab rather than only by tapping a
+      node in Contacts. Contacts stays the node directory.
+  - path: docs/user/guides/message-requests.md
+    change: >
+      The recipient half: a waiting request appears at the top of DMs with the
+      sender's name, their key, how many messages are held, and Accept or
+      Decline. Accepting adds the sender as a contact, which is what releases
+      their held message.

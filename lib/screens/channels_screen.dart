@@ -38,6 +38,7 @@ import '../helpers/snack_bar_builder.dart';
 import 'channel_chat_screen.dart';
 import 'community_qr_scanner_screen.dart';
 import 'contacts_screen.dart';
+import 'dms_screen.dart';
 import 'map_screen.dart';
 import 'settings_screen.dart';
 
@@ -103,9 +104,9 @@ class _ChannelsScreenState extends State<ChannelsScreen>
     }
 
     return AppShell(
-      selectedIndex: 1,
+      selectedIndex: 2,
       onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-      contactsUnreadCount: connector.getTotalContactsUnreadCount(),
+      dmsUnreadCount: connector.getTotalContactsUnreadCount(),
       channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
       drawerContent: ChannelDrawerList(
         onChannelSelected: (channel) => _openChannel(context, channel),
@@ -707,15 +708,21 @@ class _ChannelsScreenState extends State<ChannelsScreen>
   }
 
   void _handleQuickSwitch(int index, BuildContext context) {
-    if (index == 1) return;
+    if (index == 2) return;
     switch (index) {
       case 0:
+        Navigator.pushReplacement(
+          context,
+          buildQuickSwitchRoute(const DmsScreen()),
+        );
+        break;
+      case 1:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const ContactsScreen()),
         );
         break;
-      case 2:
+      case 3:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const MapScreen()),

@@ -33,6 +33,7 @@ import '../icons/los_icon.dart';
 import 'channels_screen.dart';
 import 'chat_screen.dart';
 import 'contacts_screen.dart';
+import 'dms_screen.dart';
 import '../widgets/osm_attribution.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../widgets/room_login_dialog.dart';
@@ -418,9 +419,9 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
         }
 
         return AppShell(
-          selectedIndex: 2,
+          selectedIndex: 3,
           onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-          contactsUnreadCount: connector.getTotalContactsUnreadCount(),
+          dmsUnreadCount: connector.getTotalContactsUnreadCount(),
           channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
           drawerContent: const MapLayerPanel(),
           onDisconnect: () => _disconnect(context, connector),
@@ -1655,15 +1656,21 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
   }
 
   void _handleQuickSwitch(int index, BuildContext context) {
-    if (index == 2) return;
+    if (index == 3) return;
     switch (index) {
       case 0:
+        Navigator.pushReplacement(
+          context,
+          buildQuickSwitchRoute(const DmsScreen()),
+        );
+        break;
+      case 1:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const ContactsScreen()),
         );
         break;
-      case 1:
+      case 2:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const ChannelsScreen()),

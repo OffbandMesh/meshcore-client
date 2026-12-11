@@ -5273,6 +5273,45 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get nav_dms => 'DMs';
+
+  @override
+  String dms_requestTitle(String name) {
+    return '$name wants to message you';
+  }
+
+  @override
+  String dms_requestKey(String prefix) {
+    return 'Key $prefix';
+  }
+
+  @override
+  String dms_requestWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages waiting',
+      one: '1 message waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dms_accept => 'Accept';
+
+  @override
+  String get dms_decline => 'Decline';
+
+  @override
+  String dms_youPrefix(String text) {
+    return 'You: $text';
+  }
+
+  @override
+  String get dms_empty =>
+      'No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.';
+
+  @override
   String get chat_awaitingAcceptance =>
       'Waiting for them to accept your message request.';
 

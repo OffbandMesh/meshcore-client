@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../screens/channels_screen.dart';
 import '../screens/contacts_screen.dart';
+import '../screens/dms_screen.dart';
 import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
 import '../services/line_of_sight_service.dart';
@@ -412,12 +413,12 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     }
 
     return AppShell(
-      selectedIndex: 2,
+      selectedIndex: 3,
       // Pushed detail (LOS analysis over the map): Back pops to the map, not to
       // the background (#389).
       isTopLevel: false,
       onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-      contactsUnreadCount: context
+      dmsUnreadCount: context
           .watch<MeshCoreConnector>()
           .getTotalContactsUnreadCount(),
       channelsUnreadCount: context
@@ -1361,7 +1362,8 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
   }
 
   void _handleQuickSwitch(int index, BuildContext context) {
-    if (index == 2) {
+    // Map is this screen's own tab: pop back to it.
+    if (index == 3) {
       Navigator.pop(context);
       return;
     }
@@ -1369,10 +1371,16 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
       case 0:
         Navigator.pushReplacement(
           context,
-          buildQuickSwitchRoute(const ContactsScreen()),
+          buildQuickSwitchRoute(const DmsScreen()),
         );
         break;
       case 1:
+        Navigator.pushReplacement(
+          context,
+          buildQuickSwitchRoute(const ContactsScreen()),
+        );
+        break;
+      case 2:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const ChannelsScreen()),

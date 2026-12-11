@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../connector/meshcore_connector.dart';
+import '../connector/meshcore_protocol.dart';
+import '../connector/offband_dm_intro.dart';
+import '../l10n/l10n.dart';
+import '../models/contact.dart';
+import '../models/message.dart';
+import '../utils/route_transitions.dart';
+import '../widgets/app_bar_title.dart' show AppBarTitle, FitAppBar;
+import '../widgets/app_shell.dart';
+import '../widgets/contact_add_feedback.dart';
+import '../widgets/sync_progress_overlay.dart';
+import 'channels_screen.dart';
+import 'chat_screen.dart';
+import 'contacts_screen.dart';
+import 'map_screen.dart';
+import 'settings_screen.dart';
+
+/// The app's conversation list, and the only place a pending message request
+/// is visible.
+///
+/// Before this, the only route into a DM was tapping a node in Contacts, which
+/// lists repeaters, room servers and sensors alongside people, and a held
+/// introduction surfaced as one more node in Discovered Contacts with nothing
+/// saying a message was behind it. Owner, 2026-12-07: *"Having to go to
+/// Discovered contacts to find a new introduction is a workflow that's useless
+/// to users. How would they know?"* (#1398, Epic #1405)
+///
+/// Holds Chat contacts with message history only. Not a node list: that is
+/// what Contacts is for.
+class DmsScreen extends StatelessWidget {
+  const DmsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<MeshCoreConnector>(
+      builder: (context, connector, _) {
+        final requests = connector.introRequests;
+        final threads = _threads(connector);
+
+        return AppShell(
+          isTopLevel: true,
+          selectedIndex: 0,
+          onDestinationSelected: (index) => _switch(index, context),
+          dmsUnreadCount: connector.getTotalContactsUnreadCount(),
+          channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
+          onDisconnect: () => Navigator.of(context).popUntil((r) => r.isFirst),
+          onSettings: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+          ),
+          appBarBuilder: (context, pinned) => FitAppBar(
+            automaticallyImplyLeading: false,
+            leading: pinned ? null : AppShell.drawerMenuButton(),
+            title: AppBarTitle(context.l10n.nav_dms),
+            bottom: const SyncProgressAppBarBottom(),
+          ),
+          body: (requests.isEmpty && threads.isEmpty)
+              ? _Empty()
+              : ListView.builder(
+                  itemCount: requests.length + threads.length,
+                  itemBuilder: (context, i) => i < requests.length
+                      ? _RequestRow(request: requests[i])
+                      : _ThreadRow(thread: threads[i - requests.length]),
+                ),
+        );
+      },
+    );
+  }
+
+  /// Chat contacts that have at least one message, newest first.
+  ///
+  /// Repeaters, room servers and sensors are excluded by type rather than by
+  /// whether they happen to have history, so a repeater that once sent a CLI
+  /// reply cannot appear here.
+  static List<_Thread> _threads(MeshCoreConnector connector) {
+    final out = <_Thread>[];
+    for (final contact in connector.contacts) {
+      if (contact.type != advTypeChat) continue;
+      final messages = connector.getMessages(contact);
+      if (messages.isEmpty) continue;
+      out.add(
+        _Thread(
+          contact: contact,
+          last: messages.last,
+          unread: connector.getUnreadCountForContact(contact),
+        ),
+      );
+    }
+    out.sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
+    return out;
+  }
+
+  void _switch(int index, BuildContext context) {
+    if (index == 0) return;
+    final screen = switch (index) {
+      1 => const ContactsScreen(),
+      2 => const ChannelsScreen(),
+      _ => const MapScreen(),
+    };
+    Navigator.pushReplacement(context, buildQuickSwitchRoute(screen));
+  }
+}
+
+class _Thread {
+  const _Thread({
+    required this.contact,
+    required this.last,
+    required this.unread,
+  });
+  final Contact contact;
+  final Message last;
+  final int unread;
+}
+
+/// A sender waiting for the user to accept them.
+///
+/// **The name is not a verified identity.** A signature proves the key owns
+/// the name, not that the name is true, so the key is shown beside it and the
+/// copy never says the name was checked. Accepting adds a stranger to the
+/// user's contacts and releases their message, so that distinction is the
+/// whole point (#645, #751).
+class _RequestRow extends StatelessWidget {
+  const _RequestRow({required this.request});
+  final IntroInboundReport request;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final keyHex = pubKeyToHex(request.publicKey);
+
+    return Container(
+      color: colors.primaryContainer,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.person_search_outlined, color: colors.onPrimaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.dms_requestTitle(request.name),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                // The key, every time. An unverified name on its own is an
+                // impersonation surface.
+                Text(
+                  l10n.dms_requestKey(keyHex.substring(0, 12)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontFamily: 'monospace',
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+                Text(
+                  l10n.dms_requestWaiting(request.held),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    FilledButton(
+                      onPressed: () => _accept(context),
+                      child: Text(l10n.dms_accept),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => _decline(context),
+                      child: Text(l10n.dms_decline),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Accepting an introduction IS adding the contact: the radio releases the
+  /// held message once the sender becomes a contact, and the ordinary ACK goes
+  /// back. There is no separate accept command (firmware #2327 section 3b,
+  /// K6 and K10).
+  ///
+  /// Goes through the same share-URI round trip the add-by-key dialog uses, so
+  /// an accepted introduction and a scanned QR produce byte-identical state.
+  /// One code path, no drift.
+  Future<void> _accept(BuildContext context) async {
+    final connector = context.read<MeshCoreConnector>();
+    final stub = Contact.fromShareUri(
+      Contact.buildShareUri(
+        publicKeyHex: pubKeyToHex(request.publicKey),
+        name: request.name,
+        type: advTypeChat,
+      ),
+    );
+    if (stub == null) return;
+    await addContactWithFeedback(
+      context,
+      connector,
+      stub.name,
+      () => connector.addContactByKey(stub),
+    );
+  }
+
+  void _decline(BuildContext context) {
+    context.read<MeshCoreConnector>().declineIntroduction(request.publicKey);
+  }
+}
+
+class _ThreadRow extends StatelessWidget {
+  const _ThreadRow({required this.thread});
+  final _Thread thread;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = thread.last.isOutgoing
+        ? context.l10n.dms_youPrefix(thread.last.text)
+        : thread.last.text;
+
+    return ListTile(
+      leading: CircleAvatar(child: Text(_initials(thread.contact.name))),
+      title: Text(
+        thread.contact.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: thread.unread > 0
+          ? Badge(label: Text('${thread.unread}'))
+          : null,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ChatScreen(contact: thread.contact)),
+      ),
+    );
+  }
+
+  static String _initials(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return '?';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length == 1) {
+      return parts.first.substring(0, 1).toUpperCase();
+    }
+    return (parts.first.substring(0, 1) + parts[1].substring(0, 1))
+        .toUpperCase();
+  }
+}
+
+class _Empty extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(
+          context.l10n.dms_empty,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
+    );
+  }
+}
