@@ -43,6 +43,7 @@ import '../widgets/my_contact_qr_dialog.dart';
 import '../widgets/unread_badge.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'channels_screen.dart';
+import 'dms_screen.dart';
 import 'chat_screen.dart';
 import 'contact_qr_scanner_screen.dart';
 import 'discovery_screen.dart';
@@ -330,9 +331,9 @@ class _ContactsScreenState extends State<ContactsScreen>
     }
 
     return AppShell(
-      selectedIndex: 0,
+      selectedIndex: 1,
       onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-      contactsUnreadCount: connector.getTotalContactsUnreadCount(),
+      dmsUnreadCount: connector.getTotalContactsUnreadCount(),
       channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
       drawerContent: const ContactFilterRail(),
       onDisconnect: () => _disconnect(context, connector),
@@ -1042,16 +1043,25 @@ class _ContactsScreenState extends State<ContactsScreen>
     }
   }
 
+  // Destinations are DMs, Contacts, Channels, Map. DMs went in first because
+  // it is the conversation list; Contacts keeps its place as the node
+  // directory (#1406).
   void _handleQuickSwitch(int index, BuildContext context) {
-    if (index == 0) return;
+    if (index == 1) return;
     switch (index) {
-      case 1:
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          buildQuickSwitchRoute(const DmsScreen()),
+        );
+        break;
+      case 2:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const ChannelsScreen()),
         );
         break;
-      case 2:
+      case 3:
         Navigator.pushReplacement(
           context,
           buildQuickSwitchRoute(const MapScreen()),

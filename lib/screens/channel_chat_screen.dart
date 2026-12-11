@@ -64,6 +64,7 @@ import '../widgets/translated_message_content.dart';
 import '../widgets/unread_divider.dart';
 import 'channel_message_path_screen.dart';
 import 'contacts_screen.dart';
+import 'dms_screen.dart';
 import 'map_screen.dart';
 
 class ChannelChatScreen extends StatefulWidget {
@@ -342,15 +343,19 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
   /// stranding it under the destination.
   void _handleQuickSwitch(int index) {
     final navigator = Navigator.of(context);
-    if (index == 1) {
+    // Channels is this screen's own tab: pop back to the list rather than
+    // pushing a second copy of it.
+    if (index == 2) {
       navigator.pop();
       return;
     }
     navigator.pop();
     navigator.pushReplacement(
-      buildQuickSwitchRoute(
-        index == 0 ? const ContactsScreen() : const MapScreen(),
-      ),
+      buildQuickSwitchRoute(switch (index) {
+        0 => const DmsScreen(),
+        1 => const ContactsScreen(),
+        _ => const MapScreen(),
+      }),
     );
   }
 
@@ -441,12 +446,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       // The bottom bar is present here too. Without it there is no way out of
       // a channel on desktop, where there is no system back button and the
       // hamburger has taken the back arrow's place.
-      selectedIndex: 1,
+      selectedIndex: 2,
       // Pushed detail: Back pops to the channel list, not to the background
       // (#389). The bar above is only for tab highlighting/switching.
       isTopLevel: false,
       onDestinationSelected: _handleQuickSwitch,
-      contactsUnreadCount: context
+      dmsUnreadCount: context
           .watch<MeshCoreConnector>()
           .getTotalContactsUnreadCount(),
       channelsUnreadCount: context
