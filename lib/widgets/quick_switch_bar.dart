@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 
+/// The bottom bar is the app's ONLY view switcher. The left drawer has no
+/// switcher of its own: it shows whatever the active screen hands it (the
+/// channel list, the contact filter rail, the map layers). #102's locked design
+/// would eventually move switching into the drawer; it has not, so a new
+/// destination belongs here. (#1406)
 class QuickSwitchBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
-  final int contactsUnreadCount;
+
+  /// Unread DMs. The dot lives here now, not on Contacts: the owner's decision
+  /// of 2026-12-07, because Contacts goes back to being a node directory and a
+  /// dot on both would light two tabs for one message. (#1406)
+  final int dmsUnreadCount;
   final int channelsUnreadCount;
 
   const QuickSwitchBar({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
-    this.contactsUnreadCount = 0,
+    this.dmsUnreadCount = 0,
     this.channelsUnreadCount = 0,
   });
 
@@ -52,13 +61,18 @@ class QuickSwitchBar extends StatelessWidget {
         destinations: [
           NavigationDestination(
             icon: _buildIconWithBadge(
-              const Icon(Icons.people_outline),
-              contactsUnreadCount,
+              const Icon(Icons.chat_bubble_outline),
+              dmsUnreadCount,
             ),
             selectedIcon: _buildIconWithBadge(
-              const Icon(Icons.people),
-              contactsUnreadCount,
+              const Icon(Icons.chat_bubble),
+              dmsUnreadCount,
             ),
+            label: context.l10n.nav_dms,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.people_outline),
+            selectedIcon: const Icon(Icons.people),
             label: context.l10n.nav_contacts,
           ),
           NavigationDestination(

@@ -34,7 +34,7 @@ class AppShell extends StatefulWidget {
   /// (#389). Defaults to true.
   final bool isTopLevel;
   final ValueChanged<int>? onDestinationSelected;
-  final int contactsUnreadCount;
+  final int dmsUnreadCount;
   final int channelsUnreadCount;
 
   final PreferredSizeWidget? appBar;
@@ -69,7 +69,7 @@ class AppShell extends StatefulWidget {
     this.drawerContent,
     this.onDisconnect,
     this.onSettings,
-    this.contactsUnreadCount = 0,
+    this.dmsUnreadCount = 0,
     this.channelsUnreadCount = 0,
   });
 
@@ -196,7 +196,7 @@ class _AppShellState extends State<AppShell> {
     return QuickSwitchBar(
       selectedIndex: index,
       onDestinationSelected: onSelected,
-      contactsUnreadCount: widget.contactsUnreadCount,
+      dmsUnreadCount: widget.dmsUnreadCount,
       channelsUnreadCount: widget.channelsUnreadCount,
     );
   }

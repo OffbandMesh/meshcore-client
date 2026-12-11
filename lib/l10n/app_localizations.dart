@@ -8836,6 +8836,54 @@ abstract class AppLocalizations {
   /// **'Not sent: the radio didn\'t accept it (error {code}).'**
   String chat_sendRefused(int code);
 
+  /// Bottom bar label for the direct-message conversation list (#1406).
+  ///
+  /// In en, this message translates to:
+  /// **'DMs'**
+  String get nav_dms;
+
+  /// Title of a pending message-request row. The name is the sender's own, signed by their key but NOT verified as truthful, so the row also shows the key (#1405).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to message you'**
+  String dms_requestTitle(String name);
+
+  /// The sender's public key prefix, shown beside an unverified name so a request cannot be accepted on the name alone (#645, #751).
+  ///
+  /// In en, this message translates to:
+  /// **'Key {prefix}'**
+  String dms_requestKey(String prefix);
+
+  /// How many of this sender's messages the radio is holding for the user to accept (#1405).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message waiting} other{{count} messages waiting}}'**
+  String dms_requestWaiting(int count);
+
+  /// Accepts a message request: adds the sender as a contact, which is what releases their held message (#1405).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get dms_accept;
+
+  /// Declines a message request: the radio drops that sender's held messages and tells them (#1405).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get dms_decline;
+
+  /// Preview prefix on the conversation list when the last message was the user's own (#1407).
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String dms_youPrefix(String text);
+
+  /// Empty state for the DMs conversation list (#1407).
+  ///
+  /// In en, this message translates to:
+  /// **'No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.'**
+  String get dms_empty;
+
   /// Shown under an outgoing DM the recipient's radio is holding until a person accepts the sender as a contact (#1383).
   ///
   /// In en, this message translates to:

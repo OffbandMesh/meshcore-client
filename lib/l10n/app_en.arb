@@ -3200,6 +3200,42 @@
       }
     }
   },
+  "nav_dms": "DMs",
+  "@nav_dms": {
+    "description": "Bottom bar label for the direct-message conversation list (#1406)."
+  },
+  "dms_requestTitle": "{name} wants to message you",
+  "@dms_requestTitle": {
+    "description": "Title of a pending message-request row. The name is the sender's own, signed by their key but NOT verified as truthful, so the row also shows the key (#1405).",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "dms_requestKey": "Key {prefix}",
+  "@dms_requestKey": {
+    "description": "The sender's public key prefix, shown beside an unverified name so a request cannot be accepted on the name alone (#645, #751).",
+    "placeholders": { "prefix": { "type": "String" } }
+  },
+  "dms_requestWaiting": "{count, plural, =1{1 message waiting} other{{count} messages waiting}}",
+  "@dms_requestWaiting": {
+    "description": "How many of this sender's messages the radio is holding for the user to accept (#1405).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dms_accept": "Accept",
+  "@dms_accept": {
+    "description": "Accepts a message request: adds the sender as a contact, which is what releases their held message (#1405)."
+  },
+  "dms_decline": "Decline",
+  "@dms_decline": {
+    "description": "Declines a message request: the radio drops that sender's held messages and tells them (#1405)."
+  },
+  "dms_youPrefix": "You: {text}",
+  "@dms_youPrefix": {
+    "description": "Preview prefix on the conversation list when the last message was the user's own (#1407).",
+    "placeholders": { "text": { "type": "String" } }
+  },
+  "dms_empty": "No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.",
+  "@dms_empty": {
+    "description": "Empty state for the DMs conversation list (#1407)."
+  },
   "chat_awaitingAcceptance": "Waiting for them to accept your message request.",
   "@chat_awaitingAcceptance": {
     "description": "Shown under an outgoing DM the recipient's radio is holding until a person accepts the sender as a contact (#1383)."
