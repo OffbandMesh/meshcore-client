@@ -106,7 +106,7 @@ class _ChannelsScreenState extends State<ChannelsScreen>
     return AppShell(
       selectedIndex: 2,
       onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-      dmsUnreadCount: connector.getTotalContactsUnreadCount(),
+      dmsUnreadCount: connector.dmsBadgeCount,
       channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
       drawerContent: ChannelDrawerList(
         onChannelSelected: (channel) => _openChannel(context, channel),

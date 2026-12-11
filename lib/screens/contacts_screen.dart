@@ -333,7 +333,7 @@ class _ContactsScreenState extends State<ContactsScreen>
     return AppShell(
       selectedIndex: 1,
       onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-      dmsUnreadCount: connector.getTotalContactsUnreadCount(),
+      dmsUnreadCount: connector.dmsBadgeCount,
       channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
       drawerContent: const ContactFilterRail(),
       onDisconnect: () => _disconnect(context, connector),

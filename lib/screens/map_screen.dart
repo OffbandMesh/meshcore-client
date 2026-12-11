@@ -421,7 +421,7 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
         return AppShell(
           selectedIndex: 3,
           onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-          dmsUnreadCount: connector.getTotalContactsUnreadCount(),
+          dmsUnreadCount: connector.dmsBadgeCount,
           channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
           drawerContent: const MapLayerPanel(),
           onDisconnect: () => _disconnect(context, connector),

@@ -61,6 +61,7 @@ import '../storage/contact_store.dart';
 import '../storage/message_store.dart';
 import '../storage/non_radio_device_store.dart';
 import '../storage/radio_data_wipe.dart';
+import '../storage/intro_request_announced_store.dart';
 import '../storage/unread_store.dart';
 import '../utils/app_logger.dart';
 import '../utils/battery_utils.dart';
@@ -602,6 +603,12 @@ class MeshCoreConnector extends ChangeNotifier {
   /// or a reboot that lost the queue. Those are dropped at the end marker.
   final Set<String> _introRequestsUnconfirmed = {};
 
+  /// Request keys the user has already been alerted about, loaded per radio.
+  /// Survives a reconnect so a sweep's re-offer does not alert twice (#1410).
+  final Set<String> _introRequestsAnnounced = {};
+  final IntroRequestAnnouncedStore _introRequestAnnouncedStore =
+      IntroRequestAnnouncedStore();
+
   /// Senders waiting on this radio for the user to accept them.
   ///
   /// Empty on a radio that does not advertise introductions, and empty until
@@ -640,6 +647,7 @@ class MeshCoreConnector extends ChangeNotifier {
         final dropped = _introRequestsUnconfirmed.length;
         for (final key in _introRequestsUnconfirmed) {
           _introRequests.remove(key);
+          _forgetAnnouncedRequest(key);
         }
         _introRequestsUnconfirmed.clear();
         _appDebugLogService?.info(
@@ -655,6 +663,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
         if (report.isClear) {
           final had = _introRequests.remove(key) != null;
+          // No longer held, so a later request from this sender is a new
+          // event and deserves its own alert.
+          _forgetAnnouncedRequest(key);
           _appDebugLogService?.info(
             'intro request cleared for ${key.substring(0, 12)}…'
             '${had ? '' : ' (was not shown)'}',
@@ -685,9 +696,83 @@ class MeshCoreConnector extends ChangeNotifier {
           'intro request: $report${useExistingName ? ' (kept known name)' : ''}',
           tag: 'DeviceUI',
         );
+        _announceIntroRequest(key, _introRequests[key]!);
         notifyListeners();
     }
   }
+
+  /// Tell the user once that a stranger is waiting on them.
+  ///
+  /// Without this the request only existed on the DMs screen, so it was found
+  /// by happening to look (#1410). The radio re-offers every sender it still
+  /// holds after a full sync, so the announced keys are persisted per radio:
+  /// the alert is a once-per-sender event, while the row on the screen is what
+  /// persists.
+  void _announceIntroRequest(String keyHex, IntroInboundReport report) {
+    if (_introRequestsAnnounced.contains(keyHex)) return;
+    _introRequestsAnnounced.add(keyHex);
+    introRequestAlertProbeForTest?.call(keyHex, report.name);
+    unawaited(
+      _introRequestAnnouncedStore.save(_introRequestsAnnounced).catchError((
+        Object e,
+      ) {
+        // A failed write means one repeat alert after a reconnect, which
+        // is better than dropping the alert that is the point of this.
+        _appDebugLogService?.warn(
+          'Could not record the announced request: $e',
+          tag: 'DeviceUI',
+        );
+      }),
+    );
+
+    final settings = _appSettingsService?.settings;
+    if (settings == null) return;
+    if (!settings.notificationsEnabled || !settings.notifyOnNewMessage) return;
+
+    unawaited(
+      _notificationService
+          .showMessageNotification(
+            contactName: report.name,
+            message: 'wants to message you',
+            contactId: keyHex,
+            badgeCount: dmsBadgeCount,
+          )
+          .catchError((Object e) {
+            _appDebugLogService?.error(
+              'Failed to notify a waiting message request: $e',
+              tag: 'DeviceUI',
+            );
+          }),
+    );
+  }
+
+  /// Drop a key from the announced set, so the same sender asking again later
+  /// is alerted again rather than arriving silently.
+  void _forgetAnnouncedRequest(String keyHex) {
+    if (!_introRequestsAnnounced.remove(keyHex)) return;
+    unawaited(
+      _introRequestAnnouncedStore.save(_introRequestsAnnounced).catchError((
+        Object e,
+      ) {
+        _appDebugLogService?.warn(
+          'Could not forget the announced request: $e',
+          tag: 'DeviceUI',
+        );
+      }),
+    );
+  }
+
+  @visibleForTesting
+  Set<String> get announcedRequestsForTest => _introRequestsAnnounced;
+
+  /// What the DMs tab's dot counts: unread direct messages plus the requests
+  /// waiting on a decision.
+  ///
+  /// The unread total alone is blind to requests, because a held introduction
+  /// is neither a contact nor a message and so appears in no unread map
+  /// (#1410).
+  int get dmsBadgeCount =>
+      getTotalContactsUnreadCount() + _introRequests.length;
 
   ButtonMatrix? _buttonMatrix;
   String? _lastDeviceUiSuppression;
@@ -4649,6 +4734,9 @@ class MeshCoreConnector extends ChangeNotifier {
   void wireMessageStoreForTest() {
     _channelMessageStore.setPublicKeyHex = selfPublicKeyHex;
     _messageStore.setPublicKeyHex = selfPublicKeyHex;
+    // Scoped here too, so a test exercises the real persistence rather than
+    // an unscoped store that silently skips every write (#1410).
+    _introRequestAnnouncedStore.setPublicKeyHex = selfPublicKeyHex;
     _channelMessageStore.channelPskResolver = (index) =>
         _findChannelByIndex(index)?.pskHex;
   }
@@ -5412,6 +5500,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _contactStore.setPublicKeyHex = '';
     _channelStore.setPublicKeyHex = '';
     _unreadStore.setPublicKeyHex = '';
+    _introRequestAnnouncedStore.setPublicKeyHex = '';
+    _introRequestsAnnounced.clear();
     _discoveryContactStore.setPublicKeyHex = '';
     storageService?.setPublicKeyHex = '';
     // Device-scoped: the next radio's device info supplies its own pin (#1100).
@@ -5507,6 +5597,13 @@ class MeshCoreConnector extends ChangeNotifier {
     ChannelNotifyMode? mode,
   )?
   channelNotifyProbeForTest;
+
+  /// Fires once per request alert actually raised, with the sender's key and
+  /// the name shown. A test can count alerts without reaching the real
+  /// NotificationService, which a set of announced keys cannot do: adding a
+  /// key twice is invisible in a Set, while alerting twice is the bug (#1410).
+  @visibleForTesting
+  void Function(String keyHex, String name)? introRequestAlertProbeForTest;
 
   @visibleForTesting
   void setConnectedForTest() => _state = MeshCoreConnectionState.connected;
@@ -10416,6 +10513,16 @@ class MeshCoreConnector extends ChangeNotifier {
     _contactStore.setPublicKeyHex = selfPublicKeyHex;
     _channelStore.setPublicKeyHex = selfPublicKeyHex;
     _unreadStore.setPublicKeyHex = selfPublicKeyHex;
+    _introRequestAnnouncedStore.setPublicKeyHex = selfPublicKeyHex;
+    // Load before any sweep can arrive, so a sender already announced on this
+    // radio is not announced again (#1410).
+    unawaited(
+      _introRequestAnnouncedStore.load().then((announced) {
+        _introRequestsAnnounced
+          ..clear()
+          ..addAll(announced);
+      }),
+    );
     // Discovered contacts are what THIS radio heard; scope them per radio so
     // they don't bleed across radios on one host (#754). The startup load that
     // follows clears and reloads the in-memory list from this radio's key.

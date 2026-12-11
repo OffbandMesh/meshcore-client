@@ -418,9 +418,7 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
       // the background (#389).
       isTopLevel: false,
       onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-      dmsUnreadCount: context
-          .watch<MeshCoreConnector>()
-          .getTotalContactsUnreadCount(),
+      dmsUnreadCount: context.watch<MeshCoreConnector>().dmsBadgeCount,
       channelsUnreadCount: context
           .watch<MeshCoreConnector>()
           .getTotalChannelsUnreadCount(),

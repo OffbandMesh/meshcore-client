@@ -119,6 +119,15 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/storage/unread_store.dart',
   ),
   StorageSurface(
+    'intro_request_announced',
+    verdict: ScopingVerdict.perRadio,
+    reason:
+        'prefix + device key; a request waits on THIS radio, so having '
+        'alerted the user about it says nothing about another radio. An '
+        'unset key loads nothing and never writes.',
+    owner: 'lib/storage/intro_request_announced_store.dart',
+  ),
+  StorageSurface(
     'discovered_contacts',
     verdict: ScopingVerdict.perRadio,
     reason:
