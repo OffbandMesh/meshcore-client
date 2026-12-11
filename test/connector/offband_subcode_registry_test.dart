@@ -78,8 +78,22 @@ void main() {
     0x20: 'INTRO_HELD', // radio -> client, unsolicited
     0x21: 'INTRO_REVOKED', // radio -> client, unsolicited
     0x22: 'INTRO_DECLINE',
+    // CLAIMED ELSEWHERE, NOT YET MERGED: firmware Epic F task F2
+    // (OffbandMesh/meshcore-firmware#2494) allocates 0x23 INTRO_INBOUND. The
+    // frame is fixed by plan section 3c, which IS merged on `firmware-base`;
+    // only the header line is outstanding, where 0x23 still reads as "next
+    // free". Listed here rather than left out, because firmware's registry
+    // documents a claim this way and the 0x18/0x19 collision happened
+    // precisely because two claims were invisible to every obvious check.
+    // If F2 lands on another number, this row and the client constant move
+    // together and this test is what catches it.
+    0x23: 'INTRO_INBOUND',
     0x7F: 'ERR',
   };
+
+  /// Sub-codes the client uses that firmware has claimed but not yet merged.
+  /// Each one is a bet on an allocation; this set is the list of bets.
+  const claimedUnmerged = <int>{0x23};
 
   /// What the client actually emits, by constant. Add a row here whenever a
   /// new sub-code constant is introduced anywhere in `lib/connector/`.
@@ -111,6 +125,7 @@ void main() {
     'offbandUiIntroHeld': offbandUiIntroHeld,
     'offbandUiIntroRevoked': offbandUiIntroRevoked,
     'offbandUiIntroDecline': offbandUiIntroDecline,
+    'offbandUiIntroInbound': offbandUiIntroInbound,
     'offbandUiErr': offbandUiErr,
   };
 
@@ -175,12 +190,26 @@ void main() {
     },
   );
 
-  test('0x23 is the next free sub-code', () {
-    // Recorded so the next feature does not repeat the guess. The header says
-    // it in terms: "Next free sub-code: 0x23. 0x7F is OFFBAND_UI_ERR and is
-    // not available."
-    expect(registry.containsKey(0x23), isFalse);
-    expect(clientUses.values.contains(0x23), isFalse);
+  test('0x24 is the next free sub-code, with 0x23 claimed and unmerged', () {
+    // The merged header still says "Next free sub-code: 0x23", because F2 has
+    // no PR yet. The client has claimed it on the strength of plan section 3c,
+    // which IS merged. So the next feature to need a number takes 0x24, not
+    // 0x23, and this test is the record of that.
+    expect(claimedUnmerged, contains(0x23));
+    expect(registry.containsKey(0x24), isFalse);
+    expect(clientUses.values.contains(0x24), isFalse);
+  });
+
+  test('every claimed-unmerged code is one the client actually uses', () {
+    // A claim nobody consumes is a number held hostage. If the client stops
+    // using one, it comes out of both tables and goes back to being free.
+    for (final code in claimedUnmerged) {
+      expect(
+        clientUses.values,
+        contains(code),
+        reason: '0x${code.toRadixString(16)} is claimed but unused; release it',
+      );
+    }
   });
 
   test('the DM introduction sub-codes are the five firmware reserved', () {
