@@ -3046,8 +3046,17 @@ class MeshCoreConnector extends ChangeNotifier {
   /// and those are wiped per radio (#1163), so a bound firing while another
   /// radio is connected correctly writes nothing anywhere. This is what
   /// resolves that message when its own radio comes back.
-  List<Message> _resolveStaleIntroHolds(List<Message> messages) {
-    final cutoff = DateTime.now().subtract(
+  /// [now] lets the caller share one clock read with the timer arming in
+  /// [_applyIntroHoldSweep]. They used to read the clock separately, so a
+  /// pause between the two reads could land either side of the bound: the
+  /// mapping saw "still held", the arming saw "already expired" and skipped,
+  /// and the message then claimed to be waiting until some later load
+  /// (meshcore-client#1400 CI flake, run 48751595296).
+  List<Message> _resolveStaleIntroHolds(
+    List<Message> messages, {
+    DateTime? now,
+  }) {
+    final cutoff = (now ?? DateTime.now()).subtract(
       MessageRetryService.awaitingAcceptanceBound,
     );
     var changed = 0;
@@ -3114,7 +3123,10 @@ class MeshCoreConnector extends ChangeNotifier {
     String contactKeyHex,
     List<Message> messages,
   ) {
-    final resolved = _resolveStaleIntroHolds(messages);
+    // One clock read for both the mapping and the timer sizing below, so the
+    // two cannot disagree about whether the bound has passed.
+    final now = DateTime.now();
+    final resolved = _resolveStaleIntroHolds(messages, now: now);
 
     var changed = false;
     for (var i = 0; i < messages.length; i++) {
@@ -3131,11 +3143,15 @@ class MeshCoreConnector extends ChangeNotifier {
       if (message.status != MessageStatus.awaitingAcceptance) continue;
       if (_introHoldTimers.containsKey(message.messageId)) continue;
       final at = message.sentAt ?? message.timestamp;
+      // Same [now] the mapping used, so this cannot be negative: a message
+      // past the bound was already resolved above and skipped by the status
+      // check. Clamped anyway rather than skipped, because a skip is the one
+      // outcome that leaves a message held with nothing to resolve it.
       final remaining = at
           .add(MessageRetryService.awaitingAcceptanceBound)
-          .difference(DateTime.now());
-      if (remaining.isNegative) continue; // the mapping above already took it.
-      _introHoldTimers[message.messageId] = Timer(remaining, () {
+          .difference(now);
+      final delay = remaining.isNegative ? Duration.zero : remaining;
+      _introHoldTimers[message.messageId] = Timer(delay, () {
         _introHoldTimers.remove(message.messageId);
         final current = _conversations[contactKeyHex];
         if (current == null) return;
