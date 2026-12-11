@@ -228,11 +228,20 @@ void main() {
     // Keyed by PATH. An exception in one file must never excuse the same line
     // in another: `name: contact.name,` is correct in the import service and
     // wrong in the connector, where `contact` is ours.
+    // `IntroInboundReport` is a frame record from firmware's `0x23`, not our
+    // `Contact`. It has no custom-name concept and no override to confuse its
+    // name with: the string is the name the sender signed, or the radio's own
+    // `intro-XXYYZZ` fallback. The site carries a name FORWARD from one such
+    // record to the next so the radio forgetting a sender cannot replace a
+    // signed name with a placeholder; it never reaches a frame or the store.
+    // Same shape as the `StockContact` exception above. (reviewed 2026-12-11,
+    // #1401)
     const allowed = <String, Set<String>>{
       'lib/services/stock_config_export_service.dart': {
         'StockChannel(name: channel.name, secret: channel.psk);',
       },
       'lib/services/stock_config_import_service.dart': {'name: contact.name,'},
+      'lib/connector/meshcore_connector.dart': {'name: existing.name,'},
     };
 
     test('no watched file passes a Contact display name into a name field', () {

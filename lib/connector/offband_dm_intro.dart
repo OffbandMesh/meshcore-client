@@ -35,6 +35,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'meshcore_protocol.dart';
 import 'offband_device_ui.dart';
 
 /// Capability advert tag: this radio sends and accepts introductions, and will
@@ -260,4 +261,106 @@ Uint8List? parseIntroDeclineReply(List<int> frame) {
   if (frame[0] != respCodeOffbandDeviceUi) return null;
   if (frame[1] != offbandUiIntroDecline) return null;
   return Uint8List.fromList(frame.sublist(2, 34));
+}
+
+/// `INTRO_INBOUND`: who is waiting on THIS radio, and how many messages.
+///
+/// The recipient's half. Everything above goes to the sender's client; this is
+/// the only frame that tells the holding radio's own client that a request is
+/// waiting, from whom, and how many (firmware Epic F,
+/// OffbandMesh/meshcore-firmware#2490, task F2 #2494, plan section 3c on
+/// `firmware-base`).
+///
+/// **CLAIMED, NOT YET MERGED on the firmware side.** Section 3c is merged and
+/// approved and fixes this layout; the number is still the header's "next
+/// free" and F2 allocates it. Firmware's own registry documents a claim this
+/// way rather than leaving it invisible, which is what the `0x18`/`0x19`
+/// collision was caused by. `offband_subcode_registry_test.dart` records it as
+/// claimed-unmerged so the claim is checkable. If F2 lands on a different
+/// number, this constant and that table are the only things that move.
+const int offbandUiIntroInbound = 0x23;
+
+/// One sender waiting on this radio, from a `0x23` frame.
+class IntroInboundReport {
+  const IntroInboundReport({
+    required this.publicKey,
+    required this.held,
+    required this.name,
+  });
+
+  /// The waiting sender's full 32-byte key.
+  final Uint8List publicKey;
+
+  /// How many of their messages this radio is holding. Zero means nothing is
+  /// waiting from them any more, so the client clears the request.
+  final int held;
+
+  /// The name the sender signed, or the radio's own `intro-XXYYZZ` fallback
+  /// when its pending list has forgotten them. Empty when [held] is 0, because
+  /// a clear carries no name.
+  ///
+  /// **Not a verified identity.** The signature proves the key owns the name,
+  /// not that the name is true, so whatever renders this shows key context
+  /// beside it and never implies the name was checked (#645, #751).
+  final String name;
+
+  bool get isClear => held == 0;
+
+  @override
+  String toString() =>
+      'IntroInboundReport(${pubKeyToHex(publicKey).substring(0, 12)}…, '
+      'held=$held, name="$name")';
+}
+
+/// The result of reading a `0x23` frame: one sender, or the end of a sweep.
+///
+/// The end-of-sweep frame is an all-zero key, which is never a real sender. It
+/// is returned as its own thing rather than as a report with a zero key, so a
+/// caller cannot mistake the marker for somebody waiting.
+sealed class IntroInbound {
+  const IntroInbound();
+}
+
+class IntroInboundSender extends IntroInbound {
+  const IntroInboundSender(this.report);
+  final IntroInboundReport report;
+}
+
+class IntroInboundSweepEnd extends IntroInbound {
+  const IntroInboundSweepEnd();
+}
+
+/// Parse a `0x23` frame. Null when it is not one, is short, or the declared
+/// name length runs past the frame.
+///
+/// `[0xC5][0x23][pubkey:32][held][name_len][name:name_len]`
+///
+/// The name is passed through as the radio sent it: not NUL-terminated, not
+/// validated, 1 to 31 bytes. A declared length that does not fit is a refusal
+/// rather than a truncation, because a half-read name is a different name.
+IntroInbound? parseIntroInbound(List<int> frame) {
+  if (frame.length < 36) return null;
+  if (frame[0] != respCodeOffbandDeviceUi) return null;
+  if (frame[1] != offbandUiIntroInbound) return null;
+
+  final key = Uint8List.fromList(frame.sublist(2, 34));
+  final held = frame[34];
+  final nameLen = frame[35];
+  if (36 + nameLen > frame.length) return null;
+
+  if (key.every((b) => b == 0)) {
+    // The marker. Firmware sends it with held and name_len zero; anything else
+    // on an all-zero key is a firmware fault, and treating it as a sender
+    // would invent one.
+    return const IntroInboundSweepEnd();
+  }
+
+  if (nameLen > 31) return null;
+  return IntroInboundSender(
+    IntroInboundReport(
+      publicKey: key,
+      held: held,
+      name: String.fromCharCodes(frame.sublist(36, 36 + nameLen)),
+    ),
+  );
 }

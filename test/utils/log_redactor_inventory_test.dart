@@ -63,6 +63,12 @@ const _deviceUiSubCodesReviewed = {
   'offbandUiIntroHeld',
   'offbandUiIntroRevoked',
   'offbandUiIntroDecline',
+  // 0x23 INTRO_INBOUND, reviewed 2026-12-11 for #1401. Radio to client only,
+  // and it carries a PUBLIC key, a held count and a display name. No password
+  // and no PIN. The name is attacker-chosen, which is a display-trust problem
+  // (#645, #751) and not a redaction one: it is not a secret, and hiding it
+  // from the log would make a request impossible to diagnose.
+  'offbandUiIntroInbound',
   'offbandUiErr',
   'offbandUiErrReasonMalformed',
 };
