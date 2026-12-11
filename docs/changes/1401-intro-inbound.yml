@@ -1,0 +1,10 @@
+schema_version: 1
+issue: 1401
+impact: none
+reason: >-
+  Parses firmware's INTRO_INBOUND frame and keeps the list of senders waiting
+  to be accepted on this radio, with the sweep protocol that reconciles it.
+  Connector plumbing only: no screen, setting, string or behaviour a user can
+  reach, because nothing renders the list yet. The screens that will are
+  #1398's, and the manual gains its recipient-side section with them. No
+  firmware in existence emits this frame today either.

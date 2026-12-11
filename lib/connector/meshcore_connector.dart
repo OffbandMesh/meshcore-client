@@ -590,6 +590,105 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Whether the opt-in write has been sent on THIS connection. One per
   /// connection, because the radio's flag resets with the connection.
   bool _dmIntroOptInSent = false;
+
+  /// Senders waiting on THIS radio for the user to accept them, keyed by
+  /// public key hex. Driven entirely by `0x23` INTRO_INBOUND (#1401).
+  final Map<String, IntroInboundReport> _introRequests = {};
+
+  /// Keys shown as requests that this sweep has not yet confirmed.
+  ///
+  /// The sweep is the radio's complete list, so anything it does not mention
+  /// has ended while we were away: an expiry, a decline from another client,
+  /// or a reboot that lost the queue. Those are dropped at the end marker.
+  final Set<String> _introRequestsUnconfirmed = {};
+
+  /// Senders waiting on this radio for the user to accept them.
+  ///
+  /// Empty on a radio that does not advertise introductions, and empty until
+  /// the radio's sweep arrives after the opt-in. **The names in here are not
+  /// verified identities**: a signature proves the key owns the name, not that
+  /// the name is true, so whatever renders them shows key context beside them
+  /// (#645, #751).
+  List<IntroInboundReport> get introRequests =>
+      List.unmodifiable(_introRequests.values);
+
+  /// True of the radio's own placeholder for a sender its pending list has
+  /// forgotten: `intro-` and six hex digits. The one name we know is the
+  /// radio's invention rather than anything a sender signed.
+  ///
+  /// Deliberately NOT matched against Keymind's `Unknown XXYYZZ`, which is a
+  /// name a sender can really sign and so is a claim like any other.
+  static final RegExp _introFallbackName = RegExp(r'^intro-[0-9A-Fa-f]{6}$');
+
+  @visibleForTesting
+  static bool isIntroFallbackNameForTest(String name) =>
+      _introFallbackName.hasMatch(name);
+
+  /// `0xC5 0x23`: a sender is waiting on this radio, or the sweep has ended.
+  void _handleIntroInbound(IntroInbound inbound) {
+    if (!supportsDmIntro) {
+      _appDebugLogService?.warn(
+        'Inbound-introduction report ignored: this radio does not advertise '
+        'DM introductions',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
+
+    switch (inbound) {
+      case IntroInboundSweepEnd():
+        final dropped = _introRequestsUnconfirmed.length;
+        for (final key in _introRequestsUnconfirmed) {
+          _introRequests.remove(key);
+        }
+        _introRequestsUnconfirmed.clear();
+        _appDebugLogService?.info(
+          'intro sweep complete: ${_introRequests.length} waiting'
+          '${dropped == 0 ? '' : ', $dropped no longer held'}',
+          tag: 'DeviceUI',
+        );
+        notifyListeners();
+
+      case IntroInboundSender(:final report):
+        final key = pubKeyToHex(report.publicKey);
+        _introRequestsUnconfirmed.remove(key);
+
+        if (report.isClear) {
+          final had = _introRequests.remove(key) != null;
+          _appDebugLogService?.info(
+            'intro request cleared for ${key.substring(0, 12)}…'
+            '${had ? '' : ' (was not shown)'}',
+            tag: 'DeviceUI',
+          );
+          if (had) notifyListeners();
+          return;
+        }
+
+        // Keep a real name over the radio's fallback: once the radio's pending
+        // list forgets a sender it can only offer `intro-XXYYZZ`, and
+        // replacing a signed name with that loses the only thing the user had
+        // to go on (plan section 3c).
+        final existing = _introRequests[key];
+        final useExistingName =
+            existing != null &&
+            _introFallbackName.hasMatch(report.name) &&
+            !_introFallbackName.hasMatch(existing.name);
+
+        _introRequests[key] = useExistingName
+            ? IntroInboundReport(
+                publicKey: report.publicKey,
+                held: report.held,
+                name: existing.name,
+              )
+            : report;
+        _appDebugLogService?.info(
+          'intro request: $report${useExistingName ? ' (kept known name)' : ''}',
+          tag: 'DeviceUI',
+        );
+        notifyListeners();
+    }
+  }
+
   ButtonMatrix? _buttonMatrix;
   String? _lastDeviceUiSuppression;
   DeviceNotifyScope? _deviceNotifyScope;
@@ -2357,8 +2456,25 @@ class MeshCoreConnector extends ChangeNotifier {
     if (isWrite && _pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
       _pendingDeviceUiWrite = null;
     }
+    final signalJustTurnedOn =
+        settings.signalEnabled && !(_dmIntroSettings?.signalEnabled ?? false);
     _dmIntroSettings = settings;
     _appDebugLogService?.info('dmintro reply: $settings', tag: 'DeviceUI');
+
+    if (signalJustTurnedOn) {
+      // The radio sweeps every still-held sender at this point, and that sweep
+      // is the complete list. Mark what we show as unconfirmed; each `0x23`
+      // confirms one and the end marker drops the rest (plan section 3c).
+      _introRequestsUnconfirmed
+        ..clear()
+        ..addAll(_introRequests.keys);
+      _appDebugLogService?.info(
+        'intro sweep starting: ${_introRequestsUnconfirmed.length} shown '
+        'request(s) awaiting confirmation',
+        tag: 'DeviceUI',
+      );
+    }
+
     notifyListeners();
 
     if (settings.signalEnabled) return;
@@ -2449,6 +2565,11 @@ class MeshCoreConnector extends ChangeNotifier {
     final revoked = parseIntroRevokedReply(frame);
     if (revoked != null) {
       handleIntroRevoked(revoked);
+      return;
+    }
+    final inbound = parseIntroInbound(frame);
+    if (inbound != null) {
+      _handleIntroInbound(inbound);
       return;
     }
     final declined = parseIntroDeclineReply(frame);
@@ -5802,6 +5923,13 @@ class MeshCoreConnector extends ChangeNotifier {
     // ours across one would claim an opt-in the radio no longer has (#1388).
     _dmIntroSettings = null;
     _dmIntroOptInSent = false;
+    // The requests belong to the radio that reported them, and the next
+    // connection's sweep is the fresh truth. This is also what covers a sweep
+    // whose end marker never arrived because the link dropped: the unconfirmed
+    // state goes with it rather than stranding rows nothing can resolve
+    // (#1401).
+    _introRequests.clear();
+    _introRequestsUnconfirmed.clear();
     _ledEnabled = null;
     _displayMode = null;
     _displayRotation = null;
