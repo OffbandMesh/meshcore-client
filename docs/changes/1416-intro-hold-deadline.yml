@@ -1,0 +1,9 @@
+schema_version: 1
+issue: 1416
+impact: none
+reason: >-
+  Fixes a held DM introduction that could claim to be waiting for acceptance
+  for the rest of the session when its timer fired on the bound's boundary.
+  The guides already describe the 24-hour bound resolving such a message, so
+  they describe the fixed behaviour; nothing a user reads changes, and there
+  are no new or changed strings.
