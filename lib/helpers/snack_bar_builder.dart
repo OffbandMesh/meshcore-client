@@ -8,14 +8,16 @@ import '../widgets/top_toast.dart';
 /// Kept under its original name so existing call sites are unchanged; the
 /// notification itself moved from a bottom [SnackBar] to a top-anchored
 /// overlay (#638), because the bottom placement covered the chat composer.
-void showDismissibleSnackBar(
+/// False when there was no Overlay to show it in; most callers can ignore
+/// that, but one announcing something it holds the only copy of cannot.
+bool showDismissibleSnackBar(
   BuildContext context, {
   required Widget content,
   Color? backgroundColor,
   Duration? duration,
   bool? persist,
 }) {
-  TopToast.show(
+  return TopToast.show(
     context,
     content: content,
     backgroundColor: backgroundColor,
