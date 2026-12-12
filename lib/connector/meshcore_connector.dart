@@ -8,6 +8,7 @@ import 'package:pointycastle/export.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../models/app_settings.dart';
 import '../models/channel.dart';
@@ -1291,6 +1292,16 @@ class MeshCoreConnector extends ChangeNotifier {
   String? get selfName => _selfName;
   double? get selfLatitude => _selfLatitude;
   double? get selfLongitude => _selfLongitude;
+
+  /// The radio's own position for maps, or null when it has none. A radio
+  /// with no location reports 0,0, which is unknown, not a place (#1386).
+  LatLng? get selfPosition {
+    final lat = selfLatitude;
+    final lon = selfLongitude;
+    if (lat == null || lon == null || !hasValidLocation(lat, lon)) return null;
+    return LatLng(lat, lon);
+  }
+
   List<DirectRepeater> get directRepeaters => _directRepeaters;
   int? get currentTxPower => _currentTxPower;
   int? get maxTxPower => _maxTxPower;

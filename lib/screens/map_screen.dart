@@ -442,9 +442,7 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
               if (!_isBuildingPathTrace)
                 IconButton(
                   icon: const Icon(Icons.radar),
-                  onPressed: () => _startPath(
-                    LatLng(connector.selfLatitude!, connector.selfLongitude!),
-                  ),
+                  onPressed: () => _startPath(connector.selfPosition),
                   tooltip: context.l10n.contacts_pathTrace,
                 ),
               if (!_isBuildingPathTrace)
@@ -452,15 +450,12 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
                   icon: const LosIcon(),
                   onPressed: () {
                     final candidates = <LineOfSightEndpoint>[];
-                    if (connector.selfLatitude != null &&
-                        connector.selfLongitude != null) {
+                    final self = connector.selfPosition;
+                    if (self != null) {
                       candidates.add(
                         LineOfSightEndpoint(
                           label: context.l10n.pathTrace_you,
-                          point: LatLng(
-                            connector.selfLatitude!,
-                            connector.selfLongitude!,
-                          ),
+                          point: self,
                           color: Colors.teal,
                           icon: Icons.person_pin_circle,
                         ),
@@ -595,13 +590,9 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
                             settings.mapAlwaysShowNames || _showNodeLabels,
                       ),
                       ...sharedMarkers.map(_buildSharedMarker),
-                      if (connector.selfLatitude != null &&
-                          connector.selfLongitude != null)
+                      if (connector.selfPosition case final self?)
                         Marker(
-                          point: LatLng(
-                            connector.selfLatitude!,
-                            connector.selfLongitude!,
-                          ),
+                          point: self,
                           width: 40,
                           height: 40,
                           child: IgnorePointer(
@@ -632,14 +623,10 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
                             ),
                           ),
                         ),
-                      if (_showNodeLabels &&
-                          connector.selfLatitude != null &&
-                          connector.selfLongitude != null)
+                      if (connector.selfPosition case final self?
+                          when _showNodeLabels)
                         _buildNodeLabelMarker(
-                          point: LatLng(
-                            connector.selfLatitude!,
-                            connector.selfLongitude!,
-                          ),
+                          point: self,
                           label: context.l10n.pathTrace_you,
                         ),
                     ],
@@ -2341,14 +2328,14 @@ class _MapScreenState extends State<MapScreen> with DisconnectNavigationMixin {
     });
   }
 
-  void _startPath(LatLng position) {
+  void _startPath(LatLng? self) {
     setState(() {
       _isBuildingPathTrace = true;
       _pathTrace.clear();
       _pathTraceContacts.clear();
       _points.clear();
       _polylines.clear();
-      _points.add(position);
+      if (self != null) _points.add(self);
     });
   }
 
