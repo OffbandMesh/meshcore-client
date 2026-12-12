@@ -113,19 +113,30 @@ void main() {
   }
 
   testWidgets('clearing a conversation takes it out of the list', (t) async {
-    // The summary is read once per connect, so a deletion that only touches
-    // the store and the loaded history would leave the thread listed under the
-    // message the user just deleted.
-    final c = await connect();
-    syncContact(c, 0x44, 'Dave');
+    // Has to be a thread the summary knows about, which means coming back to
+    // it: a deletion that only touches the store and the loaded history would
+    // leave the thread listed under the message the user just deleted.
+    final first = await connect();
+    syncContact(first, 0x44, 'Dave');
     await t.pumpAndSettle();
-    final dave = c.contacts.firstWhere((x) => x.name == 'Dave');
-    await c.sendMessage(dave, 'bringing the spare antenna');
+    await first.sendMessage(
+      first.contacts.firstWhere((x) => x.name == 'Dave'),
+      'bringing the spare antenna',
+    );
     await t.pumpAndSettle();
-    await openDms(t, c);
-    expect(find.text('Dave'), findsOneWidget, reason: 'precondition');
 
-    await c.clearMessagesForContact(dave);
+    final second = await connect();
+    syncContact(second, 0x44, 'Dave');
+    final dave = second.contacts.firstWhere((x) => x.name == 'Dave');
+    await openDms(t, second);
+    expect(find.text('Dave'), findsOneWidget, reason: 'precondition');
+    expect(
+      second.conversationPreviewsForTest.containsKey(dave.publicKeyHex),
+      isTrue,
+      reason: 'precondition: the summary is what is holding this thread',
+    );
+
+    await second.clearMessagesForContact(dave);
     await t.pumpAndSettle();
 
     expect(find.text('Dave'), findsNothing);
@@ -133,16 +144,27 @@ void main() {
   });
 
   testWidgets('deleting the only message takes the thread with it', (t) async {
-    final c = await connect();
-    syncContact(c, 0x55, 'Erin');
+    final first = await connect();
+    syncContact(first, 0x55, 'Erin');
     await t.pumpAndSettle();
-    final erin = c.contacts.firstWhere((x) => x.name == 'Erin');
-    await c.sendMessage(erin, 'wrong window, sorry');
+    await first.sendMessage(
+      first.contacts.firstWhere((x) => x.name == 'Erin'),
+      'wrong window, sorry',
+    );
     await t.pumpAndSettle();
-    await openDms(t, c);
-    expect(find.text('Erin'), findsOneWidget, reason: 'precondition');
 
-    await c.deleteMessage(c.getMessages(erin).single);
+    final second = await connect();
+    syncContact(second, 0x55, 'Erin');
+    final erin = second.contacts.firstWhere((x) => x.name == 'Erin');
+    await openDms(t, second);
+    expect(find.text('Erin'), findsOneWidget, reason: 'precondition');
+    expect(
+      second.conversationPreviewsForTest.containsKey(erin.publicKeyHex),
+      isTrue,
+      reason: 'precondition: the summary knows this thread',
+    );
+
+    await second.deleteMessage(second.getMessages(erin).single);
     await t.pumpAndSettle();
 
     expect(find.text('Erin'), findsNothing);
