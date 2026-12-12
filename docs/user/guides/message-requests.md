@@ -53,6 +53,12 @@ conversations. The tab shows a dot while anything is waiting, and you get a
 notification saying the sender wants to message you, once per sender rather
 than every time your radio reconnects.
 
+If the app is open on another screen when the request arrives, a banner slides
+down from the top saying who it is, with **View** to go straight to DMs. If
+several arrived at once it says how many. One that arrived while the app was
+closed or in the background shows its banner the next time you open the app,
+since that is the moment you are most likely to have missed the notification.
+
 Each waiting request shows:
 
 - the name the sender chose,
