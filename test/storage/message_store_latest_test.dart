@@ -89,17 +89,10 @@ void main() {
           payload: jsonEncode({'text': 'unscoped'}),
         ),
       ]);
-      // And a key that shares the prefix but belongs to nothing.
-      await BlobStore.instance.upsertMessageRows(
-        'messages_${radioKey.substring(0, 10)}short',
-        [
-          MessageRowInput(
-            mergeKey: 'short',
-            timestampMs: 1700000000000,
-            payload: jsonEncode({'text': 'short'}),
-          ),
-        ],
-      );
+      // And a key that shares this radio's prefix but belongs to nothing.
+      // Saved through the store so the payload is a valid one: the point is
+      // that the key's shape excludes it, not that its contents fail to read.
+      await store.saveMessages('short', [msg('short key', 1700000000000)]);
 
       expect(await store.loadLatestPerContact(), isEmpty);
     });
