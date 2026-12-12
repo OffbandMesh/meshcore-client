@@ -5080,6 +5080,20 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String dms_bannerMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people want to message you',
+      one: '1 person wants to message you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dms_bannerView => 'View';
+
+  @override
   String dms_requestKey(String prefix) {
     return 'Key $prefix';
   }

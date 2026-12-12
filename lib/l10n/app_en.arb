@@ -3209,6 +3209,15 @@
     "description": "Title of a pending message-request row. The name is the sender's own, signed by their key but NOT verified as truthful, so the row also shows the key (#1405).",
     "placeholders": { "name": { "type": "String" } }
   },
+  "dms_bannerMany": "{count, plural, =1{1 person wants to message you} other{{count} people want to message you}}",
+  "@dms_bannerMany": {
+    "description": "In-app banner shown when more than one message request arrived before the user saw any of them (#1410).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dms_bannerView": "View",
+  "@dms_bannerView": {
+    "description": "Action on the in-app message-request banner: opens the DMs tab."
+  },
   "dms_requestKey": "Key {prefix}",
   "@dms_requestKey": {
     "description": "The sender's public key prefix, shown beside an unverified name so a request cannot be accepted on the name alone (#645, #751).",
