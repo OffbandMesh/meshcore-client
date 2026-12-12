@@ -204,6 +204,40 @@ class BlobStore {
     return rows.map((r) => r.payload).toList();
   }
 
+  /// The newest message under each store key beginning with [keyPrefix].
+  ///
+  /// One query for a whole conversation list. The alternative is loading each
+  /// conversation to find out whether it has one, which is what made the DMs
+  /// list show only the chats someone had already opened (#1414): the list
+  /// needs one row per conversation, not every message in all of them.
+  ///
+  /// `MAX(timestamp_ms)` with the bare `payload` column is SQLite's
+  /// documented min/max-aggregate behaviour: the payload returned is the one
+  /// from the row holding the maximum. Ties pick one of them arbitrarily,
+  /// which is correct here, where either is equally the latest.
+  Future<Map<String, String>> latestMessagePerStoreKey(String keyPrefix) async {
+    if (keyPrefix.isEmpty) return {};
+    final rows = await _db
+        .customSelect(
+          'SELECT store_key, payload, MAX(timestamp_ms) AS ts '
+          "FROM message_records WHERE store_key LIKE ?1 ESCAPE '\\' "
+          'GROUP BY store_key',
+          variables: [Variable<String>('${_escapeLike(keyPrefix)}%')],
+          readsFrom: {_db.messageRecords},
+        )
+        .get();
+    return {
+      for (final r in rows)
+        r.read<String>('store_key'): r.read<String>('payload'),
+    };
+  }
+
+  /// A key is data, not a pattern: a `%` or `_` in one must match itself.
+  static String _escapeLike(String value) => value
+      .replaceAll('\\', '\\\\')
+      .replaceAll('%', '\\%')
+      .replaceAll('_', '\\_');
+
   /// Every stored identity under [storeKey].
   ///
   /// The migration's readback gate asks this, not [messageRowCount], because
