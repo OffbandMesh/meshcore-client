@@ -401,7 +401,15 @@ void main() {
   // ---- #103: a slow-but-steady dump must outlast the fixed timeout ----
   test('getBrokers completes a dump that outlasts the per-frame timeout while '
       'frames keep arriving (re-armed inactivity watchdog), #103', () async {
-    svc.timeout = const Duration(milliseconds: 80);
+    // 200 ms against 50 ms gaps, not 80 ms. The claim needs each gap under the
+    // timeout and the whole dump over it, and both still hold: six 50 ms gaps
+    // is about 300 ms, so a fixed deadline still kills this and the test still
+    // fails if the watchdog is not re-armed. What changes is the margin, from
+    // 30 ms to 150 ms. At 30 ms one overshooting `Future.delayed` fired the
+    // watchdog, `getBrokers` resolved null, and this failed about one run in
+    // 14 -- on unrelated branches, since nothing here is the code under test
+    // (#1417).
+    svc.timeout = const Duration(milliseconds: 200);
     final future = svc.getBrokers();
     final frames = <Uint8List>[
       _brokersStart(2),
@@ -411,8 +419,8 @@ void main() {
       _brokerKv(1, 'enabled', '0'),
       _brokersEnd(),
     ];
-    // Each 50ms gap is under the 80ms timeout, but the whole dump (~300ms)
-    // far exceeds it: a fixed deadline kills it, a re-armed watchdog does not.
+    // Each 50ms gap is under the timeout, but the whole dump (~300ms) far
+    // exceeds it: a fixed deadline kills it, a re-armed watchdog does not.
     for (final f in frames) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       c.inject(f);
