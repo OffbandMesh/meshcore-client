@@ -614,6 +614,13 @@ class MeshCoreConnector extends ChangeNotifier {
   final IntroRequestAnnouncedStore _introRequestAnnouncedStore =
       IntroRequestAnnouncedStore();
 
+  /// Keys announced but not yet put in front of the user inside the app.
+  ///
+  /// Deliberately in arrival order and deliberately not a Set: the banner is
+  /// about what just happened, and showing two senders in the order they
+  /// asked is the only thing the order has to carry.
+  final List<String> _introRequestsToBanner = [];
+
   /// Senders waiting on this radio for the user to accept them.
   ///
   /// Empty on a radio that does not advertise introductions, and empty until
@@ -716,6 +723,7 @@ class MeshCoreConnector extends ChangeNotifier {
   void _announceIntroRequest(String keyHex, IntroInboundReport report) {
     if (_introRequestsAnnounced.contains(keyHex)) return;
     _introRequestsAnnounced.add(keyHex);
+    _introRequestsToBanner.add(keyHex);
     introRequestAlertProbeForTest?.call(keyHex, report.name);
     unawaited(
       _introRequestAnnouncedStore.save(_introRequestsAnnounced).catchError((
@@ -769,6 +777,40 @@ class MeshCoreConnector extends ChangeNotifier {
 
   @visibleForTesting
   Set<String> get announcedRequestsForTest => _introRequestsAnnounced;
+
+  /// True while a request is waiting to be shown inside the app.
+  bool get hasIntroRequestBanner => _introRequestsToBanner.isNotEmpty;
+
+  /// The requests to put in front of the user now, emptying the queue.
+  ///
+  /// Taking them is what marks them shown, so a banner is shown once even
+  /// though the row on the DMs screen stays until it is answered. Anything no
+  /// longer held is dropped rather than announced: a sender who was declined
+  /// or whose request expired while the app was in the background must not
+  /// surface as news on the way back.
+  List<IntroInboundReport> takeIntroRequestBanners() {
+    final taken = <IntroInboundReport>[];
+    for (final key in _introRequestsToBanner) {
+      final report = _introRequests[key];
+      if (report != null) taken.add(report);
+    }
+    _introRequestsToBanner.clear();
+    return taken;
+  }
+
+  /// Puts back banners that could not be shown, so they are shown later.
+  ///
+  /// Taking is what marks a request announced in the app, and the show can
+  /// still fail after the take: there may be no Overlay to put it in. Without
+  /// this that request is never announced again, because the once-per-sender
+  /// guard has already counted it.
+  void requeueIntroRequestBanners(List<IntroInboundReport> reports) {
+    if (reports.isEmpty) return;
+    _introRequestsToBanner.insertAll(
+      0,
+      reports.map((r) => pubKeyToHex(r.publicKey)),
+    );
+  }
 
   /// What the DMs tab's dot counts: unread direct messages plus the requests
   /// waiting on a decision.
@@ -6160,6 +6202,10 @@ class MeshCoreConnector extends ChangeNotifier {
     // (#1401).
     _introRequests.clear();
     _introRequestsUnconfirmed.clear();
+    // Bounds the queue only. What the previous radio held is already kept off
+    // screen by the lookup in takeIntroRequestBanners, which drops a key the
+    // request map no longer has, and the line above just emptied it.
+    _introRequestsToBanner.clear();
     _ledEnabled = null;
     _displayMode = null;
     _displayRotation = null;
