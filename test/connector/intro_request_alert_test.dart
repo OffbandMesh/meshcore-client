@@ -180,6 +180,76 @@ void main() {
       },
     );
 
+    test(
+      'a reconnect that re-offers the same sender raises no second alert',
+      () async {
+        // The real reconnect, not just the write: a second connector on the same
+        // radio loads what the first announced and must stay quiet. Asserting
+        // the stored set only proves save() ran; it would still pass if the
+        // load were dropped and every reconnect alerted again.
+        advertiseAndOptIn();
+        connector.handleFrameForTest(inbound(0x11, 'Alice'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        final reconnected = MeshCoreConnector();
+        addTearDown(reconnected.dispose);
+        reconnected.sendFrameOverrideForTest = (d) => sent.add(d.toList());
+        reconnected.setSelfPublicKeyForTest(selfKey);
+        reconnected.wireMessageStoreForTest();
+        reconnected.setConnectedForTest();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        final raised = <String>[];
+        reconnected.introRequestAlertProbeForTest = (key, name) =>
+            raised.add(name);
+
+        reconnected.handleFrameForTest(
+          Uint8List.fromList([
+            cmdOffbandDeviceUi,
+            offbandUiInfoGet,
+            offbandInfoTagDmIntro,
+            0x00,
+          ]),
+        );
+        reconnected.handleFrameForTest([
+          cmdOffbandDeviceUi,
+          offbandUiDmIntroGet,
+          DmIntroMode.ask.stored,
+          0x00,
+        ]);
+        reconnected.handleFrameForTest([
+          cmdOffbandDeviceUi,
+          offbandUiDmIntroSet,
+          DmIntroMode.ask.stored,
+          0x01,
+        ]);
+        reconnected.handleFrameForTest(inbound(0x11, 'Alice'));
+
+        expect(raised, isEmpty, reason: 'already announced on this radio');
+        expect(
+          reconnected.dmsBadgeCount,
+          1,
+          reason: 'still waiting, so the dot still shows it',
+        );
+      },
+    );
+
+    test('a sweep drop forgets the announcement, so asking again alerts', () {
+      // Expiring on the radio is not the same frame as clearing: the sender
+      // simply is not re-offered, and the end marker drops it. Keeping the
+      // announced key would silence that sender forever.
+      final raised = alerts();
+      advertiseAndOptIn();
+      connector.handleFrameForTest(inbound(0x11, 'Alice'));
+
+      advertiseAndOptIn();
+      connector.handleFrameForTest(sweepEnd());
+      expect(connector.announcedRequestsForTest, isEmpty);
+
+      connector.handleFrameForTest(inbound(0x11, 'Alice'));
+      expect(raised, ['Alice/1111', 'Alice/1111']);
+    });
+
     test('a sender whose request clears can be announced again later', () {
       // Declined or expired, then asking again, is a new event.
       advertiseAndOptIn();
