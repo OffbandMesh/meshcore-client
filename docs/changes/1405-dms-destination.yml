@@ -8,10 +8,9 @@ reason: >-
   Adds a DMs destination as the first bottom-bar tab: the conversation list,
   plus any message request waiting on a decision, with Accept and Decline. The
   unread dot moves from Contacts to DMs and now counts waiting requests, and a
-  waiting request raises a notification once per sender plus an in-app banner
-  with a View action when the app is open on another screen. New user-facing
+  waiting request raises a notification once per sender. New user-facing
   strings. The contacts guide gains what DMs lists and why repeaters are not
   on it; the message-requests guide gains the recipient half, which did not
   exist: where a request appears, what it shows, that the sender's name is
-  signed but not verified, that accepting is what releases the held message,
-  and what the banner does.
+  signed but not verified, and that accepting is what releases the held
+  message.
