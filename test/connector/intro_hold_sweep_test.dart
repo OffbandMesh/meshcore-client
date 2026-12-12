@@ -123,6 +123,49 @@ void main() {
   });
 
   group('a hold that crosses the bound mid-session resolves itself', () {
+    test('a timer firing on the boundary still resolves its message', () async {
+      // Why this test is not the polling one below: the handler used to ask
+      // DateTime.now() whether the bound had elapsed, and it resolves only on
+      // `now >= at + bound`. A timer measures elapsed time while
+      // DateTime.now() is a coarse wall clock, so a timer firing a tick early
+      // by that clock was told it was still inside the bound -- and it had
+      // already dropped itself from the map, leaving the message claiming to
+      // be waiting for acceptance for the rest of the session (#1416).
+      //
+      // Deterministic because it names the boundary instead of racing to it:
+      // the deadline is in the future by the wall clock, which is exactly the
+      // early-fire case, and no timer is involved at all. The polling test
+      // below could only ever hit this by luck, which is what it did -- two
+      // failures in five isolated runs.
+      MessageRetryService.setAwaitingAcceptanceBoundForTest(
+        const Duration(seconds: 30),
+      );
+      final message = held(Duration.zero, id: 'on-the-boundary');
+      final loaded = connector.applyIntroHoldSweepForTest(contactKey, [
+        message,
+      ]);
+      expect(
+        loaded.single.status,
+        MessageStatus.awaitingAcceptance,
+        reason: 'inside a 30 s bound on load',
+      );
+      connector.seedConversationForTest(contactKey, loaded);
+
+      final at = message.sentAt ?? message.timestamp;
+      connector.introHoldDeadlineForTest(
+        contactKey,
+        message.messageId,
+        at.add(MessageRetryService.awaitingAcceptanceBound),
+      );
+
+      expect(
+        connector.conversationForTest(contactKey).single.status,
+        MessageStatus.notAccepted,
+        reason: 'the timer fired because the bound elapsed, so it elapsed',
+      );
+      expect(connector.introHoldTimerCountForTest, 0);
+    });
+
     test('it resolves without a second conversation load', () async {
       // The gap: the sweep runs once per contact per session, so without a
       // timer this message would still claim to be waiting when the bound
@@ -167,7 +210,24 @@ void main() {
         connector.conversationForTest(contactKey).single.status,
         MessageStatus.notAccepted,
       );
-      final stored = await store.loadMessages(contactKey);
+
+      // Waits for the write rather than assuming it already landed. The
+      // handler saves without awaiting, so the in-memory status flipping above
+      // says nothing about the store: this read used to race a write still in
+      // flight, and lost often enough to fail CI on unrelated branches. The
+      // claim is unchanged -- the resolution reaches disk -- and a mechanism
+      // that never writes still fails here, it just takes the deadline to say
+      // so.
+      // Empty is one of the states this waits out, and the one that made the
+      // old read fail as `Bad state: No element` rather than as a status: the
+      // save had not only not landed, it had not started.
+      var stored = await store.loadMessages(contactKey);
+      final giveUpAt = DateTime.now().add(const Duration(seconds: 5));
+      while (DateTime.now().isBefore(giveUpAt) &&
+          stored.firstOrNull?.status != MessageStatus.notAccepted) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        stored = await store.loadMessages(contactKey);
+      }
       expect(stored.single.status, MessageStatus.notAccepted);
     });
 
