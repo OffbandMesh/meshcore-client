@@ -7,6 +7,8 @@ import '../connector/offband_dm_intro.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
+import '../utils/app_logger.dart';
+import '../utils/dialog_utils.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_bar_title.dart' show AppBarTitle, FitAppBar;
 import '../widgets/app_shell.dart';
@@ -46,7 +48,11 @@ class DmsScreen extends StatelessWidget {
           onDestinationSelected: (index) => _switch(index, context),
           dmsUnreadCount: connector.dmsBadgeCount,
           channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
-          onDisconnect: () => Navigator.of(context).popUntil((r) => r.isFirst),
+          // The same confirm-then-disconnect every other top-level screen
+          // uses. Popping to the first route instead would not disconnect the
+          // radio, and on this screen it pops nothing at all: a quick switch
+          // replaces the route, so DMs IS the first route.
+          onDisconnect: () => showDisconnectDialog(context, connector),
           onSettings: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -146,6 +152,11 @@ class _RequestRow extends StatelessWidget {
               children: [
                 Text(
                   l10n.dms_requestTitle(request.name),
+                  // A sender picks its own name, so it is hostile input: 31
+                  // bytes of newlines would otherwise grow the card until
+                  // Accept and Decline sat below the fold.
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: colors.onPrimaryContainer,
@@ -208,7 +219,16 @@ class _RequestRow extends StatelessWidget {
         type: advTypeChat,
       ),
     );
-    if (stub == null) return;
+    if (stub == null) {
+      // Only reachable if the key itself is malformed, which it cannot be:
+      // it is 32 raw bytes off the wire. Logged rather than swallowed, so a
+      // dead Accept button leaves a trace instead of nothing.
+      appLogger.warn(
+        'Could not build a contact from an introduction key',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
     await addContactWithFeedback(
       context,
       connector,
@@ -250,15 +270,17 @@ class _ThreadRow extends StatelessWidget {
     );
   }
 
+  /// First letters of the first two words, by grapheme.
+  ///
+  /// `substring(0, 1)` would split a surrogate pair, so a name that starts
+  /// with an emoji rendered as a replacement glyph. Mesh names use them.
   static String _initials(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return '?';
     final parts = trimmed.split(RegExp(r'\s+'));
-    if (parts.length == 1) {
-      return parts.first.substring(0, 1).toUpperCase();
-    }
-    return (parts.first.substring(0, 1) + parts[1].substring(0, 1))
-        .toUpperCase();
+    final first = parts.first.characters.first;
+    if (parts.length == 1) return first.toUpperCase();
+    return (first + parts[1].characters.first).toUpperCase();
   }
 }
 

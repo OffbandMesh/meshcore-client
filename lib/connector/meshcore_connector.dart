@@ -4734,9 +4734,15 @@ class MeshCoreConnector extends ChangeNotifier {
   void wireMessageStoreForTest() {
     _channelMessageStore.setPublicKeyHex = selfPublicKeyHex;
     _messageStore.setPublicKeyHex = selfPublicKeyHex;
-    // Scoped here too, so a test exercises the real persistence rather than
-    // an unscoped store that silently skips every write (#1410).
+    // Scoped AND loaded here, the same two steps in the same order as the
+    // handshake, so a test exercises the real persistence rather than an
+    // unscoped store that silently skips every write, and so "a reconnect
+    // stays quiet" is testable at all (#1410).
     _introRequestAnnouncedStore.setPublicKeyHex = selfPublicKeyHex;
+    _introRequestsAnnounced.clear();
+    unawaited(
+      _introRequestAnnouncedStore.load().then(_introRequestsAnnounced.addAll),
+    );
     _channelMessageStore.channelPskResolver = (index) =>
         _findChannelByIndex(index)?.pskHex;
   }
@@ -10514,14 +10520,16 @@ class MeshCoreConnector extends ChangeNotifier {
     _channelStore.setPublicKeyHex = selfPublicKeyHex;
     _unreadStore.setPublicKeyHex = selfPublicKeyHex;
     _introRequestAnnouncedStore.setPublicKeyHex = selfPublicKeyHex;
-    // Load before any sweep can arrive, so a sender already announced on this
-    // radio is not announced again (#1410).
+    // Dropped the instant the key changes, not when the read comes back: a
+    // manual disconnect leaves the previous radio's keys in memory, and
+    // inheriting them would silence a genuine request on this radio (#853).
+    _introRequestsAnnounced.clear();
+    // Then merged with what this radio already announced, so a sender is not
+    // announced twice (#1410). Merged rather than assigned: a sweep that
+    // arrives while this read is in flight keeps its announcement instead of
+    // being wiped and re-alerted on the next reconnect.
     unawaited(
-      _introRequestAnnouncedStore.load().then((announced) {
-        _introRequestsAnnounced
-          ..clear()
-          ..addAll(announced);
-      }),
+      _introRequestAnnouncedStore.load().then(_introRequestsAnnounced.addAll),
     );
     // Discovered contacts are what THIS radio heard; scope them per radio so
     // they don't bleed across radios on one host (#754). The startup load that

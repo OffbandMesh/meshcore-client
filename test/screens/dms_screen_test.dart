@@ -141,6 +141,13 @@ void main() {
     ]);
   }
 
+  /// Opt in, then let one sender arrive. Safe to call more than once: the
+  /// connector sends the opt-in a single time per connection.
+  void arrive(int fill, String name, {int held = 1}) {
+    advertiseAndOptIn();
+    connector.handleFrameForTest(inbound(fill, name, held: held));
+  }
+
   group('the destination itself', () {
     testWidgets('DMs is first and the unread dot is on it, not Contacts', (
       t,
@@ -159,10 +166,39 @@ void main() {
       expect(t.widgetList(destinations).length, 4);
     });
 
-    testWidgets('the count the bar shows is the DM unread total', (t) async {
+    testWidgets('a waiting request lights the dot (#1410)', (t) async {
+      // Comparing the bar against getTotalContactsUnreadCount() would pass on
+      // an empty radio with both at zero while the badge was blind to
+      // requests, which is the defect itself: a held introduction is neither
+      // a contact nor a message, so no unread map holds it.
+      arrive(0x7A, 'Mallory');
       await openDms(t);
+
       final bar = t.widget<QuickSwitchBar>(find.byType(QuickSwitchBar));
-      expect(bar.dmsUnreadCount, connector.getTotalContactsUnreadCount());
+      expect(bar.dmsUnreadCount, 1);
+      expect(
+        connector.getTotalContactsUnreadCount(),
+        0,
+        reason: 'no unread message exists; the count comes from the request',
+      );
+    });
+
+    testWidgets('Disconnect asks before it disconnects', (t) async {
+      // A quick switch replaces the route, so DMs is the first route: popping
+      // to the first route would pop nothing and never disconnect the radio.
+      await openDms(t);
+      await t.tap(find.byTooltip('Open navigation menu'));
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Disconnect').last);
+      await t.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        connector.state,
+        MeshCoreConnectionState.connected,
+        reason: 'still connected until the dialog is confirmed',
+      );
     });
   });
 
@@ -212,6 +248,19 @@ void main() {
       );
     });
 
+    testWidgets('an emoji name keeps its whole first character', (t) async {
+      // Slicing the first code unit of a surrogate pair rendered the avatar as
+      // a replacement glyph. Mesh names use emoji.
+      final rocket = contact(0x11, '🚀 Launch');
+      connector.contactsForTest.add(rocket);
+      connector.conversationsForTest[pubKeyToHex(rocket.publicKey)] = [
+        message('lifting off', DateTime.now()),
+      ];
+
+      await openDms(t);
+      expect(find.text('🚀L'), findsOneWidget);
+    });
+
     testWidgets('the preview marks the user own last message', (t) async {
       final alice = contact(0x11, 'Alice');
       connector.contactsForTest.add(alice);
@@ -223,13 +272,6 @@ void main() {
       expect(find.text('You: see you then'), findsOneWidget);
     });
   });
-
-  /// Opt in, then let one sender arrive. Safe to call more than once: the
-  /// connector sends the opt-in a single time per connection.
-  void arrive(int fill, String name, {int held = 1}) {
-    advertiseAndOptIn();
-    connector.handleFrameForTest(inbound(fill, name, held: held));
-  }
 
   group('a pending request', () {
     testWidgets('shows the sender name, the key, and both choices', (t) async {
@@ -268,6 +310,23 @@ void main() {
       arrive(0x7A, 'Mallory', held: 3);
       await openDms(t);
       expect(find.textContaining('3 messages waiting'), findsOneWidget);
+    });
+
+    testWidgets('a sender name cannot push the choices off the row', (t) async {
+      // The sender picks its own name, so it is hostile input. Unbounded, 31
+      // bytes of newlines grew the card until Accept and Decline sat below
+      // the fold and the request could not be answered at all.
+      arrive(0x7A, 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no');
+      await openDms(t);
+
+      final title = t.widget<Text>(find.textContaining('wants to message'));
+      expect(title.maxLines, 2);
+      expect(title.overflow, TextOverflow.ellipsis);
+
+      // And the buttons are still where a tap can reach them.
+      expect(t.getRect(find.text('Accept')).bottom, lessThan(600));
+      await t.tap(find.text('Decline'));
+      await t.pumpAndSettle();
     });
 
     testWidgets('Decline sends 0x22 for that sender key', (t) async {
