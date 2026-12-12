@@ -1,0 +1,6 @@
+schema_version: 1
+issue: 1381
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: The side panel's Disconnect and Settings buttons are icons now, with their names on touch-and-hold; the guide says which icon is which.
