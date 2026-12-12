@@ -46,6 +46,38 @@ The last row is the app's own limit rather than anything their radio said. The
 app waits a day, and then stops claiming to be waiting, because a request
 nobody ever answers should not look like one that is still in progress.
 
+## When someone sends you one
+
+A request waiting on you appears at the top of the **DMs** tab, above your
+conversations. The tab shows a dot while anything is waiting, and you get a
+notification saying the sender wants to message you, once per sender rather
+than every time your radio reconnects.
+
+Each waiting request shows:
+
+- the name the sender chose,
+- the start of their public key,
+- how many messages their radio is holding for you,
+- **Accept** and **Decline**.
+
+**The name is not proof of who they are.** It is signed by their key, so
+nobody else can send a request under that key, but the sender picked the name
+itself and anyone can pick any name. The key is shown next to it for that
+reason. If the name is someone you know, it is worth confirming the key with
+them another way before accepting.
+
+**Accept** adds the sender to your contacts, and that is what releases the
+messages their radio is holding: they arrive as an ordinary conversation, and
+the sender sees their message delivered. **Decline** tells their radio you
+turned it down, and they see that in their chat.
+
+A request can also disappear on its own, without you doing anything. Their
+radio stops holding a message after a while, and a request nobody answered
+goes with it.
+
+If your radio's contact list is full, accepting needs room first. The app asks
+which contact to remove.
+
 ## Try again
 
 A request that was not accepted can be sent again: write a new message to the
