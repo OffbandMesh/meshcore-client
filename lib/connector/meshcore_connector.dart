@@ -3262,22 +3262,56 @@ class MeshCoreConnector extends ChangeNotifier {
       // past the bound was already resolved above and skipped by the status
       // check. Clamped anyway rather than skipped, because a skip is the one
       // outcome that leaves a message held with nothing to resolve it.
-      final remaining = at
-          .add(MessageRetryService.awaitingAcceptanceBound)
-          .difference(now);
+      final deadline = at.add(MessageRetryService.awaitingAcceptanceBound);
+      final remaining = deadline.difference(now);
       final delay = remaining.isNegative ? Duration.zero : remaining;
-      _introHoldTimers[message.messageId] = Timer(delay, () {
-        _introHoldTimers.remove(message.messageId);
-        final current = _conversations[contactKeyHex];
-        if (current == null) return;
-        final swept = _resolveStaleIntroHolds(current);
-        _conversations[contactKeyHex] = swept;
-        _messageStore.saveMessages(contactKeyHex, swept);
-        notifyListeners();
-      });
+      _introHoldTimers[message.messageId] = Timer(
+        delay,
+        () => _onIntroHoldDeadline(contactKeyHex, message.messageId, deadline),
+      );
     }
     return resolved;
   }
+
+  /// One held message's bound has elapsed, so resolve what the sweep left.
+  ///
+  /// [deadline] is the moment this timer was armed for, and it decides the
+  /// question rather than a fresh clock read. The timer fires BECAUSE that
+  /// moment arrived; asking `DateTime.now()` again put the decision on a
+  /// boundary two different clocks have to agree about to the millisecond,
+  /// since a timer measures elapsed time and `DateTime.now()` is a coarse wall
+  /// clock. A timer that fired a tick early by that clock was told it was
+  /// still inside the bound, and it had already dropped itself from the map:
+  /// the message then claimed to be waiting for acceptance for the rest of the
+  /// session, because the sweep that would re-arm it runs once per contact per
+  /// session. That is the permanent lie the bound exists to prevent (#1416).
+  ///
+  /// A timer that fires late keeps the real clock, so a message older than
+  /// this one resolves with it instead of waiting for its own timer.
+  void _onIntroHoldDeadline(
+    String contactKeyHex,
+    String messageId,
+    DateTime deadline,
+  ) {
+    _introHoldTimers.remove(messageId);
+    final current = _conversations[contactKeyHex];
+    if (current == null) return;
+    final now = DateTime.now();
+    final swept = _resolveStaleIntroHolds(
+      current,
+      now: now.isAfter(deadline) ? now : deadline,
+    );
+    _conversations[contactKeyHex] = swept;
+    _messageStore.saveMessages(contactKeyHex, swept);
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void introHoldDeadlineForTest(
+    String contactKeyHex,
+    String messageId,
+    DateTime deadline,
+  ) => _onIntroHoldDeadline(contactKeyHex, messageId, deadline);
 
   Future<void> _loadMessagesForContact(String contactKeyHex) async {
     if (_loadedConversationKeys.contains(contactKeyHex)) return;
