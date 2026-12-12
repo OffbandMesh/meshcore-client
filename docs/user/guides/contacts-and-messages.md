@@ -50,9 +50,15 @@ advert someone else copied.
 
 ## Send a direct message
 
-Tap a chat contact to open the conversation. Your sent messages show a check
-mark once delivery is confirmed, and the round-trip time. A message that needed
-another try shows its retry count.
+The **DMs** tab is the conversation list: every person you have exchanged
+direct messages with, newest first, and the unread count on the tab itself.
+Repeaters, room servers and sensors are not listed there even if they have
+answered a command, because DMs is for conversations and Contacts is the node
+directory.
+
+Tap a conversation to open it, or tap a chat contact on the Contacts tab.
+Your sent messages show a check mark once delivery is confirmed, and the
+round-trip time. A message that needed another try shows its retry count.
 
 A direct message is encrypted between two radios, so it only arrives once each
 radio holds the other's public key. If the person has never heard your advert,
