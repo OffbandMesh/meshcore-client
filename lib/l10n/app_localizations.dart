@@ -8848,6 +8848,18 @@ abstract class AppLocalizations {
   /// **'{name} wants to message you'**
   String dms_requestTitle(String name);
 
+  /// In-app banner shown when more than one message request arrived before the user saw any of them (#1410).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person wants to message you} other{{count} people want to message you}}'**
+  String dms_bannerMany(int count);
+
+  /// Action on the in-app message-request banner: opens the DMs tab.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get dms_bannerView;
+
   /// The sender's public key prefix, shown beside an unverified name so a request cannot be accepted on the name alone (#645, #751).
   ///
   /// In en, this message translates to:

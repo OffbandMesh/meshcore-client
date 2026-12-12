@@ -21,6 +21,13 @@ class TopToast {
   /// Removes the toast currently on screen. Non-null only while one is visible.
   static VoidCallback? _dismissCurrent;
 
+  /// Removes the toast on screen, if any.
+  ///
+  /// For a toast whose own content acts: tapping an action in it has already
+  /// done what the toast asked, so leaving it up over the new screen reads as
+  /// if the tap missed.
+  static void dismissCurrent() => _dismissCurrent?.call();
+
   /// Shows [content] at the top of the screen.
   ///
   /// When [persist] is true the toast stays until the user dismisses it, for
