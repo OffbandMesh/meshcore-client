@@ -798,6 +798,20 @@ class MeshCoreConnector extends ChangeNotifier {
     return taken;
   }
 
+  /// Puts back banners that could not be shown, so they are shown later.
+  ///
+  /// Taking is what marks a request announced in the app, and the show can
+  /// still fail after the take: there may be no Overlay to put it in. Without
+  /// this that request is never announced again, because the once-per-sender
+  /// guard has already counted it.
+  void requeueIntroRequestBanners(List<IntroInboundReport> reports) {
+    if (reports.isEmpty) return;
+    _introRequestsToBanner.insertAll(
+      0,
+      reports.map((r) => pubKeyToHex(r.publicKey)),
+    );
+  }
+
   /// What the DMs tab's dot counts: unread direct messages plus the requests
   /// waiting on a decision.
   ///

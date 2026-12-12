@@ -189,6 +189,45 @@ void main() {
       await pumpApp(t);
       expect(find.textContaining('wants to message you'), findsNothing);
     });
+
+    testWidgets('a banner that could not be shown is kept, not lost', (
+      t,
+    ) async {
+      // Taking the queue is what marks a request announced in the app, and the
+      // show can still fail after the take: no Overlay to put it in. Dropping
+      // it there is permanent, because the once-per-sender guard has already
+      // counted it.
+      final settings = AppSettingsService();
+      await t.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<MeshCoreConnector>.value(value: connector),
+            ChangeNotifierProvider(create: (_) => settings),
+          ],
+          child: Localizations(
+            locale: const Locale('en'),
+            delegates: AppLocalizations.localizationsDelegates.toList(),
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              // No Navigator and so no Overlay: TopToast has nowhere to go.
+              child: IntroRequestBannerHost(child: SizedBox.shrink()),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      advertiseAndOptIn();
+      connector.handleFrameForTest(inbound(0x7A, 'Mallory'));
+      await t.pumpAndSettle();
+
+      expect(find.text('Mallory wants to message you'), findsNothing);
+      expect(
+        connector.hasIntroRequestBanner,
+        isTrue,
+        reason: 'still owed to the user, so still queued',
+      );
+    });
   });
 
   group('the queue behind it', () {

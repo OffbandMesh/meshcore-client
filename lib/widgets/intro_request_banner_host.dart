@@ -68,7 +68,7 @@ class _IntroRequestBannerHostState extends State<IntroRequestBannerHost> {
         ? l10n.dms_requestTitle(waiting.single.name)
         : l10n.dms_bannerMany(waiting.length);
 
-    showDismissibleSnackBar(
+    final shown = showDismissibleSnackBar(
       context,
       content: Row(
         children: [
@@ -82,6 +82,12 @@ class _IntroRequestBannerHostState extends State<IntroRequestBannerHost> {
         ],
       ),
     );
+
+    // Taking the queue is what marks these announced, and the show can fail
+    // after the take when there is no Overlay to put it in. Dropping them
+    // there would be permanent, because the once-per-sender guard has already
+    // counted them.
+    if (!shown) _connector.requeueIntroRequestBanners(waiting);
   }
 
   void _openDms() {

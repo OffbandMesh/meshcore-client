@@ -32,7 +32,10 @@ class TopToast {
   ///
   /// When [persist] is true the toast stays until the user dismisses it, for
   /// messages that must be read rather than glimpsed (SAFELANE 6).
-  static void show(
+  ///
+  /// False when there was no Overlay to show it in, so a caller holding the
+  /// only copy of what it was announcing can keep it instead of dropping it.
+  static bool show(
     BuildContext context, {
     required Widget content,
     Color? backgroundColor,
@@ -46,7 +49,7 @@ class TopToast {
         'No Overlay in this context; notification was not shown',
         tag: 'TopToast',
       );
-      return;
+      return false;
     }
 
     // A newer message replaces the visible one outright: two entries would
@@ -77,6 +80,7 @@ class TopToast {
     );
     _dismissCurrent = remove;
     overlay.insert(entry);
+    return true;
   }
 }
 
