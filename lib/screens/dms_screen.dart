@@ -81,16 +81,21 @@ class DmsScreen extends StatelessWidget {
   /// Repeaters, room servers and sensors are excluded by type rather than by
   /// whether they happen to have history, so a repeater that once sent a CLI
   /// reply cannot appear here.
+  ///
+  /// Asks for the last message rather than the conversation: a conversation is
+  /// only in memory once its chat has been opened, so building the list from
+  /// loaded history showed the user whichever chats they had already visited
+  /// and nothing else (#1414).
   static List<_Thread> _threads(MeshCoreConnector connector) {
     final out = <_Thread>[];
     for (final contact in connector.contacts) {
       if (contact.type != advTypeChat) continue;
-      final messages = connector.getMessages(contact);
-      if (messages.isEmpty) continue;
+      final last = connector.lastMessageFor(contact);
+      if (last == null) continue;
       out.add(
         _Thread(
           contact: contact,
-          last: messages.last,
+          last: last,
           unread: connector.getUnreadCountForContact(contact),
         ),
       );

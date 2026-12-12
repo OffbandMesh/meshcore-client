@@ -166,6 +166,70 @@ class MessageStore {
     await blobs.mergeOffThread(key, _mergeKey(message), dropFromDmHistoryJson);
   }
 
+  /// The newest message of every conversation this radio has, by contact key.
+  ///
+  /// What a conversation list needs, in one query. Asking [loadMessages] per
+  /// contact instead means decoding every message of every conversation to
+  /// find out which conversations exist (#1414).
+  ///
+  /// Covers histories that live in rows, which is every history saved since
+  /// #920. For the rest see [loadLatestFromLegacyBlobs].
+  Future<Map<String, Message>> loadLatestPerContact() async {
+    if (publicKeyHex.isEmpty) {
+      appLogger.warn('Public key hex is not set. Cannot load conversations.');
+      return {};
+    }
+    final latest = await BlobStore.instance.latestMessagePerStoreKey(keyFor);
+    final out = <String, Message>{};
+    latest.forEach((storeKey, payload) {
+      final contactKeyHex = _contactKeyFromStoreKey(storeKey);
+      if (contactKeyHex == null) return;
+      try {
+        out[contactKeyHex] = _messageFromJson(
+          jsonDecode(payload) as Map<String, dynamic>,
+        );
+      } catch (e) {
+        appLogger.warn('Could not decode the latest message for a thread: $e');
+      }
+    });
+    return out;
+  }
+
+  /// The same, for conversations still on a pre-#920 blob, which the row query
+  /// cannot see. [known] are the contact keys it already found.
+  ///
+  /// Each one is loaded in full, because a blob holds the whole history in one
+  /// value and there is no reading the end of it alone. That is bounded by how
+  /// many conversations are unmigrated, which is none on an install that has
+  /// saved anything since #920, and it happens once: [loadMessages] migrates
+  /// the key it reads, so the next connect finds it in rows.
+  Future<Map<String, Message>> loadLatestFromLegacyBlobs(
+    Set<String> known,
+  ) async {
+    if (publicKeyHex.isEmpty) return {};
+    final out = <String, Message>{};
+    final keys = await BlobStore.instance.keysWithPrefix(keyFor);
+    for (final storeKey in keys) {
+      final contactKeyHex = _contactKeyFromStoreKey(storeKey);
+      if (contactKeyHex == null || known.contains(contactKeyHex)) continue;
+      final messages = await loadMessages(contactKeyHex);
+      if (messages.isNotEmpty) out[contactKeyHex] = messages.last;
+    }
+    return out;
+  }
+
+  /// The contact key a store key belongs to, or null when it is not one of
+  /// this radio's conversations.
+  ///
+  /// The length check is the whole guard: a pre-scoping key is
+  /// `messages_<contactKey>` and a channel key has its own prefix, so
+  /// anything whose remainder is not a 64-character key is not ours to read.
+  String? _contactKeyFromStoreKey(String storeKey) {
+    if (!storeKey.startsWith(keyFor)) return null;
+    final contactKeyHex = storeKey.substring(keyFor.length);
+    return contactKeyHex.length == 64 ? contactKeyHex : null;
+  }
+
   Future<List<Message>> loadMessages(String contactKeyHex) async {
     if (publicKeyHex.isEmpty) {
       appLogger.warn('Public key hex is not set. Cannot load messages.');

@@ -1,0 +1,9 @@
+schema_version: 1
+issue: 1414
+impact: none
+reason: >-
+  Fixes the DMs list to show every conversation on disk rather than only those
+  loaded this session, which on a reconnect meant an empty list while Contacts
+  was full. The guides already describe the list as the conversations the user
+  has had, so they describe the fixed behaviour; nothing a user reads changes,
+  and there are no new or changed strings.

@@ -457,6 +457,11 @@ class MeshCoreConnector extends ChangeNotifier {
   final List<Contact> _discoveredContacts = [];
   final List<Channel> _channels = [];
   final Map<String, List<Message>> _conversations = {};
+
+  /// The newest message of each conversation on disk, by contact key, read
+  /// once on connect so a conversation list does not depend on which chats
+  /// have been opened (#1414). Full history stays lazy.
+  final Map<String, Message> _conversationPreviews = {};
   final Map<int, List<ChannelMessage>> _channelMessages = {};
 
   /// The channel PSK each slot's in-memory window was loaded under (null: the
@@ -3094,6 +3099,24 @@ class MeshCoreConnector extends ChangeNotifier {
     return _conversations[contact.publicKeyHex] ?? [];
   }
 
+  /// The last message of a conversation, loaded or not.
+  ///
+  /// A conversation list cannot be built from [getMessages]: that holds only
+  /// the conversations loaded this session, and a conversation loads when its
+  /// chat is opened or when the radio's sync happens to deliver its contact.
+  /// A reconnect restores contacts from the cache and, being since-filtered,
+  /// delivers no frame for a contact that has not changed, so the DMs list
+  /// was empty while Contacts was full, until the user remembered who they
+  /// had been talking to and opened each chat (#1414).
+  ///
+  /// Prefers what is in memory, which includes a message that arrived moments
+  /// ago, and falls back to the summary read from disk on connect.
+  Message? lastMessageFor(Contact contact) {
+    final loaded = _conversations[contact.publicKeyHex];
+    if (loaded != null && loaded.isNotEmpty) return loaded.last;
+    return _conversationPreviews[contact.publicKeyHex];
+  }
+
   Future<void> deleteMessage(Message message) async {
     final contactKeyHex = message.senderKeyHex;
     final messages = _conversations[contactKeyHex];
@@ -3102,6 +3125,13 @@ class MeshCoreConnector extends ChangeNotifier {
     if (!removed) return;
     // Explicit delete: saveMessages now merges and never removes (#343).
     await _messageStore.removeMessage(contactKeyHex, message);
+    // The summary the DMs list falls back to has to follow the deletion, or
+    // deleting the only message leaves the thread listed under it (#1414).
+    if (messages.isEmpty) {
+      _conversationPreviews.remove(contactKeyHex);
+    } else {
+      _conversationPreviews[contactKeyHex] = messages.last;
+    }
     notifyListeners();
   }
 
@@ -3852,6 +3882,51 @@ class MeshCoreConnector extends ChangeNotifier {
         _ensureContactCyr2LatSettingLoaded(contact.publicKeyHex, notify: false),
       ],
     ]);
+    await _loadConversationPreviews();
+    notifyListeners();
+  }
+
+  /// Reads which conversations exist, and their last message, in one query.
+  ///
+  /// Deliberately here rather than on the contact-sync path: the sync is
+  /// since-filtered, so it cannot be what a conversation list depends on
+  /// (#1414). Cheap enough to be unconditional, because it is one row per
+  /// conversation rather than one per message.
+  Future<void> _loadConversationPreviews() async {
+    try {
+      final latest = await _messageStore.loadLatestPerContact();
+      _conversationPreviews
+        ..clear()
+        ..addAll(latest);
+    } catch (e) {
+      // A list that falls back to the loaded conversations is worse than this
+      // one, and better than no list at all.
+      appLogger.warn('Could not read the conversation list: $e');
+      return;
+    }
+    // Conversations still on a pre-#920 blob, which the query cannot see.
+    // Not awaited, and deliberately after the query: each one is read in full,
+    // so holding up the connect for histories almost no install still has
+    // would be paying everyone's connect for a few installs' catch-up.
+    unawaited(_catchUpLegacyConversationPreviews());
+  }
+
+  Future<void> _catchUpLegacyConversationPreviews() async {
+    final Map<String, Message> legacy;
+    try {
+      legacy = await _messageStore.loadLatestFromLegacyBlobs(
+        _conversationPreviews.keys.toSet(),
+      );
+    } catch (e) {
+      appLogger.warn('Could not read the older conversations: $e');
+      return;
+    }
+    if (legacy.isEmpty) return;
+    // Only fills gaps: anything that arrived or was read while this ran is
+    // newer than a blob that predates the row migration.
+    for (final entry in legacy.entries) {
+      _conversationPreviews.putIfAbsent(entry.key, () => entry.value);
+    }
     notifyListeners();
   }
 
@@ -5551,6 +5626,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _windowPskHex.clear();
     _conversations.clear();
     _loadedConversationKeys.clear();
+    _conversationPreviews.clear();
     _channels.clear();
     _previousChannelsCache.clear();
     _cachedChannels = [];
@@ -6016,6 +6092,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _discoveredContacts.clear();
     _conversations.clear();
     _loadedConversationKeys.clear();
+    _conversationPreviews.clear();
     _selfPublicKey = null;
     _applySelfKeyToBlockService();
     _selfName = null;
@@ -7622,6 +7699,7 @@ class MeshCoreConnector extends ChangeNotifier {
     unawaited(_persistContacts());
     _conversations.remove(contact.publicKeyHex);
     _loadedConversationKeys.remove(contact.publicKeyHex);
+    _conversationPreviews.remove(contact.publicKeyHex);
     final removedCount = _contactUnreadCount[contact.publicKeyHex] ?? 0;
     _cachedContactsUnreadTotal = (_cachedContactsUnreadTotal - removedCount)
         .clamp(0, _cachedContactsUnreadTotal);
@@ -14015,6 +14093,9 @@ class MeshCoreConnector extends ChangeNotifier {
     final contactKeyHex = contact.publicKeyHex;
     await _messageStore.clearMessages(contactKeyHex);
     _conversations[contactKeyHex]?.clear();
+    // Or the summary read on connect keeps the thread in the DMs list, showing
+    // a last message the user just deleted (#1414).
+    _conversationPreviews.remove(contactKeyHex);
     markContactRead(contactKeyHex);
     notifyListeners();
   }
@@ -14057,6 +14138,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _windowPskHex.clear();
     _conversations.clear();
     _loadedConversationKeys.clear();
+    _conversationPreviews.clear();
     notifyListeners();
     final int removed;
     try {
