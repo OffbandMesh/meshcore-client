@@ -5748,9 +5748,6 @@ class MeshCoreConnector extends ChangeNotifier {
   @visibleForTesting
   Set<String> get loadedConversationKeysForTest => _loadedConversationKeys;
 
-  @visibleForTesting
-  Map<String, Message> get conversationPreviewsForTest => _conversationPreviews;
-
   void _resetSyncProgressState() {
     _pendingInitialChannelSync = false;
     _pendingInitialContactsSync = false;

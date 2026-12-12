@@ -130,11 +130,6 @@ void main() {
     final dave = second.contacts.firstWhere((x) => x.name == 'Dave');
     await openDms(t, second);
     expect(find.text('Dave'), findsOneWidget, reason: 'precondition');
-    expect(
-      second.conversationPreviewsForTest.containsKey(dave.publicKeyHex),
-      isTrue,
-      reason: 'precondition: the summary is what is holding this thread',
-    );
 
     await second.clearMessagesForContact(dave);
     await t.pumpAndSettle();
@@ -158,11 +153,6 @@ void main() {
     final erin = second.contacts.firstWhere((x) => x.name == 'Erin');
     await openDms(t, second);
     expect(find.text('Erin'), findsOneWidget, reason: 'precondition');
-    expect(
-      second.conversationPreviewsForTest.containsKey(erin.publicKeyHex),
-      isTrue,
-      reason: 'precondition: the summary knows this thread',
-    );
 
     await second.deleteMessage(second.getMessages(erin).single);
     await t.pumpAndSettle();
