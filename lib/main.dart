@@ -49,6 +49,7 @@ import 'widgets/failure_report_banner.dart';
 import 'widgets/storage_unavailable_banner.dart';
 import 'storage/prefs_manager.dart';
 import 'utils/app_logger.dart';
+import 'widgets/intro_request_banner_host.dart';
 import 'widgets/keep_screen_awake.dart';
 import 'widgets/link_router_host.dart';
 import 'widgets/ios_on_mac_notice.dart';
@@ -445,8 +446,10 @@ class MeshCoreApp extends StatelessWidget {
                 ? const ChromeRequiredScreen()
                 : LinkRouterHost(
                     osLinks: AppLinks().uriLinkStream,
-                    child: const IosOnMacNoticeGate(
-                      child: SponsorPromptGate(child: ScannerScreen()),
+                    child: const IntroRequestBannerHost(
+                      child: IosOnMacNoticeGate(
+                        child: SponsorPromptGate(child: ScannerScreen()),
+                      ),
                     ),
                   ),
           );
