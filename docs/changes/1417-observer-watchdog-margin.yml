@@ -1,0 +1,7 @@
+schema_version: 1
+issue: 1417
+impact: none
+reason: >-
+  Widens the margin in an observer watchdog test so ordinary timer jitter can
+  no longer fail it on unrelated branches. Test-only: no app code changes, no
+  behaviour changes, no new or changed strings, and nothing a user reads.
