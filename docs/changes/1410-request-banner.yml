@@ -1,0 +1,13 @@
+schema_version: 1
+issue: 1410
+impact: updated
+guides:
+  - docs/user/guides/message-requests.md
+reason: >-
+  A waiting message request now also raises a banner inside the app, over
+  whatever screen the user is on, with a View action that opens DMs. One
+  banner for several senders, counted rather than named; once per sender, so
+  a reconnect's re-offer does not put the same stranger back up; and a
+  request that arrived while the app was in the background appears on the way
+  back. New user-facing strings. The recipient section of the message-requests
+  guide gains what the banner says and when it appears.
