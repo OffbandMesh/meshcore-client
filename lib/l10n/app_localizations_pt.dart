@@ -5318,6 +5318,20 @@ class AppLocalizationsPt extends AppLocalizations {
       'No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.';
 
   @override
+  String get dms_threadActions => 'Conversation options';
+
+  @override
+  String get dms_closeThread => 'Close conversation';
+
+  @override
+  String dms_threadClosed(String name) {
+    return 'Closed the conversation with $name. The messages are kept.';
+  }
+
+  @override
+  String get dms_threadClosedUndo => 'Undo';
+
+  @override
   String get chat_awaitingAcceptance =>
       'Waiting for them to accept your message request.';
 

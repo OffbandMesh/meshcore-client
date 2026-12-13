@@ -8896,6 +8896,30 @@ abstract class AppLocalizations {
   /// **'No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.'**
   String get dms_empty;
 
+  /// Tooltip on the per-conversation menu button in the DMs list (#1425).
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation options'**
+  String get dms_threadActions;
+
+  /// Menu item that takes a conversation out of the DMs list while keeping its messages (#1425).
+  ///
+  /// In en, this message translates to:
+  /// **'Close conversation'**
+  String get dms_closeThread;
+
+  /// Confirmation shown after a conversation is closed off the DMs list (#1425).
+  ///
+  /// In en, this message translates to:
+  /// **'Closed the conversation with {name}. The messages are kept.'**
+  String dms_threadClosed(String name);
+
+  /// Action that puts a just-closed conversation back in the DMs list (#1425).
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get dms_threadClosedUndo;
+
   /// Shown under an outgoing DM the recipient's radio is holding until a person accepts the sender as a contact (#1383).
   ///
   /// In en, this message translates to:
