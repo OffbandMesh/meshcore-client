@@ -1,0 +1,13 @@
+schema_version: 1
+issue: 1425
+impact: updated
+guides:
+  - docs/user/guides/contacts-and-messages.md
+reason: >-
+  A conversation can now be closed off the DMs list from a menu on its row,
+  keeping every message. The thread comes back on the next message in it, sent
+  or received, while reading the history from Contacts leaves it closed, and
+  an undo appears in the snackbar. Closing is per radio. New user-facing
+  strings. The DMs section of the contacts-and-messages guide gains what
+  closing does, how a thread comes back, and how it differs from clearing the
+  history.

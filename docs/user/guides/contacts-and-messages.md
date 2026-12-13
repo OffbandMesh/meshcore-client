@@ -60,6 +60,21 @@ Tap a conversation to open it, or tap a chat contact on the Contacts tab.
 Your sent messages show a check mark once delivery is confirmed, and the
 round-trip time. A message that needed another try shows its retry count.
 
+### Close a conversation
+
+The menu on a conversation has **Close conversation**, which takes it out of
+the list without deleting anything. The messages stay on the radio's history,
+and the chat still opens from the Contacts tab.
+
+A closed conversation comes back by itself as soon as there is a new message
+in it, whether you send one or they do. Opening it from Contacts to read old
+messages leaves it closed. **Undo** appears for a moment after you close one,
+in case you did not mean to.
+
+Closing is per radio: a conversation you closed on one radio is untouched on
+another. To remove the messages as well, open the chat and use **Clear message
+history** instead, which cannot be undone.
+
 A direct message is encrypted between two radios, so it only arrives once each
 radio holds the other's public key. If the person has never heard your advert,
 see [Message someone who doesn't have your key](message-requests.md).
