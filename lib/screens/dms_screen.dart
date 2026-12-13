@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -90,6 +92,9 @@ class DmsScreen extends StatelessWidget {
     final out = <_Thread>[];
     for (final contact in connector.contacts) {
       if (contact.type != advTypeChat) continue;
+      // Closed threads keep their history and stay out of the list until the
+      // next message in them, or an undo (#1425).
+      if (connector.isThreadClosed(contact.publicKeyHex)) continue;
       final last = connector.lastMessageFor(contact);
       if (last == null) continue;
       out.add(
@@ -265,12 +270,52 @@ class _ThreadRow extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: thread.unread > 0
-          ? Badge(label: Text('${thread.unread}'))
-          : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (thread.unread > 0) Badge(label: Text('${thread.unread}')),
+          // A menu, not a swipe: this was asked for on Windows with a mouse,
+          // and a menu works the same under a finger (#1425).
+          PopupMenuButton<String>(
+            tooltip: context.l10n.dms_threadActions,
+            onSelected: (value) {
+              if (value == 'close') _close(context);
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'close',
+                child: Text(context.l10n.dms_closeThread),
+              ),
+            ],
+          ),
+        ],
+      ),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => ChatScreen(contact: thread.contact)),
+      ),
+    );
+  }
+
+  /// Closes the thread, with an undo.
+  ///
+  /// No confirm: nothing is deleted. The undo is there because the way back
+  /// otherwise is the next message in the thread, which is not something the
+  /// user controls (#1425).
+  void _close(BuildContext context) {
+    final connector = context.read<MeshCoreConnector>();
+    final contactKeyHex = thread.contact.publicKeyHex;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    unawaited(connector.closeThread(contactKeyHex));
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.dms_threadClosed(thread.contact.name)),
+        action: SnackBarAction(
+          label: l10n.dms_threadClosedUndo,
+          onPressed: () => unawaited(connector.reopenThread(contactKeyHex)),
+        ),
       ),
     );
   }
