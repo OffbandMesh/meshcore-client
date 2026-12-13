@@ -128,6 +128,15 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/storage/intro_request_announced_store.dart',
   ),
   StorageSurface(
+    'closed_dm_threads',
+    verdict: ScopingVerdict.perRadio,
+    reason:
+        'prefix + device key; closing a thread is a statement about this '
+        'radio\'s list, and the same contact can be closed on one radio and '
+        'listed on another. An unset key loads nothing and never writes.',
+    owner: 'lib/storage/closed_thread_store.dart',
+  ),
+  StorageSurface(
     'discovered_contacts',
     verdict: ScopingVerdict.perRadio,
     reason:

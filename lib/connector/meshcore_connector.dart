@@ -57,6 +57,7 @@ import '../storage/channel_store.dart';
 import '../storage/client_id_store.dart';
 import '../storage/contact_discovery_store.dart';
 import '../storage/contact_settings_store.dart';
+import '../storage/closed_thread_store.dart';
 import '../storage/contact_store.dart';
 import '../storage/message_store.dart';
 import '../storage/non_radio_device_store.dart';
@@ -613,6 +614,14 @@ class MeshCoreConnector extends ChangeNotifier {
   final Set<String> _introRequestsAnnounced = {};
   final IntroRequestAnnouncedStore _introRequestAnnouncedStore =
       IntroRequestAnnouncedStore();
+
+  /// Threads the user closed off the DMs list, by contact key (#1425).
+  ///
+  /// Closing hides the thread, it does not delete it: the history stays on
+  /// disk and the chat still opens from Contacts. A new message in the thread
+  /// clears the flag, in [_addMessage].
+  final Set<String> _closedThreads = {};
+  final ClosedThreadStore _closedThreadStore = ClosedThreadStore();
 
   /// Keys announced but not yet put in front of the user inside the app.
   ///
@@ -3159,6 +3168,24 @@ class MeshCoreConnector extends ChangeNotifier {
     return _conversationPreviews[contact.publicKeyHex];
   }
 
+  /// Whether [contactKeyHex]'s thread is closed off the DMs list (#1425).
+  bool isThreadClosed(String contactKeyHex) =>
+      _closedThreads.contains(contactKeyHex);
+
+  /// Closes a thread off the DMs list, keeping every message.
+  Future<void> closeThread(String contactKeyHex) async {
+    if (!_closedThreads.add(contactKeyHex)) return;
+    notifyListeners();
+    await _closedThreadStore.save(_closedThreads);
+  }
+
+  /// Puts a closed thread back in the list, for an explicit undo.
+  Future<void> reopenThread(String contactKeyHex) async {
+    if (!_closedThreads.remove(contactKeyHex)) return;
+    notifyListeners();
+    await _closedThreadStore.save(_closedThreads);
+  }
+
   Future<void> deleteMessage(Message message) async {
     final contactKeyHex = message.senderKeyHex;
     final messages = _conversations[contactKeyHex];
@@ -4894,6 +4921,9 @@ class MeshCoreConnector extends ChangeNotifier {
     unawaited(
       _introRequestAnnouncedStore.load().then(_introRequestsAnnounced.addAll),
     );
+    _closedThreadStore.setPublicKeyHex = selfPublicKeyHex;
+    _closedThreads.clear();
+    unawaited(_closedThreadStore.load().then(_closedThreads.addAll));
     _channelMessageStore.channelPskResolver = (index) =>
         _findChannelByIndex(index)?.pskHex;
   }
@@ -5659,6 +5689,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _unreadStore.setPublicKeyHex = '';
     _introRequestAnnouncedStore.setPublicKeyHex = '';
     _introRequestsAnnounced.clear();
+    _closedThreadStore.setPublicKeyHex = '';
+    _closedThreads.clear();
     _discoveryContactStore.setPublicKeyHex = '';
     storageService?.setPublicKeyHex = '';
     // Device-scoped: the next radio's device info supplies its own pin (#1100).
@@ -7780,6 +7812,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _conversations.remove(contact.publicKeyHex);
     _loadedConversationKeys.remove(contact.publicKeyHex);
     _conversationPreviews.remove(contact.publicKeyHex);
+    // No contact, no thread to keep closed (#1425).
+    unawaited(reopenThread(contact.publicKeyHex));
     final removedCount = _contactUnreadCount[contact.publicKeyHex] ?? 0;
     _cachedContactsUnreadTotal = (_cachedContactsUnreadTotal - removedCount)
         .clamp(0, _cachedContactsUnreadTotal);
@@ -10689,6 +10723,12 @@ class MeshCoreConnector extends ChangeNotifier {
     unawaited(
       _introRequestAnnouncedStore.load().then(_introRequestsAnnounced.addAll),
     );
+    // Closed threads are this radio's too: the same contact can be closed on
+    // one radio and listed on another (#1425). Cleared before the read for the
+    // reason above, then merged so a close made while it is in flight stands.
+    _closedThreadStore.setPublicKeyHex = selfPublicKeyHex;
+    _closedThreads.clear();
+    unawaited(_closedThreadStore.load().then(_closedThreads.addAll));
     // Discovered contacts are what THIS radio heard; scope them per radio so
     // they don't bleed across radios on one host (#754). The startup load that
     // follows clears and reloads the in-memory list from this radio's key.
@@ -12916,6 +12956,13 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   void _addMessage(String pubKeyHex, Message message) {
+    // A thread in use belongs back in the list, so any new message reopens a
+    // closed one, sent or received. Loading history does not come through
+    // here, which is what lets a closed thread stay closed while its chat is
+    // read from Contacts (#1425).
+    if (_closedThreads.remove(pubKeyHex)) {
+      unawaited(_closedThreadStore.save(_closedThreads));
+    }
     _conversations.putIfAbsent(pubKeyHex, () => []);
     final messages = _conversations[pubKeyHex]!;
 
@@ -14219,6 +14266,9 @@ class MeshCoreConnector extends ChangeNotifier {
     _conversations.clear();
     _loadedConversationKeys.clear();
     _conversationPreviews.clear();
+    // Every thread is gone, so no flag is left to hide one (#1425).
+    _closedThreads.clear();
+    unawaited(_closedThreadStore.clear());
     notifyListeners();
     final int removed;
     try {
