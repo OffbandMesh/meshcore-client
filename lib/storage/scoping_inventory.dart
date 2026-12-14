@@ -285,6 +285,15 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/services/map_tile_cache_service.dart',
   ),
   StorageSurface(
+    'last_connection',
+    verdict: ScopingVerdict.globalOnPurpose,
+    reason:
+        'the radio to offer on the next launch (#1421). It is read before '
+        'any radio is connected and names the radio to scope to, so it '
+        'cannot itself be scoped to one',
+    owner: 'lib/storage/last_connection_store.dart',
+  ),
+  StorageSurface(
     'non_radio_device_ids',
     verdict: ScopingVerdict.globalOnPurpose,
     reason:

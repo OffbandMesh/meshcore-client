@@ -15,6 +15,7 @@ import '../models/channel.dart';
 import '../models/channel_message.dart';
 import '../models/companion_radio_stats.dart';
 import '../models/contact.dart';
+import '../models/last_connection.dart';
 import '../models/message.dart';
 import '../models/offband_gps_status.dart';
 import '../models/path_selection.dart';
@@ -60,6 +61,7 @@ import '../storage/contact_discovery_store.dart';
 import '../storage/contact_settings_store.dart';
 import '../storage/closed_thread_store.dart';
 import '../storage/contact_store.dart';
+import '../storage/last_connection_store.dart';
 import '../storage/message_store.dart';
 import '../storage/non_radio_device_store.dart';
 import '../storage/radio_data_wipe.dart';
@@ -435,6 +437,13 @@ class MeshCoreConnector extends ChangeNotifier {
   String? _lastDeviceId;
   String? _lastDeviceDisplayName;
   bool _manualDisconnect = false;
+  // The endpoint of the connection in progress, kept for the saved record
+  // written once the radio answers (#1421).
+  String? _tcpHost;
+  int? _tcpPort;
+  String? _usbPortName;
+  LastConnection? _lastConnection;
+  bool _lastConnectionLoaded = false;
 
   // Set when a manual BLE disconnect was never confirmed by the platform, so
   // the OS may still hold the radio and it stops advertising (#689/#697).
@@ -4800,6 +4809,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _manualDisconnect = false;
     _resetConnectionHandshakeState();
     _activeTransport = MeshCoreTransportType.usb;
+    _usbPortName = portName;
     _setState(MeshCoreConnectionState.connecting);
 
     try {
@@ -4887,6 +4897,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _manualDisconnect = false;
     _resetConnectionHandshakeState();
     _activeTransport = MeshCoreTransportType.tcp;
+    _tcpHost = host;
+    _tcpPort = port;
     _setState(MeshCoreConnectionState.connecting);
 
     try {
@@ -5934,6 +5946,25 @@ class MeshCoreConnector extends ChangeNotifier {
     _manualDisconnect = false;
   }
 
+  /// A connect over [transport] that has opened its link and is waiting for
+  /// the radio's identity, as the real connect paths leave it. (#1421)
+  @visibleForTesting
+  void beginHandshakeForTest(
+    MeshCoreTransportType transport, {
+    String? bleDeviceId,
+    String? tcpHost,
+    int? tcpPort,
+    String? usbPortName,
+  }) {
+    _activeTransport = transport;
+    _deviceId = bleDeviceId;
+    _tcpHost = tcpHost;
+    _tcpPort = tcpPort;
+    _usbPortName = usbPortName;
+    _state = MeshCoreConnectionState.connected;
+    _awaitingSelfInfo = true;
+  }
+
   /// Starts an automatic attempt through the real bookkeeping, without BLE.
   @visibleForTesting
   void beginAutoReconnectAttemptForTest() {
@@ -6145,6 +6176,63 @@ class MeshCoreConnector extends ChangeNotifier {
       _cancelReconnectTimer();
       notifyListeners();
     }
+  }
+
+  /// The radio to offer on launch, saved across restarts (#1421).
+  LastConnection? get lastConnection {
+    if (!_lastConnectionLoaded) {
+      _lastConnection = LastConnectionStore.load();
+      _lastConnectionLoaded = true;
+    }
+    return _lastConnection;
+  }
+
+  Future<void> forgetLastConnection() async {
+    _lastConnection = null;
+    _lastConnectionLoaded = true;
+    notifyListeners();
+    await LastConnectionStore.clear();
+  }
+
+  /// Called once the radio has answered with its identity, so a link that
+  /// opened but never reached a radio leaves the previous record in place.
+  void _rememberLastConnection() {
+    final prefix = _radioPrefix;
+    if (prefix == null) return;
+    final record = LastConnection(
+      transport: _activeTransport,
+      deviceId: switch (_activeTransport) {
+        MeshCoreTransportType.bluetooth => _deviceId,
+        MeshCoreTransportType.usb => _usbPortName,
+        MeshCoreTransportType.tcp => null,
+      },
+      tcpHost: _activeTransport == MeshCoreTransportType.tcp ? _tcpHost : null,
+      tcpPort: _activeTransport == MeshCoreTransportType.tcp ? _tcpPort : null,
+      radioName: (_selfName?.trim().isNotEmpty ?? false)
+          ? _selfName!.trim()
+          : prefix,
+      radioPrefix: prefix,
+      connectedAt: DateTime.now(),
+    );
+    if (!record.isReachable) {
+      _appDebugLogService?.warn(
+        'Last connection not saved: no endpoint for $_activeTransport',
+        tag: 'Connector',
+      );
+      return;
+    }
+    _lastConnection = record;
+    _lastConnectionLoaded = true;
+    unawaited(() async {
+      try {
+        await LastConnectionStore.save(record);
+      } catch (e) {
+        _appDebugLogService?.error(
+          'Last connection could not be saved: $e',
+          tag: 'Connector',
+        );
+      }
+    }());
   }
 
   /// The status bar's Stop button: end an automatic retry now. (#997)
@@ -8474,6 +8562,9 @@ class MeshCoreConnector extends ChangeNotifier {
       try {
         final removed = await wipeRadioData(prefix);
         await _appSettingsService?.forgetRadio(prefix);
+        if (lastConnection?.radioPrefix == prefix) {
+          await forgetLastConnection();
+        }
         _appDebugLogService?.info(
           'Factory reset removed $removed stored items for $prefix',
           tag: 'Connection',
@@ -10788,6 +10879,7 @@ class MeshCoreConnector extends ChangeNotifier {
       '"${_selfName ?? ''}"',
       tag: 'Connector',
     );
+    _rememberLastConnection();
 
     //set all the stores' public key so they can load the correct data
     _channelMessageStore.setPublicKeyHex = selfPublicKeyHex;
