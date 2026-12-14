@@ -190,7 +190,7 @@ void main() {
       await t.tap(find.byTooltip('Open navigation menu'));
       await t.pumpAndSettle();
 
-      await t.tap(find.text('Disconnect').last);
+      await t.tap(find.byTooltip('Disconnect'));
       await t.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
