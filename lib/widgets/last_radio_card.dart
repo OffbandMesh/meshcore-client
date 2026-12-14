@@ -11,11 +11,16 @@ class LastRadioCard extends StatelessWidget {
   /// False while another connection is in progress.
   final bool reconnectEnabled;
 
-  /// The saved USB port is not in today's port list.
+  /// The saved USB port is not in today's port list. Reconnect still tries
+  /// it, and the USB screen says so and lists what is there.
   final bool portMissing;
   final VoidCallback onReconnect;
   final VoidCallback onForget;
-  final VoidCallback onChoosePort;
+
+  /// Reconnect when the app opens. Null where the app can't: Bluetooth on the
+  /// web connects only to a device the user picks.
+  final bool? autoReconnect;
+  final ValueChanged<bool>? onAutoReconnectChanged;
 
   const LastRadioCard({
     super.key,
@@ -24,7 +29,8 @@ class LastRadioCard extends StatelessWidget {
     required this.portMissing,
     required this.onReconnect,
     required this.onForget,
-    required this.onChoosePort,
+    this.autoReconnect,
+    this.onAutoReconnectChanged,
   });
 
   @override
@@ -80,6 +86,17 @@ class LastRadioCard extends StatelessWidget {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ],
+            if (autoReconnect != null)
+              CheckboxListTile(
+                value: autoReconnect,
+                onChanged: onAutoReconnectChanged == null
+                    ? null
+                    : (value) => onAutoReconnectChanged!(value ?? false),
+                title: Text(l10n.lastRadio_autoReconnect),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
             OverflowBar(
               alignment: MainAxisAlignment.end,
               spacing: 8,
@@ -88,15 +105,8 @@ class LastRadioCard extends StatelessWidget {
                   onPressed: onForget,
                   child: Text(l10n.lastRadio_forget),
                 ),
-                if (portMissing)
-                  TextButton(
-                    onPressed: onChoosePort,
-                    child: Text(l10n.lastRadio_choosePort),
-                  ),
                 FilledButton.icon(
-                  onPressed: reconnectEnabled && !portMissing
-                      ? onReconnect
-                      : null,
+                  onPressed: reconnectEnabled ? onReconnect : null,
                   icon: Icon(icon),
                   label: Text(l10n.lastRadio_reconnect),
                 ),

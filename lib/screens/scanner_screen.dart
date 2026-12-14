@@ -72,6 +72,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     _connector.addListener(_connectionListener);
     unawaited(_checkSavedUsbPort());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeReconnectAtLaunch(),
+    );
 
     _bluetoothStateSubscription = FlutterBluePlus.adapterState.listen(
       (state) {
@@ -182,8 +185,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   // Status bar
                   _buildStatusBar(context, connector),
 
+                  // Capped and scrollable, so large text can't push the
+                  // device list off the screen.
                   if (_offersLastRadio(connector))
-                    _buildLastRadioCard(context, connector),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                      ),
+                      child: SingleChildScrollView(
+                        child: _buildLastRadioCard(context, connector),
+                      ),
+                    ),
 
                   // Device list
                   Expanded(child: _buildDeviceList(context, connector)),
@@ -370,7 +382,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   bool get _checksUsbPorts => !PlatformInfo.isWeb;
 
   /// Re-checks the saved USB port while it is offered, so plugging the radio
-  /// in turns Reconnect back on without leaving this screen.
+  /// in clears the "not plugged in" note without leaving this screen.
   void _pollSavedUsbPort() {
     _usbPortPoll ??= Timer.periodic(const Duration(seconds: 3), (_) {
       if (_connector.state == MeshCoreConnectionState.disconnected) {
@@ -418,8 +430,30 @@ class _ScannerScreenState extends State<ScannerScreen> {
           record.transport == MeshCoreTransportType.usb && _savedUsbPortMissing,
       onReconnect: () => _reconnectLastRadio(context, connector, record),
       onForget: () => unawaited(connector.forgetLastConnection()),
-      onChoosePort: () => _openUsbScreen(),
+      autoReconnect: _canReconnectAtLaunch(record)
+          ? connector.autoReconnectLastRadio
+          : null,
+      onAutoReconnectChanged: (value) =>
+          unawaited(connector.setAutoReconnectLastRadio(value)),
     );
+  }
+
+  /// Chrome connects only to a Bluetooth device the user picks, so the web
+  /// can't reconnect one by itself.
+  bool _canReconnectAtLaunch(LastConnection record) =>
+      !(PlatformInfo.isWeb &&
+          record.transport == MeshCoreTransportType.bluetooth);
+
+  /// One attempt when the app opens, if the user turned it on (#1421). A
+  /// failure shows its usual error and leaves the connect screen to choose.
+  void _maybeReconnectAtLaunch() {
+    if (!mounted || !_connector.takeLaunchReconnect()) return;
+    final record = _connector.lastConnection!;
+    if (!_offersLastRadio(_connector) || !_canReconnectAtLaunch(record)) {
+      return;
+    }
+    appLogger.info('Reconnecting to the last radio at launch', tag: 'Scanner');
+    _reconnectLastRadio(context, _connector, record);
   }
 
   void _reconnectLastRadio(

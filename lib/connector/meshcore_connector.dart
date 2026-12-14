@@ -6215,6 +6215,35 @@ class MeshCoreConnector extends ChangeNotifier {
     return _queueLastConnectionWrite(LastConnectionStore.clear);
   }
 
+  bool? _autoReconnectLastRadio;
+  bool _launchReconnectTaken = false;
+
+  /// The user asked to reconnect to the saved radio when the app opens. Off
+  /// unless they turned it on.
+  bool get autoReconnectLastRadio {
+    if (!PrefsManager.isInitialized) return false;
+    return _autoReconnectLastRadio ??= LastConnectionStore.loadAutoReconnect();
+  }
+
+  Future<void> setAutoReconnectLastRadio(bool value) {
+    _autoReconnectLastRadio = value;
+    notifyListeners();
+    return _queueLastConnectionWrite(
+      () => LastConnectionStore.saveAutoReconnect(value),
+    );
+  }
+
+  /// True once per app run, when the user turned on reconnecting at launch,
+  /// a radio is saved and nothing is connected yet. One attempt only: a
+  /// failure leaves the user on the connect screen to choose.
+  bool takeLaunchReconnect() {
+    if (_launchReconnectTaken) return false;
+    _launchReconnectTaken = true;
+    return autoReconnectLastRadio &&
+        lastConnection != null &&
+        state == MeshCoreConnectionState.disconnected;
+  }
+
   /// Called once the radio has answered with its identity, so a link that
   /// opened but never reached a radio leaves the previous record in place.
   void _rememberLastConnection() {

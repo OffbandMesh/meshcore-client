@@ -37,4 +37,14 @@ class LastConnectionStore {
       PrefsManager.instance.setString(_key, jsonEncode(record.toJson()));
 
   static Future<void> clear() => PrefsManager.instance.remove(_key);
+
+  static const String _autoKey = 'last_connection_auto';
+
+  /// The user's choice to reconnect to the saved radio when the app opens.
+  /// Off unless they turned it on.
+  static bool loadAutoReconnect() =>
+      PrefsManager.instance.getBool(_autoKey) ?? false;
+
+  static Future<void> saveAutoReconnect(bool value) =>
+      PrefsManager.instance.setBool(_autoKey, value);
 }

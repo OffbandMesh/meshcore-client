@@ -275,7 +275,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lastRadio_forget => 'Forget';
 
   @override
-  String get lastRadio_choosePort => 'Choose port';
+  String get lastRadio_autoReconnect =>
+      'Reconnect automatically when the app opens';
 
   @override
   String lastRadio_portMissing(String port) {
