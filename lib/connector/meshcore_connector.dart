@@ -3494,17 +3494,53 @@ class MeshCoreConnector extends ChangeNotifier {
 
   /// Reads a contact's stored history, unless this session already has.
   ///
-  /// The chat screen calls this when it opens. History is otherwise read only
-  /// when that contact's sync frame arrives, so a chat opened before the sync
-  /// reached that contact showed an empty conversation while the messages sat
-  /// on disk (#1431, the chat-side half of #1414). The guard inside makes a
-  /// second call free, so the sync-time read and this one cannot both load.
+  /// The chat screen awaits this when it opens, and what it needs back is
+  /// "the history is in memory now": it computes the unread divider and the
+  /// jump-to-oldest-unread target from the conversation immediately after.
+  /// History is otherwise read only when that contact's sync frame arrives,
+  /// so a chat opened before the sync reached that contact showed an empty
+  /// conversation while the messages sat on disk (#1431, the chat-side half
+  /// of #1414).
   Future<void> ensureConversationLoaded(String contactKeyHex) =>
       _loadMessagesForContact(contactKeyHex);
 
-  Future<void> _loadMessagesForContact(String contactKeyHex) async {
-    if (_loadedConversationKeys.contains(contactKeyHex)) return;
+  /// Reads of a contact's history that have started and not yet finished.
+  ///
+  /// The open-time read and the sync-time read race for the same contact by
+  /// design. Without this a second caller got a future that was already
+  /// complete while the first was still reading, so awaiting it meant
+  /// nothing and the caller went on with an empty conversation (#1431).
+  final Map<String, Future<void>> _conversationLoads = {};
+
+  Future<void> _loadMessagesForContact(String contactKeyHex) {
+    final inFlight = _conversationLoads[contactKeyHex];
+    if (inFlight != null) return inFlight;
+    if (_loadedConversationKeys.contains(contactKeyHex)) {
+      return Future<void>.value();
+    }
     _loadedConversationKeys.add(contactKeyHex);
+    final load = _readConversation(contactKeyHex)
+        .catchError((Object e) {
+          // A read that failed must not leave the contact marked as loaded:
+          // that is the whole session with an empty conversation and no way
+          // to try again (#1431).
+          _loadedConversationKeys.remove(contactKeyHex);
+          appLogger.warn('Could not read the conversation: $e');
+        })
+        .whenComplete(() {
+          // Braces, not an arrow: Map.remove returns the stored value, which
+          // here is this very future, and whenComplete waits for whatever its
+          // callback returns. An arrow made the load wait on itself.
+          _conversationLoads.remove(contactKeyHex);
+        });
+    _conversationLoads[contactKeyHex] = load;
+    return load;
+  }
+
+  Future<void> _readConversation(String contactKeyHex) async {
+    // A chat outlives a disconnect, so this read can land after another
+    // radio has connected and cleared the conversations (#1431, #853).
+    final radioKeyHex = selfPublicKeyHex;
 
     final storeWatch = Stopwatch()..start();
     final allMessages = _applyIntroHoldSweep(
@@ -3512,6 +3548,7 @@ class MeshCoreConnector extends ChangeNotifier {
       await _messageStore.loadMessages(contactKeyHex),
     );
     storeWatch.stop();
+    if (radioKeyHex != selfPublicKeyHex) return;
     final mergeWatch = Stopwatch()..start();
     _convLoadCount++;
     _convLoadStoreMs += storeWatch.elapsedMilliseconds;

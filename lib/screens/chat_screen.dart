@@ -96,15 +96,17 @@ class _ChatScreenState extends State<ChatScreen> {
     _textFieldFocusNode.addListener(_onTextFieldFocusChange);
     _scrollController.onScrollNearTop = _loadOlderMessages;
     _scrollController.showJumpToBottom.addListener(_clearDividerAtBottom);
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    SchedulerBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final connector = context.read<MeshCoreConnector>();
       _openedOnRadioKeyHex = connector.selfPublicKeyHex;
       // The history may not be in memory yet: it is read when the contact's
-      // sync frame arrives, and this chat can be opened before that (#1431).
-      unawaited(
-        connector.ensureConversationLoaded(widget.contact.publicKeyHex),
-      );
+      // sync frame arrives, and this chat can be opened before that. Awaited,
+      // because the unread divider and the jump-to-oldest-unread target are
+      // computed from the conversation just below and are never recomputed:
+      // reading them from an empty list loses both for good (#1431).
+      await connector.ensureConversationLoaded(widget.contact.publicKeyHex);
+      if (!mounted) return;
       final settings = context.read<AppSettingsService>().settings;
       final keyHex = widget.contact.publicKeyHex;
       final unread = widget.initialUnreadCount;
