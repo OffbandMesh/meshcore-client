@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
+import '../storage/usb_port_name_store.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 import '../utils/usb_port_labels.dart';
@@ -32,6 +33,7 @@ class _UsbScreenState extends State<UsbScreen> {
   bool _navigatedToChannels = false;
   bool _didScheduleInitialLoad = false;
   bool _reconnectTried = false;
+  Map<String, UsbPortName> _portNames = UsbPortNameStore.load();
   Timer? _hotPlugTimer;
   late final MeshCoreConnector _connector;
   late final VoidCallback _connectionListener;
@@ -287,26 +289,52 @@ class _UsbScreenState extends State<UsbScreen> {
       separatorBuilder: (context, index) => const Divider(),
       itemBuilder: (context, index) {
         final port = _ports[index];
-        final displayName = friendlyUsbPortName(port);
         final rawName = normalizeUsbPortName(port);
-        final showRawName =
-            rawName != displayName && !rawName.startsWith('web:');
+        final isWebPort = rawName.startsWith('web:');
+        final saved = isWebPort ? null : _portNames[rawName];
+        final title = saved?.userName ?? friendlyUsbPortName(port);
+        final subtitle = [
+          if (rawName != title && !isWebPort) rawName,
+          if (saved?.userName == null && saved?.lastRadio != null)
+            l10n.usbPort_lastSeen(saved!.lastRadio!),
+        ].join(' · ');
 
         return ListTile(
           leading: const Icon(Icons.usb),
           title: Text(
-            displayName,
+            title,
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
-          subtitle: showRawName ? Text(rawName) : null,
-          trailing: ElevatedButton(
-            onPressed: isConnecting ? null : () => _connectPort(port),
-            child: Text(l10n.common_connect),
+          subtitle: subtitle.isEmpty ? null : Text(subtitle),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!isWebPort)
+                IconButton(
+                  tooltip: l10n.usbPort_rename(rawName),
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _renamePort(rawName, saved),
+                ),
+              ElevatedButton(
+                onPressed: isConnecting ? null : () => _connectPort(port),
+                child: Text(l10n.common_connect),
+              ),
+            ],
           ),
           onTap: isConnecting ? null : () => _connectPort(port),
         );
       },
     );
+  }
+
+  Future<void> _renamePort(String port, UsbPortName? saved) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _PortNameDialog(port: port, saved: saved),
+    );
+    if (name == null) return;
+    final names = await UsbPortNameStore.setUserName(port, name);
+    if (mounted) setState(() => _portNames = names);
   }
 
   void _startHotPlugTimer() {
@@ -478,5 +506,64 @@ class _UsbScreenState extends State<UsbScreen> {
     }
 
     return error.toString();
+  }
+}
+
+/// Names a USB port (#1423). Pops the new name, '' to clear it, or null.
+/// Owns its controller, so the closing animation never builds a disposed one.
+class _PortNameDialog extends StatefulWidget {
+  final String port;
+  final UsbPortName? saved;
+
+  const _PortNameDialog({required this.port, required this.saved});
+
+  @override
+  State<_PortNameDialog> createState() => _PortNameDialogState();
+}
+
+class _PortNameDialogState extends State<_PortNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.saved?.userName ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final lastRadio = widget.saved?.lastRadio;
+    return AlertDialog(
+      title: Text(l10n.usbPort_rename(widget.port)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: lastRadio ?? l10n.usbPort_nameHint,
+          helperText: lastRadio == null
+              ? null
+              : l10n.usbPort_lastSeen(lastRadio),
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.common_cancel),
+        ),
+        if (widget.saved?.userName != null)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(''),
+            child: Text(l10n.common_clear),
+          ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(l10n.common_save),
+        ),
+      ],
+    );
   }
 }

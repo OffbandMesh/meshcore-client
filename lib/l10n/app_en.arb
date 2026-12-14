@@ -135,6 +135,23 @@
       }
     }
   },
+  "usbPort_lastSeen": "Last seen: {name}",
+  "@usbPort_lastSeen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "usbPort_rename": "Name {port}",
+  "@usbPort_rename": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "usbPort_nameHint": "For example, RAK4630 on my desk",
   "tcpHistory_title": "Recent addresses",
   "tcpHistory_remove": "Remove {address}",
   "@tcpHistory_remove": {
