@@ -610,6 +610,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach {deviceName}'**
   String scanner_reconnectGaveUp(String deviceName);
 
+  /// No description provided for @tcpHistory_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent addresses'**
+  String get tcpHistory_title;
+
+  /// No description provided for @tcpHistory_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {address}'**
+  String tcpHistory_remove(String address);
+
   /// No description provided for @lastRadio_title.
   ///
   /// In en, this message translates to:
