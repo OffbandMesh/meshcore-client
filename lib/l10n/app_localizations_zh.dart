@@ -263,6 +263,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String usbPort_lastSeen(String name) {
+    return 'Last seen: $name';
+  }
+
+  @override
+  String usbPort_rename(String port) {
+    return 'Name $port';
+  }
+
+  @override
+  String get usbPort_nameHint => 'For example, RAK4630 on my desk';
+
+  @override
   String get tcpHistory_title => 'Recent addresses';
 
   @override

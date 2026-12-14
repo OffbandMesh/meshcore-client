@@ -610,6 +610,24 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach {deviceName}'**
   String scanner_reconnectGaveUp(String deviceName);
 
+  /// No description provided for @usbPort_lastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen: {name}'**
+  String usbPort_lastSeen(String name);
+
+  /// No description provided for @usbPort_rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Name {port}'**
+  String usbPort_rename(String port);
+
+  /// No description provided for @usbPort_nameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, RAK4630 on my desk'**
+  String get usbPort_nameHint;
+
   /// No description provided for @tcpHistory_title.
   ///
   /// In en, this message translates to:
