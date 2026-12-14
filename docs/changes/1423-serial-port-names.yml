@@ -1,0 +1,11 @@
+schema_version: 1
+issue: 1423
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: >-
+  The USB screen shows the radio last seen on each port ("Last seen:
+  RAK4630"), and a port can be given the user's own name, which replaces it;
+  Clear brings the radio's name back. Ports are keyed by their name. Native
+  only; web ports can't be named. New user-facing strings. The
+  getting-started guide's USB bullet gains all of this.
