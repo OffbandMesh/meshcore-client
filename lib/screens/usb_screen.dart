@@ -16,7 +16,11 @@ import 'scanner_screen.dart';
 import 'tcp_screen.dart';
 
 class UsbScreen extends StatefulWidget {
-  const UsbScreen({super.key});
+  /// When set, the screen connects to this port as soon as it lists it: the
+  /// last-radio card's Reconnect (#1421).
+  final String? reconnectPort;
+
+  const UsbScreen({super.key, this.reconnectPort});
 
   @override
   State<UsbScreen> createState() => _UsbScreenState();
@@ -27,6 +31,7 @@ class _UsbScreenState extends State<UsbScreen> {
   bool _isLoadingPorts = true;
   bool _navigatedToChannels = false;
   bool _didScheduleInitialLoad = false;
+  bool _reconnectTried = false;
   Timer? _hotPlugTimer;
   late final MeshCoreConnector _connector;
   late final VoidCallback _connectionListener;
@@ -354,6 +359,7 @@ class _UsbScreenState extends State<UsbScreen> {
           ..addAll(ports);
         _isLoadingPorts = false;
       });
+      _reconnectSavedPort(ports);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -362,6 +368,27 @@ class _UsbScreenState extends State<UsbScreen> {
       });
       _showError(error);
     }
+  }
+
+  /// Once, on the first listing: connect to the saved port if it is there,
+  /// otherwise say so and leave the list to choose from. Never opens a port
+  /// that isn't listed.
+  void _reconnectSavedPort(List<String> ports) {
+    final saved = widget.reconnectPort;
+    if (saved == null || _reconnectTried) return;
+    _reconnectTried = true;
+    final match = ports
+        .where((p) => normalizeUsbPortName(p) == saved)
+        .firstOrNull;
+    if (match != null) {
+      unawaited(_connectPort(match));
+      return;
+    }
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.lastRadio_portMissingOnOpen(saved)),
+      persist: true,
+    );
   }
 
   Future<void> _connectPort(String port) async {

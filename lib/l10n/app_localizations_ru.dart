@@ -277,6 +277,28 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get lastRadio_title => 'Last connected radio';
+
+  @override
+  String get lastRadio_reconnect => 'Reconnect';
+
+  @override
+  String get lastRadio_forget => 'Forget';
+
+  @override
+  String get lastRadio_choosePort => 'Choose port';
+
+  @override
+  String lastRadio_portMissing(String port) {
+    return '$port isn\'t plugged in';
+  }
+
+  @override
+  String lastRadio_portMissingOnOpen(String port) {
+    return '$port isn\'t plugged in. Choose a port.';
+  }
+
+  @override
   String get connectBusy =>
       'Busy with another connection. Try again in a moment.';
 

@@ -14,7 +14,12 @@ import 'channels_screen.dart';
 import 'usb_screen.dart';
 
 class TcpScreen extends StatefulWidget {
-  const TcpScreen({super.key});
+  /// When set, the screen fills in this address and connects at once: the
+  /// last-radio card's Reconnect (#1421).
+  final String? reconnectHost;
+  final int? reconnectPort;
+
+  const TcpScreen({super.key, this.reconnectHost, this.reconnectPort});
 
   @override
   State<TcpScreen> createState() => _TcpScreenState();
@@ -30,14 +35,24 @@ class _TcpScreenState extends State<TcpScreen> {
   @override
   void initState() {
     super.initState();
+    final settings = context.read<AppSettingsService>().settings;
+    final reconnecting =
+        widget.reconnectHost != null && widget.reconnectPort != null;
     _hostController = TextEditingController(
-      text: context.read<AppSettingsService>().settings.tcpServerAddress,
+      text: reconnecting ? widget.reconnectHost : settings.tcpServerAddress,
     );
     _portController = TextEditingController(
-      text: context.read<AppSettingsService>().settings.tcpServerPort > 0
-          ? context.read<AppSettingsService>().settings.tcpServerPort.toString()
+      text: reconnecting
+          ? widget.reconnectPort.toString()
+          : settings.tcpServerPort > 0
+          ? settings.tcpServerPort.toString()
           : '',
     );
+    if (reconnecting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_connectTcp());
+      });
+    }
     _connector = context.read<MeshCoreConnector>();
 
     _connectionListener = () {
