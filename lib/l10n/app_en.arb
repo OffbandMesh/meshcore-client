@@ -135,6 +135,26 @@
       }
     }
   },
+  "lastRadio_title": "Last connected radio",
+  "lastRadio_reconnect": "Reconnect",
+  "lastRadio_forget": "Forget",
+  "lastRadio_choosePort": "Choose port",
+  "lastRadio_portMissing": "{port} isn't plugged in",
+  "@lastRadio_portMissing": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "lastRadio_portMissingOnOpen": "{port} isn't plugged in. Choose a port.",
+  "@lastRadio_portMissingOnOpen": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
   "connectBusy": "Busy with another connection. Try again in a moment.",
   "scanner_connectedTo": "Connected to {deviceName}",
   "@scanner_connectedTo": {
