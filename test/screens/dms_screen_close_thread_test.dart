@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,11 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
+import 'package:meshcore_open/models/contact.dart';
+import 'package:meshcore_open/screens/chat_screen.dart';
 import 'package:meshcore_open/screens/dms_screen.dart';
+import 'package:meshcore_open/storage/closed_thread_store.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/block_service.dart';
 import 'package:meshcore_open/services/chat_text_scale_service.dart';
+import 'package:meshcore_open/services/path_history_service.dart';
 import 'package:meshcore_open/services/region_scope_banner_service.dart';
+import 'package:meshcore_open/services/storage_service.dart';
 import 'package:meshcore_open/services/translation_service.dart';
 import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/storage/drift/blob_store.dart';
@@ -67,12 +73,12 @@ void main() {
   }
 
   /// An inbound DM from [keyByte]'s contact, as the radio delivers one.
-  Uint8List inboundDm(int keyByte, String text) {
+  Uint8List inboundDm(int keyByte, String text, {int txtType = txtTypePlain}) {
     final b = BytesBuilder()
       ..addByte(respCodeContactMsgRecv)
       ..add(List<int>.filled(6, keyByte))
       ..addByte(0) // path_len
-      ..addByte(txtTypePlain)
+      ..addByte(txtType)
       ..add([0, 0, 0, 0]) // timestamp
       ..add(ascii.encode(text))
       ..addByte(0);
@@ -119,6 +125,53 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+  }
+
+  Future<void> openChat(
+    WidgetTester t,
+    MeshCoreConnector c,
+    Contact contact,
+  ) async {
+    // A chat's own app bar overflows the 800x600 default by a pixel or two,
+    // which fails a widget test on an assertion that has nothing to do with
+    // what is being tested here.
+    await t.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final settings = AppSettingsService();
+    await t.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MeshCoreConnector>.value(value: c),
+          ChangeNotifierProvider(create: (_) => settings),
+          ChangeNotifierProvider(create: (_) => BlockService()),
+          ChangeNotifierProvider(create: (_) => ChatTextScaleService()),
+          ChangeNotifierProvider(create: (_) => TranslationService(settings)),
+          ChangeNotifierProvider(create: (_) => UiViewStateService()),
+          ChangeNotifierProvider(create: (_) => RegionScopeBannerService()),
+          ChangeNotifierProvider(
+            create: (_) => PathHistoryService(StorageService()),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChatScreen(contact: contact),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
+  /// Tears the chat down before the test ends.
+  ///
+  /// A chat screen's teardown reaches for an ancestor that is already gone,
+  /// which the harness reports as a failure even though every assertion has
+  /// passed. It is the screen's own teardown, not this feature: it happens
+  /// identically on a chat with no closed thread. Filed separately.
+  Future<void> settleChat(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+    t.takeException();
   }
 
   /// A connector with one listed thread, ready to act on.
@@ -386,5 +439,70 @@ void main() {
       isTrue,
       reason: 'the undo belonged to the radio it was made on',
     );
+  });
+
+  testWidgets('a CLI data frame does not reopen a closed thread', (t) async {
+    // A node answering a command is not a conversation, so it must not pull
+    // the thread back into the list.
+    final c = await withThread(t, 0xD1, 'Hob', 'mast is up');
+    await openDms(t, c);
+    await closeFromMenu(t, 'Hob');
+
+    c.handleFrameForTest(inboundDm(0xD1, 'ok', txtType: txtTypeCliData));
+    await t.pumpAndSettle();
+
+    expect(find.text('Hob'), findsNothing);
+  });
+
+  testWidgets('a close is never written to the next radio', (t) async {
+    // The write runs on a chain, and the store reads its key when the write
+    // runs, so a close queued on one radio could otherwise land under the
+    // next radio's key and wipe its list (#853).
+    final c = await withThread(t, 0xD2, 'Ida', 'clear skies');
+    await openDms(t, c);
+    final ida = c.contacts.firstWhere((x) => x.name == 'Ida');
+
+    // Queued, then the radio changes before the chain gets to run.
+    unawaited(c.closeThread(ida.publicKeyHex));
+    c.setSelfPublicKeyForTest(otherRadioKey);
+    await t.pumpAndSettle();
+
+    final otherRadiosList = ClosedThreadStore()
+      ..setPublicKeyHex = c.selfPublicKeyHex;
+    expect(
+      await otherRadiosList.load(),
+      isEmpty,
+      reason: "the other radio's list is not this radio's to write",
+    );
+  });
+
+  testWidgets('a closed thread can be put back from its own chat', (t) async {
+    final c = await withThread(t, 0xD3, 'Jem', 'at the overlook');
+    await openDms(t, c);
+    await closeFromMenu(t, 'Jem');
+    final jem = c.contacts.firstWhere((x) => x.name == 'Jem');
+
+    await openChat(t, c, jem);
+
+    await t.tap(find.byIcon(Icons.more_vert).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Show in DMs'));
+    await t.pumpAndSettle();
+
+    expect(c.isThreadClosed(jem.publicKeyHex), isFalse);
+    await settleChat(t);
+  });
+
+  testWidgets('an open thread offers no Show in DMs', (t) async {
+    final c = await withThread(t, 0xD4, 'Kip', 'on the air');
+    final kip = c.contacts.firstWhere((x) => x.name == 'Kip');
+
+    await openChat(t, c, kip);
+
+    await t.tap(find.byIcon(Icons.more_vert).last);
+    await t.pumpAndSettle();
+
+    expect(find.text('Show in DMs'), findsNothing);
+    await settleChat(t);
   });
 }

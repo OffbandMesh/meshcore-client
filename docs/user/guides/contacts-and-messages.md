@@ -68,8 +68,12 @@ and the chat still opens from the Contacts tab.
 
 A closed conversation comes back by itself as soon as there is a new message
 in it, whether you send one or they do. Opening it from Contacts to read old
-messages leaves it closed. **Undo** appears for a moment after you close one,
-in case you did not mean to.
+messages leaves it closed, and its chat menu then offers **Show in DMs** to
+put it back. **Undo** also appears for a moment after you close one, in case
+you did not mean to.
+
+Closing a conversation marks it read, so the unread badge never counts
+messages in a conversation that is not in the list.
 
 Closing is per radio: a conversation you closed on one radio is untouched on
 another. To remove the messages as well, open the chat and use **Clear message
