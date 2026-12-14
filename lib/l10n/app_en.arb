@@ -135,6 +135,15 @@
       }
     }
   },
+  "tcpHistory_title": "Recent addresses",
+  "tcpHistory_remove": "Remove {address}",
+  "@tcpHistory_remove": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "lastRadio_title": "Last connected radio",
   "lastRadio_reconnect": "Reconnect",
   "lastRadio_forget": "Forget",

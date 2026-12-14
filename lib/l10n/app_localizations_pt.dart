@@ -276,6 +276,14 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get tcpHistory_title => 'Recent addresses';
+
+  @override
+  String tcpHistory_remove(String address) {
+    return 'Remove $address';
+  }
+
+  @override
   String get lastRadio_title => 'Last connected radio';
 
   @override
