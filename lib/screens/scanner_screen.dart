@@ -7,11 +7,14 @@ import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
+import '../models/last_connection.dart';
 import '../services/linux_ble_error_classifier.dart';
 import '../utils/app_logger.dart';
+import '../utils/usb_port_labels.dart';
 import '../widgets/app_bar_title.dart';
 import '../widgets/battery_optimization_banner.dart';
 import '../widgets/device_tile.dart';
+import '../widgets/last_radio_card.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'channels_screen.dart';
 import 'settings/app_only_settings_screen.dart';
@@ -37,6 +40,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   late final VoidCallback _connectionListener;
   BluetoothAdapterState _bluetoothState = BluetoothAdapterState.unknown;
   late StreamSubscription<BluetoothAdapterState> _bluetoothStateSubscription;
+  bool _savedUsbPortMissing = false;
 
   @override
   void initState() {
@@ -47,6 +51,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
       if (_connector.state == MeshCoreConnectionState.disconnected) {
         _changedNavigation = false;
+        unawaited(_checkSavedUsbPort());
       } else if (_connector.state == MeshCoreConnectionState.connected &&
           isCurrentRoute &&
           !_routingIntoApp) {
@@ -65,6 +70,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
     };
 
     _connector.addListener(_connectionListener);
+    unawaited(_checkSavedUsbPort());
 
     _bluetoothStateSubscription = FlutterBluePlus.adapterState.listen(
       (state) {
@@ -173,6 +179,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
                   // Status bar
                   _buildStatusBar(context, connector),
+
+                  if (_offersLastRadio(connector))
+                    _buildLastRadioCard(context, connector),
 
                   // Device list
                   Expanded(child: _buildDeviceList(context, connector)),
@@ -311,10 +320,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
         connector.state == MeshCoreConnectionState.disconnected) {
       statusText = l10n.scanner_reconnectGaveUp(target);
       statusColor = Colors.red;
-      action = TextButton(
-        onPressed: connector.retryLastDevice,
-        child: Text(l10n.common_retry),
-      );
+      // The last-radio card's Reconnect is the one control when it shows, so
+      // there is never a Retry and a Reconnect side by side (#1421).
+      if (!_offersLastRadio(connector)) {
+        action = TextButton(
+          onPressed: connector.retryLastDevice,
+          child: Text(l10n.common_retry),
+        );
+      }
     }
 
     return Container(
@@ -337,21 +350,134 @@ class _ScannerScreenState extends State<ScannerScreen> {
     );
   }
 
+  /// Whether the saved radio can be offered here: there is one, nothing is
+  /// connected, and this platform has its transport (#1421).
+  bool _offersLastRadio(MeshCoreConnector connector) {
+    final record = connector.lastConnection;
+    if (record == null) return false;
+    if (connector.state == MeshCoreConnectionState.connected) return false;
+    return switch (record.transport) {
+      MeshCoreTransportType.bluetooth => true,
+      MeshCoreTransportType.tcp => !PlatformInfo.isWeb,
+      MeshCoreTransportType.usb => PlatformInfo.supportsUsbSerial,
+    };
+  }
+
+  /// Native only: the web lists only the ports the user has granted, by
+  /// label, so a saved port name can't be matched there.
+  bool get _checksUsbPorts => !PlatformInfo.isWeb;
+
+  Future<void> _checkSavedUsbPort() async {
+    final record = _connector.lastConnection;
+    if (record == null ||
+        record.transport != MeshCoreTransportType.usb ||
+        !_checksUsbPorts) {
+      return;
+    }
+    try {
+      final ports = await _connector.listUsbPorts();
+      final present = ports.map(normalizeUsbPortName).contains(record.deviceId);
+      if (mounted) setState(() => _savedUsbPortMissing = !present);
+    } catch (e) {
+      appLogger.warn('USB port check failed: $e', tag: 'ScannerScreen');
+      if (mounted) setState(() => _savedUsbPortMissing = false);
+    }
+  }
+
+  Widget _buildLastRadioCard(
+    BuildContext context,
+    MeshCoreConnector connector,
+  ) {
+    final record = connector.lastConnection!;
+    final busy =
+        connector.isAutoReconnecting ||
+        connector.state == MeshCoreConnectionState.connecting ||
+        connector.state == MeshCoreConnectionState.disconnecting;
+    final bluetoothOff =
+        record.transport == MeshCoreTransportType.bluetooth &&
+        _bluetoothState == BluetoothAdapterState.off;
+    return LastRadioCard(
+      record: record,
+      reconnectEnabled: !busy && !bluetoothOff,
+      portMissing:
+          record.transport == MeshCoreTransportType.usb && _savedUsbPortMissing,
+      onReconnect: () => _reconnectLastRadio(context, connector, record),
+      onForget: () => unawaited(connector.forgetLastConnection()),
+      onChoosePort: () => _openUsbScreen(),
+    );
+  }
+
+  void _reconnectLastRadio(
+    BuildContext context,
+    MeshCoreConnector connector,
+    LastConnection record,
+  ) {
+    appLogger.info(
+      'Reconnect to last radio over ${record.transport.name}',
+      tag: 'ScannerScreen',
+    );
+    switch (record.transport) {
+      case MeshCoreTransportType.bluetooth:
+        if (PlatformInfo.isWeb) {
+          // Chrome only connects to a device the user picks in its chooser.
+          unawaited(
+            connector.startScan().catchError((Object e) {
+              _reportScanFailure(e);
+            }),
+          );
+        } else {
+          unawaited(
+            _connectBleDevice(
+              context,
+              connector,
+              BluetoothDevice.fromId(record.deviceId!),
+              record.radioName,
+            ),
+          );
+        }
+      case MeshCoreTransportType.tcp:
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => TcpScreen(
+              reconnectHost: record.tcpHost,
+              reconnectPort: record.tcpPort,
+            ),
+          ),
+        );
+      case MeshCoreTransportType.usb:
+        _openUsbScreen(reconnectPort: _checksUsbPorts ? record.deviceId : null);
+    }
+  }
+
+  void _openUsbScreen({String? reconnectPort}) {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => UsbScreen(reconnectPort: reconnectPort),
+          ),
+        )
+        .then((_) => _checkSavedUsbPort());
+  }
+
   Widget _buildDeviceList(BuildContext context, MeshCoreConnector connector) {
     if (connector.scanResults.isEmpty) {
+      // Scrolls rather than overflowing when the last-radio card and large
+      // text leave it little room (#1421).
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.bluetooth, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              connector.state == MeshCoreConnectionState.scanning
-                  ? context.l10n.scanner_searchingDevices
-                  : context.l10n.scanner_tapToScan,
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.bluetooth, size: 64, color: Colors.grey[400]),
+              const SizedBox(height: 16),
+              Text(
+                connector.state == MeshCoreConnectionState.scanning
+                    ? context.l10n.scanner_searchingDevices
+                    : context.l10n.scanner_tapToScan,
+                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -413,13 +539,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
     BuildContext context,
     MeshCoreConnector connector,
     ScanResult result,
-  ) async {
+  ) {
     // Prefer the live advertised name over the cached platformName. (#189)
     final adv = result.advertisementData.advName;
     final name = adv.isNotEmpty ? adv : result.device.platformName;
+    return _connectBleDevice(context, connector, result.device, name);
+  }
+
+  Future<void> _connectBleDevice(
+    BuildContext context,
+    MeshCoreConnector connector,
+    BluetoothDevice device,
+    String name,
+  ) async {
     try {
       await connector.connect(
-        result.device,
+        device,
         displayName: name,
         linuxPairingPinProvider: PlatformInfo.isLinux
             ? () async {

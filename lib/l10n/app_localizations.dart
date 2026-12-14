@@ -610,6 +610,42 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach {deviceName}'**
   String scanner_reconnectGaveUp(String deviceName);
 
+  /// No description provided for @lastRadio_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Last connected radio'**
+  String get lastRadio_title;
+
+  /// No description provided for @lastRadio_reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get lastRadio_reconnect;
+
+  /// No description provided for @lastRadio_forget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get lastRadio_forget;
+
+  /// No description provided for @lastRadio_choosePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose port'**
+  String get lastRadio_choosePort;
+
+  /// No description provided for @lastRadio_portMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{port} isn\'t plugged in'**
+  String lastRadio_portMissing(String port);
+
+  /// No description provided for @lastRadio_portMissingOnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{port} isn\'t plugged in. Choose a port.'**
+  String lastRadio_portMissingOnOpen(String port);
+
   /// No description provided for @connectBusy.
   ///
   /// In en, this message translates to:
