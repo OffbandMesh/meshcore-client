@@ -189,6 +189,15 @@ void main() {
     return c;
   }
 
+  /// Waits out the top toast.
+  ///
+  /// It sits over the top of the list, so a second close has to wait for it
+  /// the way a user would.
+  Future<void> letToastPass(WidgetTester t) async {
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+  }
+
   /// Opens the menu on [name]'s row and picks Close.
   ///
   /// Scoped to the row: a bare `find.byType(PopupMenuButton)` is ambiguous as
@@ -235,6 +244,20 @@ void main() {
       later.getMessages(later.contacts.firstWhere((x) => x.name == 'Gus')),
       isNotEmpty,
     );
+  });
+
+  testWidgets('the close confirmation is the app top toast, not a snackbar', (
+    t,
+  ) async {
+    // Owner, 2026-12-13: "Toast/notification was at the bottom instead of the
+    // top like we have been doing. Inconsistent and not how I like it."
+    final c = await withThread(t, 0xE1, 'Nia', 'tower looks clear');
+    await openDms(t, c);
+
+    await closeFromMenu(t, 'Nia');
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Undo'), findsOneWidget);
   });
 
   testWidgets('undo puts the thread back', (t) async {
@@ -381,6 +404,7 @@ void main() {
     await openDms(t, c);
 
     await closeFromMenu(t, 'Cal');
+    await letToastPass(t);
     await closeFromMenu(t, 'Dot');
 
     final reconnected = await connect();

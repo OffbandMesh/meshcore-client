@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../connector/offband_dm_intro.dart';
+import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
@@ -14,6 +15,7 @@ import '../utils/dialog_utils.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_bar_title.dart' show AppBarTitle, FitAppBar;
 import '../widgets/app_shell.dart';
+import '../widgets/top_toast.dart';
 import '../widgets/contact_add_feedback.dart';
 import '../widgets/sync_progress_overlay.dart';
 import 'channels_screen.dart';
@@ -306,21 +308,33 @@ class _ThreadRow extends StatelessWidget {
     final connector = context.read<MeshCoreConnector>();
     final contactKeyHex = thread.contact.publicKeyHex;
     final radioKeyHex = connector.selfPublicKeyHex;
-    final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     unawaited(connector.closeThread(contactKeyHex));
-    messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(l10n.dms_threadClosed(thread.contact.name)),
-        action: SnackBarAction(
-          label: l10n.dms_threadClosedUndo,
-          onPressed: () => unawaited(
-            // A snackbar outlives the screen, so the undo says which radio it
-            // belongs to rather than writing to whichever is connected now.
-            connector.reopenThread(contactKeyHex, onRadioKeyHex: radioKeyHex),
+    // The app's own top toast, not a bottom snackbar: every other message in
+    // this app arrives at the top, and one of them arriving at the bottom
+    // reads as a different app talking.
+    showDismissibleSnackBar(
+      context,
+      content: Row(
+        children: [
+          Expanded(child: Text(l10n.dms_threadClosed(thread.contact.name))),
+          TextButton(
+            onPressed: () {
+              // The toast's own action has acted, so it goes.
+              TopToast.dismissCurrent();
+              unawaited(
+                // A toast outlives the screen, so the undo says which radio
+                // it belongs to rather than writing to whichever is connected
+                // now.
+                connector.reopenThread(
+                  contactKeyHex,
+                  onRadioKeyHex: radioKeyHex,
+                ),
+              );
+            },
+            child: Text(l10n.dms_threadClosedUndo),
           ),
-        ),
+        ],
       ),
     );
   }
