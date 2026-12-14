@@ -16,9 +16,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeConnector extends MeshCoreConnector {
   (String, int)? connected;
+  MeshCoreConnectionState fakeState = MeshCoreConnectionState.disconnected;
 
   @override
-  MeshCoreConnectionState get state => MeshCoreConnectionState.disconnected;
+  MeshCoreConnectionState get state => fakeState;
+
+  @override
+  MeshCoreTransportType get activeTransport => MeshCoreTransportType.tcp;
 
   @override
   Future<void> connectTcp({required String host, required int port}) async {
@@ -61,7 +65,13 @@ Future<AppLocalizations> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (connector.state == MeshCoreConnectionState.connecting) {
+    // The connecting spinner never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  } else {
+    await tester.pumpAndSettle();
+  }
   return AppLocalizations.of(tester.element(find.byType(TcpScreen)));
 }
 
@@ -127,6 +137,36 @@ void main() {
     expect(find.text('192.0.2.20:5000'), findsNothing);
     expect(find.text('192.0.2.10:5000'), findsOneWidget);
     expect(TcpHistoryStore.load().map((e) => e.host), ['192.0.2.10']);
+  });
+
+  testWidgets('while connecting, rows and their remove buttons are off', (
+    tester,
+  ) async {
+    final c = _FakeConnector()..fakeState = MeshCoreConnectionState.connecting;
+    final l10n = await _pump(
+      tester,
+      c,
+      prefs: {
+        'tcp_history': _history([('192.0.2.20', 5000, 'Shed')]),
+      },
+    );
+
+    final remove = find.byTooltip(l10n.tcpHistory_remove('192.0.2.20:5000'));
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(of: remove, matching: find.byType(IconButton)),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('192.0.2.20:5000'), warnIfMissed: false);
+    await tester.pump();
+    expect(c.connected, isNull);
+    expect(TcpHistoryStore.load(), hasLength(1));
+    c.fakeState = MeshCoreConnectionState.disconnected;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('the address saved before history existed is listed', (
