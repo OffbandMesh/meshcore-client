@@ -171,6 +171,39 @@ void main() {
     expect(afterRestart(), isNull);
   });
 
+  test('Forget right after a connect is not undone by its save', () async {
+    final c = MeshCoreConnector()..sendFrameOverrideForTest = (_) {};
+    c.beginHandshakeForTest(
+      MeshCoreTransportType.bluetooth,
+      bleDeviceId: 'C0:FF:EE:00:00:01',
+    );
+    c.handleFrameForTest(_selfInfo(keyByte: 0x5A, name: 'Strycher-T096'));
+    // No settle: the save is still queued when Forget runs.
+    await c.forgetLastConnection();
+    await settle();
+
+    expect(afterRestart(), isNull);
+  });
+
+  test(
+    'a read before storage is ready does not hide the saved radio',
+    () async {
+      await connectAndAnswer(
+        MeshCoreTransportType.bluetooth,
+        bleDeviceId: 'C0:FF:EE:00:00:01',
+      );
+      final saved = PrefsManager.instance.getString('last_connection');
+      SharedPreferences.setMockInitialValues({'last_connection': saved!});
+      PrefsManager.reset();
+
+      final c = MeshCoreConnector();
+      expect(c.lastConnection, isNull);
+
+      await PrefsManager.initialize();
+      expect(c.lastConnection?.deviceId, 'C0:FF:EE:00:00:01');
+    },
+  );
+
   test('a radio with no name is offered by its key prefix', () async {
     await connectAndAnswer(
       MeshCoreTransportType.bluetooth,

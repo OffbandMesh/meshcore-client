@@ -62,6 +62,7 @@ import '../storage/contact_settings_store.dart';
 import '../storage/closed_thread_store.dart';
 import '../storage/contact_store.dart';
 import '../storage/last_connection_store.dart';
+import '../storage/prefs_manager.dart';
 import '../storage/message_store.dart';
 import '../storage/non_radio_device_store.dart';
 import '../storage/radio_data_wipe.dart';
@@ -6180,6 +6181,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
   /// The radio to offer on launch, saved across restarts (#1421).
   LastConnection? get lastConnection {
+    // Read before storage is ready: answer "none" without latching it, so the
+    // saved radio still shows once storage is up.
+    if (!PrefsManager.isInitialized) return null;
     if (!_lastConnectionLoaded) {
       _lastConnection = LastConnectionStore.load();
       _lastConnectionLoaded = true;
@@ -6187,11 +6191,28 @@ class MeshCoreConnector extends ChangeNotifier {
     return _lastConnection;
   }
 
-  Future<void> forgetLastConnection() async {
+  /// Saves and clears run in order, so a Forget right after a connect can't
+  /// be undone by the connect's save landing late.
+  Future<void> _lastConnectionWrites = Future<void>.value();
+
+  Future<void> _queueLastConnectionWrite(Future<void> Function() write) {
+    return _lastConnectionWrites = _lastConnectionWrites.then((_) async {
+      try {
+        await write();
+      } catch (e) {
+        _appDebugLogService?.error(
+          'Last connection could not be stored: $e',
+          tag: 'Connector',
+        );
+      }
+    });
+  }
+
+  Future<void> forgetLastConnection() {
     _lastConnection = null;
     _lastConnectionLoaded = true;
     notifyListeners();
-    await LastConnectionStore.clear();
+    return _queueLastConnectionWrite(LastConnectionStore.clear);
   }
 
   /// Called once the radio has answered with its identity, so a link that
@@ -6223,16 +6244,9 @@ class MeshCoreConnector extends ChangeNotifier {
     }
     _lastConnection = record;
     _lastConnectionLoaded = true;
-    unawaited(() async {
-      try {
-        await LastConnectionStore.save(record);
-      } catch (e) {
-        _appDebugLogService?.error(
-          'Last connection could not be saved: $e',
-          tag: 'Connector',
-        );
-      }
-    }());
+    unawaited(
+      _queueLastConnectionWrite(() => LastConnectionStore.save(record)),
+    );
   }
 
   /// The status bar's Stop button: end an automatic retry now. (#997)

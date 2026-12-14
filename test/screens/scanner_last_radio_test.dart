@@ -317,6 +317,22 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('plugging the port in turns Reconnect back on', (tester) async {
+    final c = _FakeConnector()
+      ..saved = _record(MeshCoreTransportType.usb, deviceId: 'COM13')
+      ..ports = ['COM3 - Other - n/a'];
+    final l10n = await _pump(tester, c);
+    expect(_enabled(tester, l10n), isFalse);
+
+    c.ports = ['COM3 - Other - n/a', 'COM13 - USB Serial - n/a'];
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.lastRadio_portMissing('COM13')), findsNothing);
+    expect(_enabled(tester, l10n), isTrue);
+    await _unmount(tester);
+  });
+
   testWidgets('large text: the card lays out without overflow', (tester) async {
     tester.view.physicalSize = const Size(360 * 3, 780 * 3);
     tester.view.devicePixelRatio = 3;
