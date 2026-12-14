@@ -39,6 +39,15 @@ image can't be connected to directly; manage those from the app with a
     - On Windows, the scan lists only devices with a radio name, such as
       `MeshCore-` or `Offband-`.
 - **USB:** plug the radio in and choose its serial port.
+    - Each port shows the radio that last connected on it, such as
+      **COM13 · Last seen: RAK4630**. The app learns this the first time a
+      radio connects on a port, and updates it when a different one does.
+    - To give a port your own name, tap its pencil. Your name replaces the
+      radio's; **Clear** brings the radio's name back.
+    - If your computer gives the radio a different port after you replug it,
+      the old port keeps its label until another radio connects there.
+    - On the web, ports are listed by what Chrome calls them, so they can't
+      be named.
 - **TCP:** enter the host and port of a radio that is reachable over your
   network. Not available on the web.
     - Under **Recent addresses**, the TCP screen lists the last 10 addresses
