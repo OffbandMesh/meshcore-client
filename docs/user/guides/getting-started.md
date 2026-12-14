@@ -49,14 +49,22 @@ After a radio has connected once, the app's first screen shows it in a
 for Bluetooth, USB and TCP alike, and the card is still there the next time
 you open the app.
 
-- **Reconnect** connects to that radio again. The app doesn't connect by
-  itself, and it doesn't check first whether the radio is in range: if it
-  isn't, the connection fails and the card stays.
+- **Reconnect** connects to that radio again, at the address it last had. It
+  doesn't check first whether the radio is in range: if it isn't, the
+  connection fails, you see why, and the card stays.
+- **Reconnect automatically when the app opens:** tick this if you always or
+  mostly use the same radio. Each time the app opens, it tries that radio once
+  without you tapping anything. If it fails, you see why and can choose from
+  the connect screen. It's off until you tick it.
 - **Forget** removes the card until another radio connects.
 - On the web, Reconnect for a Bluetooth radio opens Chrome's device chooser,
-  because Chrome connects only to a device you pick there.
-- For a USB radio, the card says when its port isn't plugged in. Reconnect is
-  then off; **Choose port** opens the USB screen to pick one.
+  because Chrome connects only to a device you pick there. For the same
+  reason, the web can't reconnect a Bluetooth radio automatically.
+- For a USB radio, the card says when its port isn't plugged in. Reconnect
+  then opens the USB screen, which says so too and lists the ports that are
+  there.
+- You can always ignore the card and connect another way, with the buttons
+  at the bottom of the screen.
 - Reconnect is off while another connection is in progress.
 
 The card changes only when a radio actually answers, so a failed attempt

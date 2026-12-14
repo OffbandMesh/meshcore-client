@@ -628,11 +628,11 @@ abstract class AppLocalizations {
   /// **'Forget'**
   String get lastRadio_forget;
 
-  /// No description provided for @lastRadio_choosePort.
+  /// No description provided for @lastRadio_autoReconnect.
   ///
   /// In en, this message translates to:
-  /// **'Choose port'**
-  String get lastRadio_choosePort;
+  /// **'Reconnect automatically when the app opens'**
+  String get lastRadio_autoReconnect;
 
   /// No description provided for @lastRadio_portMissing.
   ///

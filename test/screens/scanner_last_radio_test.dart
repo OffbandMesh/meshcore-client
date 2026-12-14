@@ -1,6 +1,7 @@
 // #1421: the connect screen offers the radio last connected, on any
-// transport, with Reconnect and Forget. It only offers: it never connects by
-// itself, and Reconnect is off while another connection is in progress.
+// transport, with Reconnect and Forget. It connects by itself only when the
+// user ticked Reconnect automatically, and then once, at launch. Reconnect is
+// off while another connection is in progress.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
@@ -30,9 +31,20 @@ class _FakeConnector extends MeshCoreConnector {
   String? connectedUsb;
   int startScanCalls = 0;
   int forgetCalls = 0;
+  int bleConnectCalls = 0;
+  bool fakeAuto = false;
 
   @override
   LastConnection? get lastConnection => saved;
+
+  @override
+  bool get autoReconnectLastRadio => fakeAuto;
+
+  @override
+  Future<void> setAutoReconnectLastRadio(bool value) async {
+    fakeAuto = value;
+    notifyListeners();
+  }
 
   @override
   Future<void> forgetLastConnection() async {
@@ -64,6 +76,7 @@ class _FakeConnector extends MeshCoreConnector {
     String? displayName,
     Future<String?> Function()? linuxPairingPinProvider,
   }) async {
+    bleConnectCalls++;
     connectedBleId = device.remoteId.str;
     connectedBleName = displayName;
   }
@@ -128,7 +141,9 @@ Future<AppLocalizations> _pump(
     ),
   );
   await tester.pumpAndSettle();
-  return AppLocalizations.of(tester.element(find.byType(ScannerScreen)));
+  return AppLocalizations.of(
+    tester.element(find.byType(ScannerScreen, skipOffstage: false)),
+  );
 }
 
 Finder _reconnect(AppLocalizations l10n) => find.descendant(
@@ -179,7 +194,9 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('it never connects by itself', (tester) async {
+  testWidgets('with Reconnect automatically off, it never connects by itself', (
+    tester,
+  ) async {
     final c = _FakeConnector()
       ..saved = _record(
         MeshCoreTransportType.bluetooth,
@@ -299,37 +316,109 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('a USB port that is not plugged in says so, and opens nothing', (
+  testWidgets(
+    'a USB port that is not plugged in: Reconnect tries, warns, lets you pick',
+    (tester) async {
+      final c = _FakeConnector()
+        ..saved = _record(MeshCoreTransportType.usb, deviceId: 'COM13')
+        ..ports = ['COM3 - Other - n/a'];
+      final l10n = await _pump(tester, c);
+
+      expect(find.text(l10n.lastRadio_portMissing('COM13')), findsOneWidget);
+      expect(_enabled(tester, l10n), isTrue);
+
+      await tester.tap(_reconnect(l10n));
+      await tester.pumpAndSettle();
+      expect(find.byType(UsbScreen), findsOneWidget);
+      expect(
+        find.text(l10n.lastRadio_portMissingOnOpen('COM13')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('COM3'), findsWidgets);
+      expect(c.connectedUsb, isNull);
+      await _unmount(tester);
+    },
+  );
+
+  testWidgets('plugging the port in clears the not-plugged-in note', (
     tester,
   ) async {
     final c = _FakeConnector()
       ..saved = _record(MeshCoreTransportType.usb, deviceId: 'COM13')
       ..ports = ['COM3 - Other - n/a'];
     final l10n = await _pump(tester, c);
-
     expect(find.text(l10n.lastRadio_portMissing('COM13')), findsOneWidget);
-    expect(_enabled(tester, l10n), isFalse);
-
-    await tester.tap(find.text(l10n.lastRadio_choosePort));
-    await tester.pumpAndSettle();
-    expect(find.byType(UsbScreen), findsOneWidget);
-    expect(c.connectedUsb, isNull);
-    await _unmount(tester);
-  });
-
-  testWidgets('plugging the port in turns Reconnect back on', (tester) async {
-    final c = _FakeConnector()
-      ..saved = _record(MeshCoreTransportType.usb, deviceId: 'COM13')
-      ..ports = ['COM3 - Other - n/a'];
-    final l10n = await _pump(tester, c);
-    expect(_enabled(tester, l10n), isFalse);
 
     c.ports = ['COM3 - Other - n/a', 'COM13 - USB Serial - n/a'];
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.lastRadio_portMissing('COM13')), findsNothing);
-    expect(_enabled(tester, l10n), isTrue);
+    await _unmount(tester);
+  });
+
+  testWidgets('the checkbox turns Reconnect automatically on and off', (
+    tester,
+  ) async {
+    final c = _FakeConnector()
+      ..saved = _record(
+        MeshCoreTransportType.bluetooth,
+        deviceId: 'C0:FF:EE:00:00:01',
+      );
+    final l10n = await _pump(tester, c);
+    final box = find.widgetWithText(
+      CheckboxListTile,
+      l10n.lastRadio_autoReconnect,
+    );
+    expect(tester.widget<CheckboxListTile>(box).value, isFalse);
+
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+    expect(c.fakeAuto, isTrue);
+    expect(tester.widget<CheckboxListTile>(box).value, isTrue);
+    expect(c.bleConnectCalls, 0, reason: 'ticking it does not connect now');
+
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+    expect(c.fakeAuto, isFalse);
+    await _unmount(tester);
+  });
+
+  testWidgets('with it on, the app reconnects once when it opens', (
+    tester,
+  ) async {
+    final c = _FakeConnector()
+      ..saved = _record(
+        MeshCoreTransportType.bluetooth,
+        deviceId: 'C0:FF:EE:00:00:01',
+      )
+      ..fakeAuto = true;
+    await _pump(tester, c);
+    expect(c.bleConnectCalls, 1);
+    expect(c.connectedBleId, 'C0:FF:EE:00:00:01');
+
+    // The connect screen coming back (after a failure, say) doesn't retry.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pump(tester, c);
+    await tester.pump(const Duration(seconds: 5));
+    expect(c.bleConnectCalls, 1);
+    await _unmount(tester);
+  });
+
+  testWidgets('with it on and the USB port missing, it opens the USB screen '
+      'with the warning', (tester) async {
+    final c = _FakeConnector()
+      ..saved = _record(MeshCoreTransportType.usb, deviceId: 'COM15')
+      ..ports = ['COM13 - USB Serial - n/a']
+      ..fakeAuto = true;
+    final l10n = await _pump(tester, c);
+
+    expect(find.byType(UsbScreen), findsOneWidget);
+    expect(
+      find.text(l10n.lastRadio_portMissingOnOpen('COM15')),
+      findsOneWidget,
+    );
+    expect(c.connectedUsb, isNull);
     await _unmount(tester);
   });
 
@@ -342,7 +431,8 @@ void main() {
       ..ports = const [];
     final l10n = await _pump(tester, c, textScale: 2.0);
 
-    expect(find.text(l10n.lastRadio_choosePort), findsOneWidget);
+    expect(find.text(l10n.lastRadio_portMissing('COM13')), findsOneWidget);
+    expect(find.text(l10n.lastRadio_autoReconnect), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _unmount(tester);
   });
