@@ -295,7 +295,9 @@ class _UsbScreenState extends State<UsbScreen> {
         final title = saved?.userName ?? friendlyUsbPortName(port);
         final subtitle = [
           if (rawName != title && !isWebPort) rawName,
-          if (saved?.userName == null && saved?.lastRadio != null)
+          if (saved?.userName == null &&
+              saved?.lastRadio != null &&
+              saved?.lastRadio != title)
             l10n.usbPort_lastSeen(saved!.lastRadio!),
         ].join(' · ');
 
@@ -313,7 +315,11 @@ class _UsbScreenState extends State<UsbScreen> {
                 IconButton(
                   tooltip: l10n.usbPort_rename(rawName),
                   icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => _renamePort(rawName, saved),
+                  // A connect that finishes under the dialog would replace
+                  // the dialog, not this screen.
+                  onPressed: isConnecting
+                      ? null
+                      : () => _renamePort(rawName, saved),
                 ),
               ElevatedButton(
                 onPressed: isConnecting ? null : () => _connectPort(port),
@@ -364,6 +370,7 @@ class _UsbScreenState extends State<UsbScreen> {
         _ports
           ..clear()
           ..addAll(ports);
+        _portNames = UsbPortNameStore.load();
       });
     } catch (_) {
       // Silent, hot-plug failures are non-critical.
@@ -385,6 +392,7 @@ class _UsbScreenState extends State<UsbScreen> {
         _ports
           ..clear()
           ..addAll(ports);
+        _portNames = UsbPortNameStore.load();
         _isLoadingPorts = false;
       });
       _reconnectSavedPort(ports);

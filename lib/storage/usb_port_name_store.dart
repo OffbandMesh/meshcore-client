@@ -53,6 +53,12 @@ class UsbPortNameStore {
     }
   }
 
+  // The connector names a port while the USB screen may rename one. Each
+  // reads, changes and calls setString with no await in between, and
+  // SharedPreferences updates its cache synchronously inside setString, so
+  // the two can't interleave. Keep it that way: an await before _write would
+  // let one overwrite the other.
+
   static Future<void> rememberRadio(String port, String radioName) {
     final names = Map.of(load());
     names[port] = UsbPortName(

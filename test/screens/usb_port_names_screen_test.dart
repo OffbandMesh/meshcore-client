@@ -14,8 +14,13 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeConnector extends MeshCoreConnector {
+  MeshCoreConnectionState fakeState = MeshCoreConnectionState.disconnected;
+
   @override
-  MeshCoreConnectionState get state => MeshCoreConnectionState.disconnected;
+  MeshCoreConnectionState get state => fakeState;
+
+  @override
+  MeshCoreTransportType get activeTransport => MeshCoreTransportType.usb;
 
   @override
   Future<List<String>> listUsbPorts() async => const [
@@ -27,13 +32,14 @@ class _FakeConnector extends MeshCoreConnector {
 Future<AppLocalizations> _pump(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
+  _FakeConnector? connector,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   PrefsManager.reset();
   await PrefsManager.initialize();
   await tester.pumpWidget(
     ChangeNotifierProvider<MeshCoreConnector>.value(
-      value: _FakeConnector(),
+      value: connector ?? _FakeConnector(),
       child: MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -42,7 +48,13 @@ Future<AppLocalizations> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (connector?.fakeState == MeshCoreConnectionState.connecting) {
+    // The connecting spinner never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  } else {
+    await tester.pumpAndSettle();
+  }
   return AppLocalizations.of(tester.element(find.byType(UsbScreen)));
 }
 
@@ -64,8 +76,40 @@ void main() {
       },
     );
 
+    expect(find.text('USB Serial Device'), findsOneWidget);
     expect(find.text('COM13 · ${l10n.usbPort_lastSeen('RAK4630')}'), findsOne);
     expect(find.textContaining(l10n.usbPort_lastSeen('')), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('a radio named like the port description is not shown twice', (
+    tester,
+  ) async {
+    final l10n = await _pump(
+      tester,
+      prefs: {
+        'usb_port_names': _names({
+          'COM13': {'last_radio': 'USB Serial Device'},
+        }),
+      },
+    );
+
+    expect(find.text('USB Serial Device'), findsOneWidget);
+    expect(find.text('COM13'), findsOneWidget);
+    expect(find.textContaining(l10n.usbPort_lastSeen('')), findsNothing);
+    await _unmount(tester);
+  });
+
+  testWidgets('the pencil is off while connecting', (tester) async {
+    final c = _FakeConnector()..fakeState = MeshCoreConnectionState.connecting;
+    final l10n = await _pump(tester, connector: c);
+
+    final pencil = find.ancestor(
+      of: find.byTooltip(l10n.usbPort_rename('COM13')),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.widget<IconButton>(pencil).onPressed, isNull);
+    c.fakeState = MeshCoreConnectionState.disconnected;
     await _unmount(tester);
   });
 
@@ -116,6 +160,9 @@ void main() {
 
     expect(find.text('Desk RAK'), findsNothing);
     expect(find.text('COM13 · ${l10n.usbPort_lastSeen('RAK4630')}'), findsOne);
+    final stored = UsbPortNameStore.load()['COM13']!;
+    expect(stored.userName, isNull);
+    expect(stored.lastRadio, 'RAK4630');
     await _unmount(tester);
   });
 
