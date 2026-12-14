@@ -5318,6 +5318,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.';
 
   @override
+  String get chat_showInDms => 'Show in DMs';
+
+  @override
   String get dms_threadActions => 'Conversation options';
 
   @override
