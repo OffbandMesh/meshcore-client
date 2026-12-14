@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings_service.dart';
+import '../storage/tcp_history_store.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 import '../widgets/app_bar_title.dart';
@@ -31,11 +32,23 @@ class _TcpScreenState extends State<TcpScreen> {
   late final MeshCoreConnector _connector;
   late final VoidCallback _connectionListener;
   bool _navigatedToChannels = false;
+  List<TcpHistoryEntry> _history = const [];
+
+  Future<void> _loadHistory(String savedHost, int savedPort) async {
+    try {
+      await TcpHistoryStore.seedIfEmpty(savedHost, savedPort);
+    } catch (e) {
+      appLogger.warn('TCP history seed failed: $e', tag: 'TcpScreen');
+    }
+    final history = TcpHistoryStore.load();
+    if (mounted) setState(() => _history = history);
+  }
 
   @override
   void initState() {
     super.initState();
     final settings = context.read<AppSettingsService>().settings;
+    unawaited(_loadHistory(settings.tcpServerAddress, settings.tcpServerPort));
     final reconnecting =
         widget.reconnectHost != null && widget.reconnectPort != null;
     _hostController = TextEditingController(
@@ -117,10 +130,9 @@ class _TcpScreenState extends State<TcpScreen> {
             return Column(
               children: [
                 _buildStatusBar(context, connector),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
                     children: [
                       TextField(
                         controller: _hostController,
@@ -162,6 +174,15 @@ class _TcpScreenState extends State<TcpScreen> {
                               : context.l10n.common_connect,
                         ),
                       ),
+                      if (_history.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Text(
+                          context.l10n.tcpHistory_title,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        for (final entry in _history)
+                          _buildHistoryTile(context, entry, isButtonDisabled),
+                      ],
                     ],
                   ),
                 ),
@@ -204,6 +225,37 @@ class _TcpScreenState extends State<TcpScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryTile(
+    BuildContext context,
+    TcpHistoryEntry entry,
+    bool disabled,
+  ) {
+    final address = '${entry.host}:${entry.port}';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.history),
+      title: Text(address),
+      subtitle: entry.radioName.isEmpty ? null : Text(entry.radioName),
+      enabled: !disabled,
+      onTap: () {
+        _hostController.text = entry.host;
+        _portController.text = entry.port.toString();
+        unawaited(_connectTcp());
+      },
+      trailing: IconButton(
+        tooltip: context.l10n.tcpHistory_remove(address),
+        icon: const Icon(Icons.close),
+        onPressed: () async {
+          final remaining = await TcpHistoryStore.remove(
+            entry.host,
+            entry.port,
+          );
+          if (mounted) setState(() => _history = remaining);
+        },
       ),
     );
   }
