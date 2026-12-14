@@ -41,6 +41,10 @@ image can't be connected to directly; manage those from the app with a
 - **USB:** plug the radio in and choose its serial port.
 - **TCP:** enter the host and port of a radio that is reachable over your
   network. Not available on the web.
+    - Under **Recent addresses**, the TCP screen lists the last 10 addresses
+      a radio answered on, newest first, with that radio's name. Tap one to
+      connect to it again; tap its **X** to remove it from the list.
+    - An address that never reached a radio isn't added.
 
 ### Reconnect to your last radio
 

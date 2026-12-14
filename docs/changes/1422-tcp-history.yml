@@ -1,0 +1,10 @@
+schema_version: 1
+issue: 1422
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: >-
+  The TCP screen lists the last 10 addresses a radio answered on, newest
+  first, with the radio's name; tap to connect, X to remove. The single
+  address saved before this carries over as the first entry. New user-facing
+  strings. The getting-started guide's TCP bullet gains the list.
