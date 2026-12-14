@@ -137,6 +137,17 @@ void main() {
     expect(UsbPortNameStore.load(), isEmpty);
   });
 
+  test('a rename and a connect at the same moment both land', () async {
+    await Future.wait([
+      UsbPortNameStore.rememberRadio('COM13', 'RAK4630'),
+      UsbPortNameStore.setUserName('COM15', 'Relay'),
+    ]);
+
+    final names = UsbPortNameStore.load();
+    expect(names['COM13']?.lastRadio, 'RAK4630');
+    expect(names['COM15']?.userName, 'Relay');
+  });
+
   test('an unreadable list is empty, not a crash', () async {
     SharedPreferences.setMockInitialValues({'usb_port_names': '{"COM13":'});
     PrefsManager.reset();
