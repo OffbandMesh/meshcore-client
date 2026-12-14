@@ -623,6 +623,27 @@ class MeshCoreConnector extends ChangeNotifier {
   final Set<String> _closedThreads = {};
   final ClosedThreadStore _closedThreadStore = ClosedThreadStore();
 
+  /// Every closed-thread write, in order, starting with the connect-time read.
+  ///
+  /// Two things made a plain `save` lose data. A close while the read was
+  /// still in flight wrote a set the read had not merged into yet, dropping
+  /// every thread already closed on disk. And two closes in a row raced, so
+  /// whichever write finished last won even if it carried the older set.
+  /// Chaining fixes both: each write waits for the one before it, and the set
+  /// is serialized when the write runs, not when it was asked for (#1425).
+  Future<void> _closedThreadWrites = Future<void>.value();
+
+  Future<void> _persistClosedThreads() {
+    _closedThreadWrites = _closedThreadWrites
+        .then((_) async {
+          await _closedThreadStore.save(Set<String>.from(_closedThreads));
+        })
+        .catchError((Object e) {
+          appLogger.warn('Could not save the closed threads: $e');
+        });
+    return _closedThreadWrites;
+  }
+
   /// Keys announced but not yet put in front of the user inside the app.
   ///
   /// Deliberately in arrival order and deliberately not a Set: the banner is
@@ -3173,17 +3194,31 @@ class MeshCoreConnector extends ChangeNotifier {
       _closedThreads.contains(contactKeyHex);
 
   /// Closes a thread off the DMs list, keeping every message.
+  ///
+  /// Also marks it read. An unread count on a thread that is no longer in the
+  /// list would keep the DMs badge pointing at something the user cannot
+  /// reach from there.
   Future<void> closeThread(String contactKeyHex) async {
     if (!_closedThreads.add(contactKeyHex)) return;
+    markContactRead(contactKeyHex);
     notifyListeners();
-    await _closedThreadStore.save(_closedThreads);
+    await _persistClosedThreads();
   }
 
-  /// Puts a closed thread back in the list, for an explicit undo.
-  Future<void> reopenThread(String contactKeyHex) async {
+  /// Puts a closed thread back in the list.
+  ///
+  /// [onRadioKeyHex] pins the call to the radio it was made on: an undo lives
+  /// in a snackbar that outlives the screen, so it can be tapped after a
+  /// disconnect or a switch, and reopening a thread on a radio the user never
+  /// closed it on is a write to the wrong radio's list.
+  Future<void> reopenThread(
+    String contactKeyHex, {
+    String? onRadioKeyHex,
+  }) async {
+    if (onRadioKeyHex != null && onRadioKeyHex != selfPublicKeyHex) return;
     if (!_closedThreads.remove(contactKeyHex)) return;
     notifyListeners();
-    await _closedThreadStore.save(_closedThreads);
+    await _persistClosedThreads();
   }
 
   Future<void> deleteMessage(Message message) async {
@@ -4923,7 +4958,7 @@ class MeshCoreConnector extends ChangeNotifier {
     );
     _closedThreadStore.setPublicKeyHex = selfPublicKeyHex;
     _closedThreads.clear();
-    unawaited(_closedThreadStore.load().then(_closedThreads.addAll));
+    _closedThreadWrites = _closedThreadStore.load().then(_closedThreads.addAll);
     _channelMessageStore.channelPskResolver = (index) =>
         _findChannelByIndex(index)?.pskHex;
   }
@@ -10728,7 +10763,7 @@ class MeshCoreConnector extends ChangeNotifier {
     // reason above, then merged so a close made while it is in flight stands.
     _closedThreadStore.setPublicKeyHex = selfPublicKeyHex;
     _closedThreads.clear();
-    unawaited(_closedThreadStore.load().then(_closedThreads.addAll));
+    _closedThreadWrites = _closedThreadStore.load().then(_closedThreads.addAll);
     // Discovered contacts are what THIS radio heard; scope them per radio so
     // they don't bleed across radios on one host (#754). The startup load that
     // follows clears and reloads the in-memory list from this radio's key.
@@ -12961,7 +12996,7 @@ class MeshCoreConnector extends ChangeNotifier {
     // here, which is what lets a closed thread stay closed while its chat is
     // read from Contacts (#1425).
     if (_closedThreads.remove(pubKeyHex)) {
-      unawaited(_closedThreadStore.save(_closedThreads));
+      unawaited(_persistClosedThreads());
     }
     _conversations.putIfAbsent(pubKeyHex, () => []);
     final messages = _conversations[pubKeyHex]!;
@@ -14268,7 +14303,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _conversationPreviews.clear();
     // Every thread is gone, so no flag is left to hide one (#1425).
     _closedThreads.clear();
-    unawaited(_closedThreadStore.clear());
+    unawaited(_persistClosedThreads());
     notifyListeners();
     final int removed;
     try {

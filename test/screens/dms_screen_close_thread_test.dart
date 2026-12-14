@@ -136,9 +136,18 @@ void main() {
     return c;
   }
 
-  /// Opens the row's menu and picks Close.
-  Future<void> closeFromMenu(WidgetTester t) async {
-    await t.tap(find.byType(PopupMenuButton<String>));
+  /// Opens the menu on [name]'s row and picks Close.
+  ///
+  /// Scoped to the row: a bare `find.byType(PopupMenuButton)` is ambiguous as
+  /// soon as the list holds two threads, which is exactly the case worth
+  /// testing.
+  Future<void> closeFromMenu(WidgetTester t, String name) async {
+    await t.tap(
+      find.descendant(
+        of: find.ancestor(of: find.text(name), matching: find.byType(ListTile)),
+        matching: find.byType(PopupMenuButton<String>),
+      ),
+    );
     await t.pumpAndSettle();
     await t.tap(find.text('Close conversation'));
     await t.pumpAndSettle();
@@ -151,7 +160,7 @@ void main() {
     await openDms(t, c);
     expect(find.text('Fay'), findsOneWidget, reason: 'precondition');
 
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Fay');
 
     expect(find.text('Fay'), findsNothing);
   });
@@ -159,7 +168,7 @@ void main() {
   testWidgets('the messages survive the close', (t) async {
     final c = await withThread(t, 0x22, 'Gus', 'bring the long coax');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Gus');
 
     final gus = c.contacts.firstWhere((x) => x.name == 'Gus');
     expect(c.getMessages(gus).single.text, 'bring the long coax');
@@ -178,7 +187,7 @@ void main() {
   testWidgets('undo puts the thread back', (t) async {
     final c = await withThread(t, 0x33, 'Hal', 'see you at the summit');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Hal');
     expect(find.text('Hal'), findsNothing, reason: 'precondition');
 
     await t.tap(find.text('Undo'));
@@ -190,7 +199,7 @@ void main() {
   testWidgets('an incoming message reopens a closed thread', (t) async {
     final c = await withThread(t, 0x44, 'Ivy', 'on my way');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Ivy');
     expect(find.text('Ivy'), findsNothing, reason: 'precondition');
 
     c.handleFrameForTest(inboundDm(0x44, 'running late'));
@@ -202,7 +211,7 @@ void main() {
   testWidgets('sending again reopens a closed thread', (t) async {
     final c = await withThread(t, 0x55, 'Jo', 'got it');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Jo');
     expect(find.text('Jo'), findsNothing, reason: 'precondition');
 
     await c.sendMessage(
@@ -219,7 +228,7 @@ void main() {
     // Contacts, and reading it leaves the thread closed.
     final c = await withThread(t, 0x66, 'Kai', 'spare battery packed');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Kai');
 
     final kai = c.contacts.firstWhere((x) => x.name == 'Kai');
     await c.loadOlderMessages(kai.publicKeyHex);
@@ -231,7 +240,7 @@ void main() {
   testWidgets('a close on one radio does not close it on another', (t) async {
     final c = await withThread(t, 0x77, 'Lee', 'antenna swapped');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Lee');
     expect(find.text('Lee'), findsNothing, reason: 'precondition');
 
     // Same contact, different radio: the flag is scoped per radio like every
@@ -250,12 +259,132 @@ void main() {
   testWidgets('a closed thread is still closed after a reconnect', (t) async {
     final c = await withThread(t, 0x88, 'Mia', 'heading out');
     await openDms(t, c);
-    await closeFromMenu(t);
+    await closeFromMenu(t, 'Mia');
 
     final reconnected = await connect();
     syncContact(reconnected, 0x88, 'Mia');
     await openDms(t, reconnected);
 
     expect(find.text('Mia'), findsNothing);
+  });
+
+  testWidgets('closing an unread thread does not strand its badge', (t) async {
+    // A count on a thread that is no longer in the list would leave the DMs
+    // badge pointing at something the user cannot reach from there.
+    final c = await connect();
+    // The unread getters report 0 until this has run, as on a real connect.
+    await c.loadUnreadState();
+    syncContact(c, 0x99, 'Ned');
+    await t.pumpAndSettle();
+    c.handleFrameForTest(inboundDm(0x99, 'you around?'));
+    await t.pumpAndSettle();
+    final ned = c.contacts.firstWhere((x) => x.name == 'Ned');
+    expect(
+      c.getUnreadCountForContact(ned),
+      greaterThan(0),
+      reason: 'precondition',
+    );
+
+    await openDms(t, c);
+    await closeFromMenu(t, 'Ned');
+
+    expect(find.text('Ned'), findsNothing);
+    expect(c.getUnreadCountForContact(ned), 0);
+  });
+
+  testWidgets('closing one thread leaves the others listed', (t) async {
+    final c = await connect();
+    syncContact(c, 0xA1, 'Ada');
+    syncContact(c, 0xA2, 'Bea');
+    await t.pumpAndSettle();
+    for (final name in ['Ada', 'Bea']) {
+      await c.sendMessage(
+        c.contacts.firstWhere((x) => x.name == name),
+        'see you there',
+      );
+    }
+    await openDms(t, c);
+
+    await closeFromMenu(t, 'Ada');
+
+    expect(find.text('Ada'), findsNothing);
+    expect(find.text('Bea'), findsOneWidget);
+  });
+
+  testWidgets('two closes in a row both survive a reconnect', (t) async {
+    // The write chain's reason for existing: a plain save serialized the set
+    // as it was when the close was asked for, so the slower write won and
+    // dropped the other thread.
+    final c = await connect();
+    syncContact(c, 0xB1, 'Cal');
+    syncContact(c, 0xB2, 'Dot');
+    await t.pumpAndSettle();
+    for (final name in ['Cal', 'Dot']) {
+      await c.sendMessage(
+        c.contacts.firstWhere((x) => x.name == name),
+        'bringing the mast',
+      );
+    }
+    await openDms(t, c);
+
+    await closeFromMenu(t, 'Cal');
+    await closeFromMenu(t, 'Dot');
+
+    final reconnected = await connect();
+    syncContact(reconnected, 0xB1, 'Cal');
+    syncContact(reconnected, 0xB2, 'Dot');
+    await openDms(t, reconnected);
+
+    expect(find.text('Cal'), findsNothing);
+    expect(find.text('Dot'), findsNothing);
+  });
+
+  testWidgets('removing the contact clears its closed flag', (t) async {
+    final c = await withThread(t, 0xC1, 'Eve', 'all set');
+    await openDms(t, c);
+    await closeFromMenu(t, 'Eve');
+    final eve = c.contacts.firstWhere((x) => x.name == 'Eve');
+    expect(c.isThreadClosed(eve.publicKeyHex), isTrue, reason: 'precondition');
+
+    await c.removeContact(eve);
+    await t.pumpAndSettle();
+
+    expect(
+      c.isThreadClosed(eve.publicKeyHex),
+      isFalse,
+      reason: 'no contact, no thread to keep closed',
+    );
+  });
+
+  testWidgets('wiping this radio history clears every closed flag', (t) async {
+    final c = await withThread(t, 0xC2, 'Fia', 'on the ridge');
+    await openDms(t, c);
+    await closeFromMenu(t, 'Fia');
+    final fia = c.contacts.firstWhere((x) => x.name == 'Fia');
+    expect(c.isThreadClosed(fia.publicKeyHex), isTrue, reason: 'precondition');
+
+    await c.deleteMessageHistoryForThisRadio();
+    await t.pumpAndSettle();
+
+    expect(c.isThreadClosed(fia.publicKeyHex), isFalse);
+  });
+
+  testWidgets('an undo tapped after a radio change does nothing', (t) async {
+    // The snackbar outlives the screen, so the undo is pinned to the radio it
+    // was made on rather than writing to whichever is connected now.
+    final c = await withThread(t, 0xC3, 'Gil', 'heading down');
+    await openDms(t, c);
+    await closeFromMenu(t, 'Gil');
+    final gil = c.contacts.firstWhere((x) => x.name == 'Gil');
+
+    c.setSelfPublicKeyForTest(otherRadioKey);
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+
+    expect(
+      c.isThreadClosed(gil.publicKeyHex),
+      isTrue,
+      reason: 'the undo belonged to the radio it was made on',
+    );
   });
 }

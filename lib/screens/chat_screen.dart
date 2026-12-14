@@ -319,6 +319,14 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     );
                   }
+                  if (value == 'showInDms') {
+                    // Reading a closed thread leaves it closed, so without
+                    // this the only ways back are the undo snackbar and a
+                    // message the user does not control (#1425).
+                    unawaited(
+                      connector.reopenThread(widget.contact.publicKeyHex),
+                    );
+                  }
                   if (value == 'clearChat') {
                     // #1163: a red confirm, then a real delete. This used to
                     // empty the screen only; the history came back on reload.
@@ -351,6 +359,17 @@ class _ChatScreenState extends State<ChatScreen> {
                     widget.contact.publicKeyHex,
                   );
                   return [
+                    if (connector.isThreadClosed(widget.contact.publicKeyHex))
+                      PopupMenuItem(
+                        value: 'showInDms',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.inbox_outlined, size: 20),
+                            const SizedBox(width: 12),
+                            Text(context.l10n.chat_showInDms),
+                          ],
+                        ),
+                      ),
                     PopupMenuItem(
                       value: 'info',
                       child: Row(

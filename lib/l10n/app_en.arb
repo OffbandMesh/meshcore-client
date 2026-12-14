@@ -3245,6 +3245,10 @@
   "@dms_empty": {
     "description": "Empty state for the DMs conversation list (#1407)."
   },
+  "chat_showInDms": "Show in DMs",
+  "@chat_showInDms": {
+    "description": "Chat menu item that puts a closed conversation back in the DMs list (#1425)."
+  },
   "dms_threadActions": "Conversation options",
   "@dms_threadActions": {
     "description": "Tooltip on the per-conversation menu button in the DMs list (#1425)."
