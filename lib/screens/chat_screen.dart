@@ -100,6 +100,11 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       final connector = context.read<MeshCoreConnector>();
       _openedOnRadioKeyHex = connector.selfPublicKeyHex;
+      // The history may not be in memory yet: it is read when the contact's
+      // sync frame arrives, and this chat can be opened before that (#1431).
+      unawaited(
+        connector.ensureConversationLoaded(widget.contact.publicKeyHex),
+      );
       final settings = context.read<AppSettingsService>().settings;
       final keyHex = widget.contact.publicKeyHex;
       final unread = widget.initialUnreadCount;
