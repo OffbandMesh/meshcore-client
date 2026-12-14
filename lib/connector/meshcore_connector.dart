@@ -657,9 +657,38 @@ class MeshCoreConnector extends ChangeNotifier {
   /// is serialized when the write runs, not when it was asked for (#1425).
   Future<void> _closedThreadWrites = Future<void>.value();
 
+  /// Whether the connect-time read landed. Until it has, memory is not the
+  /// truth: writing would persist a set missing everything on disk.
+  bool _closedThreadsLoaded = false;
+
+  Future<void> _readClosedThreads() async {
+    _closedThreadsLoaded = false;
+    _closedThreads.clear();
+    try {
+      _closedThreads.addAll(await _closedThreadStore.load());
+      _closedThreadsLoaded = true;
+    } catch (e) {
+      // Left unloaded on purpose: a write now would persist an empty set over
+      // whatever is on disk.
+      appLogger.warn('Could not read the closed threads: $e');
+    }
+  }
+
   Future<void> _persistClosedThreads() {
+    // The radio this write belongs to, captured now. The chained callback runs
+    // later, and `save` reads the store's key when it runs, so a write queued
+    // on one radio would otherwise land under the next radio's key and wipe
+    // its list (#853).
+    final radioKeyHex = selfPublicKeyHex;
     _closedThreadWrites = _closedThreadWrites
         .then((_) async {
+          if (!_closedThreadsLoaded) {
+            appLogger.warn(
+              'Closed threads were never read; not writing over them.',
+            );
+            return;
+          }
+          if (radioKeyHex != selfPublicKeyHex) return;
           await _closedThreadStore.save(Set<String>.from(_closedThreads));
         })
         .catchError((Object e) {
@@ -4982,8 +5011,7 @@ class MeshCoreConnector extends ChangeNotifier {
       _introRequestAnnouncedStore.load().then(_introRequestsAnnounced.addAll),
     );
     _closedThreadStore.setPublicKeyHex = selfPublicKeyHex;
-    _closedThreads.clear();
-    _closedThreadWrites = _closedThreadStore.load().then(_closedThreads.addAll);
+    _closedThreadWrites = _readClosedThreads();
     _channelMessageStore.channelPskResolver = (index) =>
         _findChannelByIndex(index)?.pskHex;
   }
@@ -5751,6 +5779,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _introRequestsAnnounced.clear();
     _closedThreadStore.setPublicKeyHex = '';
     _closedThreads.clear();
+    _closedThreadsLoaded = false;
     _discoveryContactStore.setPublicKeyHex = '';
     storageService?.setPublicKeyHex = '';
     // Device-scoped: the next radio's device info supplies its own pin (#1100).
@@ -10787,8 +10816,7 @@ class MeshCoreConnector extends ChangeNotifier {
     // one radio and listed on another (#1425). Cleared before the read for the
     // reason above, then merged so a close made while it is in flight stands.
     _closedThreadStore.setPublicKeyHex = selfPublicKeyHex;
-    _closedThreads.clear();
-    _closedThreadWrites = _closedThreadStore.load().then(_closedThreads.addAll);
+    _closedThreadWrites = _readClosedThreads();
     // Discovered contacts are what THIS radio heard; scope them per radio so
     // they don't bleed across radios on one host (#754). The startup load that
     // follows clears and reloads the in-memory list from this radio's key.
@@ -13020,7 +13048,7 @@ class MeshCoreConnector extends ChangeNotifier {
     // closed one, sent or received. Loading history does not come through
     // here, which is what lets a closed thread stay closed while its chat is
     // read from Contacts (#1425).
-    if (_closedThreads.remove(pubKeyHex)) {
+    if (!message.isCli && _closedThreads.remove(pubKeyHex)) {
       unawaited(_persistClosedThreads());
     }
     _conversations.putIfAbsent(pubKeyHex, () => []);
@@ -14354,6 +14382,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _conversationPreviews.clear();
     // Every thread is gone, so no flag is left to hide one (#1425).
     _closedThreads.clear();
+    _closedThreadsLoaded = true;
     unawaited(_persistClosedThreads());
     notifyListeners();
     final int removed;
