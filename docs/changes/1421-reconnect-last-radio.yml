@@ -1,0 +1,12 @@
+schema_version: 1
+issue: 1421
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: >-
+  The connect screen offers the radio last connected, over Bluetooth, USB or
+  TCP, in a Last connected radio card with Reconnect and Forget, and it is
+  still there after the app restarts. It only offers and never connects by
+  itself. New user-facing strings. The getting-started guide's Connect section
+  gains what the card does, the web chooser, a USB port that isn't plugged in,
+  and when the card changes.
