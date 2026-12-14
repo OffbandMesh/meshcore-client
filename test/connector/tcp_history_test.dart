@@ -88,6 +88,13 @@ void main() {
     expect(addresses(), ['192.0.2.10:5000', '192.0.2.20:5000']);
   });
 
+  test('a host name in different case is the same address', () async {
+    await connectTcp('Radio.Local', 5000);
+    await connectTcp('radio.local', 5000);
+
+    expect(addresses(), ['radio.local:5000']);
+  });
+
   test('a different port on the same host is a different address', () async {
     await connectTcp('192.0.2.10', 5000);
     await connectTcp('192.0.2.10', 5001);
