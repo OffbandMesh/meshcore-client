@@ -63,6 +63,7 @@ import '../storage/closed_thread_store.dart';
 import '../storage/contact_store.dart';
 import '../storage/last_connection_store.dart';
 import '../storage/prefs_manager.dart';
+import '../storage/tcp_history_store.dart';
 import '../storage/message_store.dart';
 import '../storage/non_radio_device_store.dart';
 import '../storage/radio_data_wipe.dart';
@@ -6276,6 +6277,20 @@ class MeshCoreConnector extends ChangeNotifier {
     unawaited(
       _queueLastConnectionWrite(() => LastConnectionStore.save(record)),
     );
+    if (record.transport == MeshCoreTransportType.tcp) {
+      unawaited(
+        _queueLastConnectionWrite(
+          () => TcpHistoryStore.add(
+            TcpHistoryEntry(
+              host: record.tcpHost!,
+              port: record.tcpPort!,
+              radioName: record.radioName,
+              connectedAt: record.connectedAt,
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   /// The status bar's Stop button: end an automatic retry now. (#997)
