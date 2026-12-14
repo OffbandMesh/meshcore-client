@@ -302,6 +302,15 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/storage/last_connection_store.dart',
   ),
   StorageSurface(
+    'tcp_history',
+    verdict: ScopingVerdict.globalOnPurpose,
+    reason:
+        'TCP addresses a radio answered on, newest first (#1422). Shown on '
+        'the TCP screen before any radio is connected, so there is no radio '
+        'to scope it to',
+    owner: 'lib/storage/tcp_history_store.dart',
+  ),
+  StorageSurface(
     'non_radio_device_ids',
     verdict: ScopingVerdict.globalOnPurpose,
     reason:
