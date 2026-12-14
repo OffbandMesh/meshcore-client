@@ -310,7 +310,22 @@ jobs:
           cache: true
       - name: Install Linux build deps
         if: needs.classify.outputs.docs_only != 'true'
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+        # The runner image ships an apt source on packages.microsoft.com that
+        # we install nothing from. When that server fails (403, #1456),
+        # apt-get update exits 100 and the build dies before compiling. Drop
+        # only the files that point there; Ubuntu's own sources stay, so a
+        # real failure fetching what we install still fails this step.
+        run: |
+          set -euo pipefail
+          ms=$(grep -l 'packages\.microsoft\.com' /etc/apt/sources.list.d/* 2>/dev/null || true)
+          if [ -n "$ms" ]; then
+            echo "Removing apt sources this build doesn't use:"; echo "$ms"
+            echo "$ms" | xargs sudo rm -f
+          else
+            echo "No packages.microsoft.com apt source on this runner."
+          fi
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
       - run: flutter pub get
         if: needs.classify.outputs.docs_only != 'true'
       - run: dart run build_runner build --delete-conflicting-outputs
