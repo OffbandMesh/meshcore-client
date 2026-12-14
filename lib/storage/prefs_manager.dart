@@ -16,6 +16,8 @@ class PrefsManager {
     _instance ??= await SharedPreferences.getInstance();
   }
 
+  static bool get isInitialized => _instance != null;
+
   /// Get the cached SharedPreferences instance.
   /// Throws StateError if initialize() hasn't been called.
   static SharedPreferences get instance {
