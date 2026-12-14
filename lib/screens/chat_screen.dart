@@ -85,6 +85,11 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _unreadDividerMessageId;
   DateTime? _lastTextSendAt;
 
+  /// The radio this chat was opened on. Show in DMs is pinned to it: this
+  /// screen outlives a disconnect, and reopening a thread on a radio the user
+  /// never closed it on is a write to the wrong radio's list (#1425).
+  String? _openedOnRadioKeyHex;
+
   @override
   void initState() {
     super.initState();
@@ -94,6 +99,7 @@ class _ChatScreenState extends State<ChatScreen> {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final connector = context.read<MeshCoreConnector>();
+      _openedOnRadioKeyHex = connector.selfPublicKeyHex;
       final settings = context.read<AppSettingsService>().settings;
       final keyHex = widget.contact.publicKeyHex;
       final unread = widget.initialUnreadCount;
@@ -324,7 +330,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     // this the only ways back are the undo snackbar and a
                     // message the user does not control (#1425).
                     unawaited(
-                      connector.reopenThread(widget.contact.publicKeyHex),
+                      connector.reopenThread(
+                        widget.contact.publicKeyHex,
+                        onRadioKeyHex: _openedOnRadioKeyHex,
+                      ),
                     );
                   }
                   if (value == 'clearChat') {
