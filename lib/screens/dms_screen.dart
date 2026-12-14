@@ -305,6 +305,7 @@ class _ThreadRow extends StatelessWidget {
   void _close(BuildContext context) {
     final connector = context.read<MeshCoreConnector>();
     final contactKeyHex = thread.contact.publicKeyHex;
+    final radioKeyHex = connector.selfPublicKeyHex;
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     unawaited(connector.closeThread(contactKeyHex));
@@ -314,7 +315,11 @@ class _ThreadRow extends StatelessWidget {
         content: Text(l10n.dms_threadClosed(thread.contact.name)),
         action: SnackBarAction(
           label: l10n.dms_threadClosedUndo,
-          onPressed: () => unawaited(connector.reopenThread(contactKeyHex)),
+          onPressed: () => unawaited(
+            // A snackbar outlives the screen, so the undo says which radio it
+            // belongs to rather than writing to whichever is connected now.
+            connector.reopenThread(contactKeyHex, onRadioKeyHex: radioKeyHex),
+          ),
         ),
       ),
     );

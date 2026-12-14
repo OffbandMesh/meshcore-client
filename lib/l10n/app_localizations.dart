@@ -8896,6 +8896,12 @@ abstract class AppLocalizations {
   /// **'No direct messages yet. Message someone from Contacts, and anyone asking to message you will appear here.'**
   String get dms_empty;
 
+  /// Chat menu item that puts a closed conversation back in the DMs list (#1425).
+  ///
+  /// In en, this message translates to:
+  /// **'Show in DMs'**
+  String get chat_showInDms;
+
   /// Tooltip on the per-conversation menu button in the DMs list (#1425).
   ///
   /// In en, this message translates to:
