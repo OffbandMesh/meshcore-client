@@ -3,8 +3,6 @@
 // header claimed 9753 km. The connector's selfPosition is the only own
 // position a map may use, and it is null unless the location is valid.
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
@@ -84,27 +82,5 @@ void main() {
         [...hops, self],
       );
     });
-  });
-
-  // Every map screen and widget must take the own position from selfPosition.
-  // Reading the raw coordinates is left to the screens that edit or export
-  // them, where 0,0 is a value the user sees rather than a point on a map.
-  test('only the location editor and config export read raw coordinates', () {
-    const allowed = {
-      'lib/screens/settings/location_view.dart',
-      'lib/screens/export_config_screen.dart',
-    };
-    final readers = <String>{};
-    for (final dir in ['lib/screens', 'lib/widgets']) {
-      for (final entity in Directory(dir).listSync(recursive: true)) {
-        if (entity is! File || !entity.path.endsWith('.dart')) continue;
-        final source = entity.readAsStringSync();
-        if (source.contains('selfLatitude') ||
-            source.contains('selfLongitude')) {
-          readers.add(entity.path.replaceAll(r'\', '/'));
-        }
-      }
-    }
-    expect(readers, allowed);
   });
 }

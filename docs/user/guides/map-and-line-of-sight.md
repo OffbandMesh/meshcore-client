@@ -11,6 +11,10 @@ right summarizes how many nodes are shown; tap its arrow for the breakdown.
 
 ![Node map](../assets/android/map.png)
 
+Your own radio appears on the maps only once it has a location. A radio that
+reports 0,0 has none, so path maps and traces start at the first repeater with
+a known position instead. Set the location under **Settings > Location**.
+
 The menu button at the top left chooses which nodes appear: chat nodes,
 repeaters and other nodes, discovered contacts, guessed locations, and whether
 names are always shown.
