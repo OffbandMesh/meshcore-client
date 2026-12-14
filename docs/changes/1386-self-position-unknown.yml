@@ -1,0 +1,6 @@
+schema_version: 1
+issue: 1386
+impact: updated
+guides:
+  - docs/user/guides/map-and-line-of-sight.md
+reason: A radio reporting 0,0 no longer appears on any map at 0,0, and message path maps no longer draw a route to it. The map guide now says your radio shows only once it has a location.
