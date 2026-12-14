@@ -42,6 +42,27 @@ image can't be connected to directly; manage those from the app with a
 - **TCP:** enter the host and port of a radio that is reachable over your
   network. Not available on the web.
 
+### Reconnect to your last radio
+
+After a radio has connected once, the app's first screen shows it in a
+**Last connected radio** card, by name, with how it was connected. This works
+for Bluetooth, USB and TCP alike, and the card is still there the next time
+you open the app.
+
+- **Reconnect** connects to that radio again. The app doesn't connect by
+  itself, and it doesn't check first whether the radio is in range: if it
+  isn't, the connection fails and the card stays.
+- **Forget** removes the card until another radio connects.
+- On the web, Reconnect for a Bluetooth radio opens Chrome's device chooser,
+  because Chrome connects only to a device you pick there.
+- For a USB radio, the card says when its port isn't plugged in. Reconnect is
+  then off; **Choose port** opens the USB screen to pick one.
+- Reconnect is off while another connection is in progress.
+
+The card changes only when a radio actually answers, so a failed attempt
+never replaces it. A factory reset that deletes the radio's app data also
+removes it from the card.
+
 ## Find your way around
 
 Once connected, the app opens on three tabs:
