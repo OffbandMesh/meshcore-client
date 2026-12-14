@@ -77,7 +77,7 @@ class _TcpScreenState extends State<TcpScreen> {
           _connector.isTcpTransportConnected &&
           !_navigatedToChannels) {
         context.read<AppSettingsService>().setTcpServerAddress(
-          _hostController.text,
+          _hostController.text.trim(),
         );
         context.read<AppSettingsService>().setTcpServerPort(
           int.tryParse(_portController.text) ?? 0,
@@ -249,13 +249,15 @@ class _TcpScreenState extends State<TcpScreen> {
       trailing: IconButton(
         tooltip: context.l10n.tcpHistory_remove(address),
         icon: const Icon(Icons.close),
-        onPressed: () async {
-          final remaining = await TcpHistoryStore.remove(
-            entry.host,
-            entry.port,
-          );
-          if (mounted) setState(() => _history = remaining);
-        },
+        onPressed: disabled
+            ? null
+            : () async {
+                final remaining = await TcpHistoryStore.remove(
+                  entry.host,
+                  entry.port,
+                );
+                if (mounted) setState(() => _history = remaining);
+              },
       ),
     );
   }
