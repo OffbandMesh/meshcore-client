@@ -302,6 +302,14 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/storage/last_connection_store.dart',
   ),
   StorageSurface(
+    'usb_port_names',
+    verdict: ScopingVerdict.globalOnPurpose,
+    reason:
+        'The last radio seen on each USB port, and the user\'s own name for '
+        'it (#1423). Shown on the USB screen before any radio is connected',
+    owner: 'lib/storage/usb_port_name_store.dart',
+  ),
+  StorageSurface(
     'tcp_history',
     verdict: ScopingVerdict.globalOnPurpose,
     reason:
