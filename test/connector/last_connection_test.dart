@@ -204,6 +204,38 @@ void main() {
     },
   );
 
+  test(
+    'Reconnect automatically is off until turned on, and persists',
+    () async {
+      expect(MeshCoreConnector().autoReconnectLastRadio, isFalse);
+
+      await MeshCoreConnector().setAutoReconnectLastRadio(true);
+      expect(MeshCoreConnector().autoReconnectLastRadio, isTrue);
+
+      await MeshCoreConnector().setAutoReconnectLastRadio(false);
+      expect(MeshCoreConnector().autoReconnectLastRadio, isFalse);
+    },
+  );
+
+  test('the launch attempt is offered once, only when on and saved', () async {
+    expect(MeshCoreConnector().takeLaunchReconnect(), isFalse, reason: 'off');
+
+    await MeshCoreConnector().setAutoReconnectLastRadio(true);
+    expect(
+      MeshCoreConnector().takeLaunchReconnect(),
+      isFalse,
+      reason: 'no radio saved',
+    );
+
+    await connectAndAnswer(
+      MeshCoreTransportType.bluetooth,
+      bleDeviceId: 'C0:FF:EE:00:00:01',
+    );
+    final launched = MeshCoreConnector();
+    expect(launched.takeLaunchReconnect(), isTrue);
+    expect(launched.takeLaunchReconnect(), isFalse, reason: 'once per run');
+  });
+
   test('a radio with no name is offered by its key prefix', () async {
     await connectAndAnswer(
       MeshCoreTransportType.bluetooth,

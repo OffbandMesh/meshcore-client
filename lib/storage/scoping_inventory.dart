@@ -285,6 +285,14 @@ const List<StorageSurface> storageSurfaces = [
     owner: 'lib/services/map_tile_cache_service.dart',
   ),
   StorageSurface(
+    'last_connection_auto',
+    verdict: ScopingVerdict.globalOnPurpose,
+    reason:
+        'The user\'s choice to reconnect to the saved radio when the app '
+        'opens (#1421). Read at launch, before any radio is connected',
+    owner: 'lib/storage/last_connection_store.dart',
+  ),
+  StorageSurface(
     'last_connection',
     verdict: ScopingVerdict.globalOnPurpose,
     reason:

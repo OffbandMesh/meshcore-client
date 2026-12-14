@@ -138,7 +138,7 @@
   "lastRadio_title": "Last connected radio",
   "lastRadio_reconnect": "Reconnect",
   "lastRadio_forget": "Forget",
-  "lastRadio_choosePort": "Choose port",
+  "lastRadio_autoReconnect": "Reconnect automatically when the app opens",
   "lastRadio_portMissing": "{port} isn't plugged in",
   "@lastRadio_portMissing": {
     "placeholders": {
