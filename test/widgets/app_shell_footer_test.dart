@@ -118,7 +118,7 @@ void main() {
     for (final label in [l10n.common_disconnect, l10n.settings_title]) {
       expect(
         tester.getSemantics(_button(label)),
-        containsSemantics(
+        isSemantics(
           tooltip: label,
           isButton: true,
           isEnabled: true,
