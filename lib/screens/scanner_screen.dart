@@ -41,6 +41,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   BluetoothAdapterState _bluetoothState = BluetoothAdapterState.unknown;
   late StreamSubscription<BluetoothAdapterState> _bluetoothStateSubscription;
   bool _savedUsbPortMissing = false;
+  Timer? _usbPortPoll;
 
   @override
   void initState() {
@@ -125,6 +126,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   void dispose() {
     _connector.removeListener(_connectionListener);
+    _usbPortPoll?.cancel();
     unawaited(_bluetoothStateSubscription.cancel());
     if (!_changedNavigation) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -367,13 +369,26 @@ class _ScannerScreenState extends State<ScannerScreen> {
   /// label, so a saved port name can't be matched there.
   bool get _checksUsbPorts => !PlatformInfo.isWeb;
 
+  /// Re-checks the saved USB port while it is offered, so plugging the radio
+  /// in turns Reconnect back on without leaving this screen.
+  void _pollSavedUsbPort() {
+    _usbPortPoll ??= Timer.periodic(const Duration(seconds: 3), (_) {
+      if (_connector.state == MeshCoreConnectionState.disconnected) {
+        unawaited(_checkSavedUsbPort());
+      }
+    });
+  }
+
   Future<void> _checkSavedUsbPort() async {
     final record = _connector.lastConnection;
     if (record == null ||
         record.transport != MeshCoreTransportType.usb ||
         !_checksUsbPorts) {
+      _usbPortPoll?.cancel();
+      _usbPortPoll = null;
       return;
     }
+    _pollSavedUsbPort();
     try {
       final ports = await _connector.listUsbPorts();
       final present = ports.map(normalizeUsbPortName).contains(record.deviceId);
