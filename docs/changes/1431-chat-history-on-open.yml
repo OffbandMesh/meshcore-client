@@ -1,0 +1,8 @@
+schema_version: 1
+issue: 1431
+impact: none
+reason: >-
+  A chat opened before sync finished rendered empty while its messages sat on
+  disk. The fix restores what the guides already describe as the behaviour,
+  that a conversation keeps its history, so there is nothing to document that
+  was not already written. No new setting, screen, or user-facing choice.
