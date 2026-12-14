@@ -3482,6 +3482,16 @@ class MeshCoreConnector extends ChangeNotifier {
     DateTime deadline,
   ) => _onIntroHoldDeadline(contactKeyHex, messageId, deadline);
 
+  /// Reads a contact's stored history, unless this session already has.
+  ///
+  /// The chat screen calls this when it opens. History is otherwise read only
+  /// when that contact's sync frame arrives, so a chat opened before the sync
+  /// reached that contact showed an empty conversation while the messages sat
+  /// on disk (#1431, the chat-side half of #1414). The guard inside makes a
+  /// second call free, so the sync-time read and this one cannot both load.
+  Future<void> ensureConversationLoaded(String contactKeyHex) =>
+      _loadMessagesForContact(contactKeyHex);
+
   Future<void> _loadMessagesForContact(String contactKeyHex) async {
     if (_loadedConversationKeys.contains(contactKeyHex)) return;
     _loadedConversationKeys.add(contactKeyHex);
