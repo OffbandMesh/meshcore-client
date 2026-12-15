@@ -1,0 +1,10 @@
+Offband MeshCore 1.9.0
+
+New DMs tab: every conversation in one list. Close one and keep its history.
+Reconnect to your last radio from the connect screen, or when the app opens.
+TCP remembers recent addresses; USB ports can be named.
+Tap a channel or contact link to add it.
+Direct messages flood when their route fails.
+Contacts are kept only when your radio confirms them; prune stale ones.
+Text and @mentions follow your text size.
+All changes: github.com/OffbandMesh/meshcore-client/releases
