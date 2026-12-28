@@ -69,6 +69,11 @@ const _deviceUiSubCodesReviewed = {
   // (#645, #751) and not a redaction one: it is not a secret, and hiding it
   // from the log would make a request impossible to diagnose.
   'offbandUiIntroInbound',
+  // The Queen City Con switch, reviewed 2026-12-28 for #1466. GET is empty,
+  // SET carries one byte (0 or 1), and the reply adds three channel counts.
+  // No password, no PIN, no key, no channel name or secret.
+  'offbandUiConfGet',
+  'offbandUiConfSet',
   'offbandUiErr',
   'offbandUiErrReasonMalformed',
 };
