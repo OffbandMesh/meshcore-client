@@ -13,13 +13,11 @@ import '../utils/app_logger.dart';
 import '../utils/dialog_utils.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_bar_title.dart' show AppBarTitle, FitAppBar;
+import '../widgets/app_destination.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/contact_add_feedback.dart';
 import '../widgets/sync_progress_overlay.dart';
-import 'channels_screen.dart';
 import 'chat_screen.dart';
-import 'contacts_screen.dart';
-import 'map_screen.dart';
 import 'settings_screen.dart';
 
 /// The app's conversation list, and the only place a pending message request
@@ -46,8 +44,8 @@ class DmsScreen extends StatelessWidget {
 
         return AppShell(
           isTopLevel: true,
-          selectedIndex: 0,
-          onDestinationSelected: (index) => _switch(index, context),
+          selected: AppDestination.dms,
+          onDestinationSelected: (destination) => _switch(destination, context),
           dmsUnreadCount: connector.dmsBadgeCount,
           channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
           // The same confirm-then-disconnect every other top-level screen
@@ -109,14 +107,9 @@ class DmsScreen extends StatelessWidget {
     return out;
   }
 
-  void _switch(int index, BuildContext context) {
-    if (index == 0) return;
-    final screen = switch (index) {
-      1 => const ContactsScreen(),
-      2 => const ChannelsScreen(),
-      _ => const MapScreen(),
-    };
-    Navigator.pushReplacement(context, buildQuickSwitchRoute(screen));
+  void _switch(AppDestination destination, BuildContext context) {
+    if (destination == AppDestination.dms) return;
+    quickSwitchTo(context, destination);
   }
 }
 

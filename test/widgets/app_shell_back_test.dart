@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/services/ui_view_state_service.dart';
+import 'package:meshcore_open/widgets/app_destination.dart';
 import 'package:meshcore_open/widgets/app_shell.dart';
 import 'package:provider/provider.dart';
 
@@ -103,7 +104,7 @@ void main() {
         MaterialPageRoute(
           builder: (_) => AppShell(
             isTopLevel: isTopLevel,
-            selectedIndex: 1,
+            selected: AppDestination.contacts,
             onDestinationSelected: (_) {},
             body: const Text('SHELL'),
           ),

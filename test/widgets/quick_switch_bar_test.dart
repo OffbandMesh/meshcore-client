@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/services/ui_view_state_service.dart';
+import 'package:meshcore_open/widgets/app_destination.dart';
 import 'package:meshcore_open/widgets/app_shell.dart';
 import 'package:meshcore_open/widgets/quick_switch_bar.dart';
 import 'package:provider/provider.dart';
@@ -31,7 +32,7 @@ void main() {
           home: Scaffold(
             body: const SizedBox.expand(),
             bottomNavigationBar: QuickSwitchBar(
-              selectedIndex: 2,
+              selected: AppDestination.channels,
               onDestinationSelected: (_) {},
             ),
           ),
@@ -68,7 +69,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: AppShell(
             isTopLevel: true,
-            selectedIndex: 2,
+            selected: AppDestination.channels,
             onDestinationSelected: (_) {},
             body: const SizedBox.expand(),
           ),

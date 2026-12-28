@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
+import 'app_destination.dart';
 
 /// The bottom bar is the app's ONLY view switcher. The left drawer has no
 /// switcher of its own: it shows whatever the active screen hands it (the
@@ -7,8 +8,8 @@ import '../l10n/l10n.dart';
 /// would eventually move switching into the drawer; it has not, so a new
 /// destination belongs here. (#1406)
 class QuickSwitchBar extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
+  final AppDestination selected;
+  final ValueChanged<AppDestination> onDestinationSelected;
 
   /// Unread DMs. The dot lives here now, not on Contacts: the owner's decision
   /// of 2026-12-07, because Contacts goes back to being a node directory and a
@@ -18,7 +19,7 @@ class QuickSwitchBar extends StatelessWidget {
 
   const QuickSwitchBar({
     super.key,
-    required this.selectedIndex,
+    required this.selected,
     required this.onDestinationSelected,
     this.dmsUnreadCount = 0,
     this.channelsUnreadCount = 0,
@@ -56,44 +57,58 @@ class QuickSwitchBar extends StatelessWidget {
       ),
       child: NavigationBar(
         height: 60,
-        selectedIndex: selectedIndex,
-        onDestinationSelected: onDestinationSelected,
+        selectedIndex: AppDestination.values.indexOf(selected),
+        onDestinationSelected: (index) =>
+            onDestinationSelected(AppDestination.values[index]),
         destinations: [
-          NavigationDestination(
-            icon: _buildIconWithBadge(
-              const Icon(Icons.chat_bubble_outline),
-              dmsUnreadCount,
-            ),
-            selectedIcon: _buildIconWithBadge(
-              const Icon(Icons.chat_bubble),
-              dmsUnreadCount,
-            ),
-            label: context.l10n.nav_dms,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.people_outline),
-            selectedIcon: const Icon(Icons.people),
-            label: context.l10n.nav_contacts,
-          ),
-          NavigationDestination(
-            icon: _buildIconWithBadge(
-              const Icon(Icons.tag),
-              channelsUnreadCount,
-            ),
-            selectedIcon: _buildIconWithBadge(
-              const Icon(Icons.tag),
-              channelsUnreadCount,
-            ),
-            label: context.l10n.nav_channels,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.map_outlined),
-            selectedIcon: const Icon(Icons.map),
-            label: context.l10n.nav_map,
-          ),
+          for (final destination in AppDestination.values)
+            _destinationFor(context, destination),
         ],
       ),
     );
+  }
+
+  /// One entry per destination, so the bar cannot drift out of step with the
+  /// order the enum declares.
+  NavigationDestination _destinationFor(
+    BuildContext context,
+    AppDestination destination,
+  ) {
+    switch (destination) {
+      case AppDestination.dms:
+        return NavigationDestination(
+          icon: _buildIconWithBadge(
+            const Icon(Icons.chat_bubble_outline),
+            dmsUnreadCount,
+          ),
+          selectedIcon: _buildIconWithBadge(
+            const Icon(Icons.chat_bubble),
+            dmsUnreadCount,
+          ),
+          label: context.l10n.nav_dms,
+        );
+      case AppDestination.channels:
+        return NavigationDestination(
+          icon: _buildIconWithBadge(const Icon(Icons.tag), channelsUnreadCount),
+          selectedIcon: _buildIconWithBadge(
+            const Icon(Icons.tag),
+            channelsUnreadCount,
+          ),
+          label: context.l10n.nav_channels,
+        );
+      case AppDestination.contacts:
+        return NavigationDestination(
+          icon: const Icon(Icons.people_outline),
+          selectedIcon: const Icon(Icons.people),
+          label: context.l10n.nav_contacts,
+        );
+      case AppDestination.map:
+        return NavigationDestination(
+          icon: const Icon(Icons.map_outlined),
+          selectedIcon: const Icon(Icons.map),
+          label: context.l10n.nav_map,
+        );
+    }
   }
 
   Widget _buildIconWithBadge(Icon icon, int count) {
