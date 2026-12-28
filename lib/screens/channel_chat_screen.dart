@@ -46,6 +46,7 @@ import 'chat_screen.dart';
 import 'settings_screen.dart';
 import '../utils/dialog_utils.dart';
 import '../widgets/app_bar_title.dart';
+import '../widgets/app_destination.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/channel_drawer_list.dart';
 import '../widgets/composer_budget_notice.dart';
@@ -63,8 +64,6 @@ import '../widgets/sync_progress_overlay.dart';
 import '../widgets/translated_message_content.dart';
 import '../widgets/unread_divider.dart';
 import 'channel_message_path_screen.dart';
-import 'contacts_screen.dart';
-import 'dms_screen.dart';
 import 'map_screen.dart';
 
 class ChannelChatScreen extends StatefulWidget {
@@ -341,22 +340,16 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
   /// Tapping Channels returns to the channel list. Tapping Contacts or Map
   /// leaves the channel entirely, so the chat is popped first rather than
   /// stranding it under the destination.
-  void _handleQuickSwitch(int index) {
+  void _handleQuickSwitch(AppDestination destination) {
     final navigator = Navigator.of(context);
     // Channels is this screen's own tab: pop back to the list rather than
     // pushing a second copy of it.
-    if (index == 2) {
+    if (destination == AppDestination.channels) {
       navigator.pop();
       return;
     }
     navigator.pop();
-    navigator.pushReplacement(
-      buildQuickSwitchRoute(switch (index) {
-        0 => const DmsScreen(),
-        1 => const ContactsScreen(),
-        _ => const MapScreen(),
-      }),
-    );
+    quickSwitchTo(context, destination);
   }
 
   /// Open the Set Region Scope picker for the current channel (#815).
@@ -446,7 +439,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       // The bottom bar is present here too. Without it there is no way out of
       // a channel on desktop, where there is no system back button and the
       // hamburger has taken the back arrow's place.
-      selectedIndex: 2,
+      selected: AppDestination.channels,
       // Pushed detail: Back pops to the channel list, not to the background
       // (#389). The bar above is only for tab highlighting/switching.
       isTopLevel: false,

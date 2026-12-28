@@ -8,9 +8,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
-import '../screens/channels_screen.dart';
-import '../screens/contacts_screen.dart';
-import '../screens/dms_screen.dart';
 import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
 import '../services/line_of_sight_service.dart';
@@ -19,6 +16,7 @@ import '../utils/route_transitions.dart';
 import '../connector/meshcore_connector.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/app_bar_title.dart' show FitAppBar;
+import '../widgets/app_destination.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/osm_attribution.dart';
 import '../icons/los_icon.dart';
@@ -413,11 +411,12 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     }
 
     return AppShell(
-      selectedIndex: 3,
+      selected: AppDestination.map,
       // Pushed detail (LOS analysis over the map): Back pops to the map, not to
       // the background (#389).
       isTopLevel: false,
-      onDestinationSelected: (index) => _handleQuickSwitch(index, context),
+      onDestinationSelected: (destination) =>
+          _handleQuickSwitch(destination, context),
       dmsUnreadCount: context.watch<MeshCoreConnector>().dmsBadgeCount,
       channelsUnreadCount: context
           .watch<MeshCoreConnector>()
@@ -1359,32 +1358,13 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     return context.l10n.losNoElevationData;
   }
 
-  void _handleQuickSwitch(int index, BuildContext context) {
+  void _handleQuickSwitch(AppDestination destination, BuildContext context) {
     // Map is this screen's own tab: pop back to it.
-    if (index == 3) {
+    if (destination == AppDestination.map) {
       Navigator.pop(context);
       return;
     }
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const DmsScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const ContactsScreen()),
-        );
-        break;
-      case 2:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const ChannelsScreen()),
-        );
-        break;
-    }
+    quickSwitchTo(context, destination);
   }
 
   void _showFrequencyInfoDialog(

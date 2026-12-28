@@ -86,13 +86,17 @@ removes it from the card.
 
 ## Find your way around
 
-Once connected, the app opens on three tabs:
+Once connected, the app opens on four tabs, in this order along the bottom:
 
 | Tab | What it's for |
 |---|---|
-| **Contacts** | People, repeaters and other nodes your radio knows, and direct messages with them |
+| **DMs** | Your direct conversations, newest first, and any message request waiting for you |
 | **Channels** | Group conversations: Public, hashtag channels and private channels |
+| **Contacts** | People, repeaters and other nodes your radio knows |
 | **Map** | Nodes with known positions, path traces and line-of-sight checks |
+
+DMs and Channels sit together because they are the two that carry unread
+marks. A red dot on either means something arrived there.
 
 ![Channel list](../assets/android/channels.jpg)
 

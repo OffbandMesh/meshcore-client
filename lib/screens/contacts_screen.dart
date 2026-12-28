@@ -28,6 +28,7 @@ import '../utils/route_transitions.dart';
 import '../widgets/list_filter_widget.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/blocked_badge.dart';
+import '../widgets/app_destination.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/contact_filter_rail.dart';
 import '../widgets/contact_rename_dialog.dart';
@@ -42,12 +43,9 @@ import '../widgets/contact_verification_badge.dart';
 import '../widgets/my_contact_qr_dialog.dart';
 import '../widgets/unread_badge.dart';
 import '../helpers/snack_bar_builder.dart';
-import 'channels_screen.dart';
-import 'dms_screen.dart';
 import 'chat_screen.dart';
 import 'contact_qr_scanner_screen.dart';
 import 'discovery_screen.dart';
-import 'map_screen.dart';
 import 'prune_contacts_screen.dart';
 import 'repeater_hub_screen.dart';
 import 'settings_screen.dart';
@@ -331,8 +329,9 @@ class _ContactsScreenState extends State<ContactsScreen>
     }
 
     return AppShell(
-      selectedIndex: 1,
-      onDestinationSelected: (index) => _handleQuickSwitch(index, context),
+      selected: AppDestination.contacts,
+      onDestinationSelected: (destination) =>
+          _handleQuickSwitch(destination, context),
       dmsUnreadCount: connector.dmsBadgeCount,
       channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
       drawerContent: const ContactFilterRail(),
@@ -1046,28 +1045,9 @@ class _ContactsScreenState extends State<ContactsScreen>
   // Destinations are DMs, Contacts, Channels, Map. DMs went in first because
   // it is the conversation list; Contacts keeps its place as the node
   // directory (#1406).
-  void _handleQuickSwitch(int index, BuildContext context) {
-    if (index == 1) return;
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const DmsScreen()),
-        );
-        break;
-      case 2:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const ChannelsScreen()),
-        );
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const MapScreen()),
-        );
-        break;
-    }
+  void _handleQuickSwitch(AppDestination destination, BuildContext context) {
+    if (destination == AppDestination.contacts) return;
+    quickSwitchTo(context, destination);
   }
 
   void _showRepeaterLogin(BuildContext context, Contact repeater) {
