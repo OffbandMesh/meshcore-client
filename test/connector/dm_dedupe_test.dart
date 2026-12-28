@@ -198,6 +198,30 @@ void main() {
     expect(c.getMessages(tove), hasLength(2));
   });
 
+  test('the same word answered again after we spoke is kept', () async {
+    // "Are you at the car?" "no" "Did you find the keys?" "no". The second
+    // "no" is inside the window and identical, and it is not a copy: our own
+    // message sits between them, which no retry train ever does.
+    await seedContact(0x47, 'Juno');
+    final c = await connect();
+    final juno = c.contacts.firstWhere((x) => x.name == 'Juno');
+    syncContact(c, 0x47, 'Juno');
+    await settle();
+
+    c.handleFrameForTest(inboundDm(0x47, 'no'));
+    await settle();
+    await c.sendMessage(juno, 'did you find the keys?');
+    await settle();
+    c.handleFrameForTest(inboundDm(0x47, 'no', atSecond: baseSeconds + 45));
+    await settle();
+
+    expect(
+      c.getMessages(juno).where((m) => !m.isOutgoing),
+      hasLength(2),
+      reason: 'a word used twice, not a retry',
+    );
+  });
+
   test('the same words sent again later are kept', () async {
     // Someone who answers "ok" twice in a conversation means it twice.
     await seedContact(0x44, 'Marn');

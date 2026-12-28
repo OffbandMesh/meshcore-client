@@ -12031,7 +12031,11 @@ class MeshCoreConnector extends ChangeNotifier {
     final floor = math.max(0, existing.length - _inboundDuplicateScanDepth);
     for (var i = existing.length - 1; i >= floor; i--) {
       final recent = existing[i];
-      if (recent.isOutgoing) continue;
+      // Stop at our own last message. Retries arrive in a run with nothing
+      // of ours between them, while someone answering "no" to two different
+      // questions has our questions in between: that is the line between a
+      // copy and a word used twice, and it is sharper than any window.
+      if (recent.isOutgoing) break;
       if (recent.text != message.text) continue;
       // A room server relays other people's posts under its own key, with the
       // real author in this field. Two members saying "agreed" through one
