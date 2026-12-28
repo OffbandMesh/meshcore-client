@@ -11996,6 +11996,58 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
+  /// How far apart two copies of the same words still count as one message.
+  ///
+  /// A sender whose ACKs do not make it back retries, and the attempts do not
+  /// all carry the same timestamp, so the old check (identical to the
+  /// millisecond) matched none of them: a thread at nine hops collected seven
+  /// copies of one sentence (#1465).
+  ///
+  /// Two minutes, not ten. The reported case spanned 14:22 to 14:23, and our
+  /// own retry train is five attempts against ACK windows the measurements in
+  /// [MessageRetryService] put near twelve seconds, so a minute or so is the
+  /// shape of the thing being caught. Every second beyond that is time in
+  /// which a real "ok", sent twice in one exchange, would vanish with no
+  /// badge, no notification and no trace.
+  static const Duration _inboundDuplicateWindow = Duration(minutes: 2);
+
+  /// How many messages back to look for that copy.
+  ///
+  /// A bound, not a window: the conversation is not reliably ordered by
+  /// sender timestamp (a queued sync hands over older messages after newer
+  /// ones, and radio clocks drift), so stopping at the first entry outside
+  /// the window would walk off a late arrival sitting at the tail and miss
+  /// the copy behind it. This also keeps a long thread from being rescanned
+  /// end to end when a sender's clock is wrong by years.
+  static const int _inboundDuplicateScanDepth = 50;
+
+  /// Whether this inbound message is another copy of one already here.
+  ///
+  /// There is no message id on the wire, so the sender, the text and nearness
+  /// in time are all there is to go on.
+  bool _isDuplicateInbound(Message message) {
+    final existing = _conversations[message.senderKeyHex];
+    if (existing == null || existing.isEmpty) return false;
+    final floor = math.max(0, existing.length - _inboundDuplicateScanDepth);
+    for (var i = existing.length - 1; i >= floor; i--) {
+      final recent = existing[i];
+      if (recent.isOutgoing) continue;
+      if (recent.text != message.text) continue;
+      // A room server relays other people's posts under its own key, with the
+      // real author in this field. Two members saying "agreed" through one
+      // server are two messages, not one.
+      if (!listEquals(
+        recent.fourByteRoomContactKey,
+        message.fourByteRoomContactKey,
+      )) {
+        continue;
+      }
+      final gap = message.timestamp.difference(recent.timestamp).abs();
+      if (gap <= _inboundDuplicateWindow) return true;
+    }
+    return false;
+  }
+
   Future<void> _handleIncomingMessage(Uint8List frame) async {
     if (_selfPublicKey == null) return;
 
@@ -12067,6 +12119,13 @@ class MeshCoreConnector extends ChangeNotifier {
         return;
       }
 
+      // Decided before anything else is touched: a copy that still bumped the
+      // contact's last-message time pushed the thread back to the top of the
+      // DMs list, which is half of what the duplicates looked like (#1465).
+      if (!message.isOutgoing && _isDuplicateInbound(message)) {
+        return;
+      }
+
       final contact = _contacts.cast<Contact?>().firstWhere(
         (c) => c?.publicKeyHex == message!.senderKeyHex,
         orElse: () => null,
@@ -12087,21 +12146,6 @@ class MeshCoreConnector extends ChangeNotifier {
           unawaited(
             blockService.maybePromote(contact.name, contact.publicKeyHex),
           );
-        }
-      }
-      if (!message.isOutgoing) {
-        final existing = _conversations[message.senderKeyHex];
-        final incomingTimestamp = message.timestamp.millisecondsSinceEpoch;
-        if (existing != null && existing.isNotEmpty) {
-          final startIndex = existing.length > 10 ? existing.length - 10 : 0;
-          for (int i = existing.length - 1; i >= startIndex; i--) {
-            final recent = existing[i];
-            if (!recent.isOutgoing &&
-                recent.timestamp.millisecondsSinceEpoch == incomingTimestamp &&
-                recent.text == message.text) {
-              return;
-            }
-          }
         }
       }
       _addMessage(message.senderKeyHex, message);
