@@ -82,6 +82,7 @@ import '../helpers/stale_contacts.dart' as stale;
 import '../storage/channel_region_scope_store.dart';
 import 'offband_capability_advert.dart';
 import 'offband_channel_notify.dart';
+import 'offband_conference.dart';
 import 'offband_dm_intro.dart';
 import 'offband_device_ui.dart';
 import 'offband_indicators.dart';
@@ -634,6 +635,18 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Whether the opt-in write has been sent on THIS connection. One per
   /// connection, because the radio's flag resets with the connection.
   bool _dmIntroOptInSent = false;
+
+  /// The Queen City Con switch as this radio last reported it (#1466). Null
+  /// until it answers; never "off" by default.
+  bool? _conferenceOn;
+
+  /// The value the outstanding SET asked for, so a reply whose re-read value
+  /// differs is shown as the radio keeping it, not as success.
+  bool? _conferenceRequested;
+
+  /// What the last SET on this screen visit reported. Cleared when the screen
+  /// re-reads the switch, so an old result never sits under a fresh read.
+  ConferenceSetOutcome? _conferenceLastSet;
 
   /// Senders waiting on THIS radio for the user to accept them, keyed by
   /// public key hex. Driven entirely by `0x23` INTRO_INBOUND (#1401).
@@ -1701,6 +1714,17 @@ class MeshCoreConnector extends ChangeNotifier {
   /// read.
   DmIntroSettings? get dmIntroSettings => _dmIntroSettings;
 
+  /// Whether this radio has the Queen City Con switch (#1466): advert tag
+  /// `0x0A`, GUI boards only. An absent tag means no switch, not "off".
+  bool get supportsConference =>
+      _capabilityAdvert?.has(offbandInfoTagConference) ?? false;
+
+  /// The switch as the radio last reported it, or null before it has answered.
+  bool? get conferenceOn => _conferenceOn;
+
+  /// The last SET's result for the screen to word, or null.
+  ConferenceSetOutcome? get conferenceLastSet => _conferenceLastSet;
+
   /// The LED and display state the radio last reported, from device-info or a
   /// reply. Null when it has not said.
   bool? get ledEnabled => _ledEnabled;
@@ -2521,6 +2545,9 @@ class MeshCoreConnector extends ChangeNotifier {
     _advertTags.clear();
     _dmIntroSettings = null;
     _dmIntroOptInSent = false;
+    _conferenceOn = null;
+    _conferenceRequested = null;
+    _conferenceLastSet = null;
   }
 
   void _reconcileDeviceUi() {
@@ -2735,6 +2762,76 @@ class MeshCoreConnector extends ChangeNotifier {
     unawaited(enableDmIntroSignals());
   }
 
+  /// Read the Queen City Con switch (`0xC5 0x24`, #1466). Called when the
+  /// Experimental screen opens; clears the previous result line with it.
+  ///
+  /// Marked outstanding like a write: a `0x7F` refusal names no sub-code, and
+  /// without the mark a refused read would be logged but shown nowhere.
+  Future<void> requestConferenceState() async {
+    if (!_deviceUiGateOpen('conf GET', advertised: supportsConference)) return;
+    _conferenceLastSet = null;
+    _clearDeviceUiErrorFor(DeviceUiSurface.conference);
+    _pendingDeviceUiWrite = DeviceUiSurface.conference;
+    _appDebugLogService?.info('conf GET -> [0xC5][0x24]', tag: 'DeviceUI');
+    await sendFrame(buildConferenceGetFrame());
+  }
+
+  /// Turn the switch on or off (`0xC5 0x25`). On joins the conference
+  /// channels the radio lacks; off removes nothing.
+  Future<void> setConference(bool on) async {
+    if (!_deviceUiGateOpen('conf SET', advertised: supportsConference)) return;
+    _conferenceLastSet = null;
+    _conferenceRequested = on;
+    _clearDeviceUiErrorFor(DeviceUiSurface.conference);
+    _pendingDeviceUiWrite = DeviceUiSurface.conference;
+    _appDebugLogService?.info(
+      'conf SET -> [0xC5][0x25][${on ? 1 : 0}]',
+      tag: 'DeviceUI',
+    );
+    notifyListeners();
+    await sendFrame(buildConferenceSetFrame(on: on));
+  }
+
+  void _clearDeviceUiErrorFor(DeviceUiSurface surface) {
+    if (_deviceUiErrorSurface != surface) return;
+    _deviceUiError = null;
+    _deviceUiErrorSurface = null;
+  }
+
+  void _handleConferenceReply(ConferenceReply reply) {
+    if (_pendingDeviceUiWrite == DeviceUiSurface.conference) {
+      _pendingDeviceUiWrite = null;
+    }
+    _conferenceOn = reply.on;
+    final counts = reply.counts;
+    if (counts == null) {
+      _appDebugLogService?.info('conf reply: on=${reply.on}', tag: 'DeviceUI');
+      notifyListeners();
+      return;
+    }
+
+    // The radio's re-read value is the truth; the request is only kept to tell
+    // "turned off as asked" from "the write did not take".
+    final requested = _conferenceRequested ?? reply.on;
+    _conferenceRequested = null;
+    final outcome = ConferenceSetOutcome(requested: requested, reply: reply);
+    _conferenceLastSet = outcome;
+    _appDebugLogService?.info(
+      'conf SET reply: asked=${requested ? 1 : 0} on=${reply.on} $counts',
+      tag: 'DeviceUI',
+    );
+    if (outcome.keptOff) {
+      _setDeviceUiError(
+        DeviceUiSurface.conference,
+        'The radio kept Queen City Con off',
+      );
+    } else {
+      notifyListeners();
+    }
+    // The radio's channel table changed, so the list is stale until re-read.
+    if (counts.joined > 0) unawaited(getChannels(force: true));
+  }
+
   /// Single entry point for `0xC5`: both surfaces and the shared error sub-code
   /// ride one command byte, so the matrix parser is tried first (it owns 0x7F)
   /// and the scope parser handles what is left.
@@ -2827,6 +2924,11 @@ class MeshCoreConnector extends ChangeNotifier {
       );
       return;
     }
+    final conference = parseConferenceReply(frame);
+    if (conference != null) {
+      _handleConferenceReply(conference);
+      return;
+    }
     final declined = parseIntroDeclineReply(frame);
     if (declined != null) {
       if (_pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
@@ -2865,10 +2967,15 @@ class MeshCoreConnector extends ChangeNotifier {
     final surface = _pendingDeviceUiWrite;
     _pendingDeviceUiWrite = null;
     _deviceUiErrorSurface = surface;
-    _deviceUiError =
-        surface == DeviceUiSurface.gpsMode && reply.errorCode != null
-        ? describeGpsError(reply.errorCode!)
-        : reply.errorMessage;
+    final code = reply.errorCode;
+    _deviceUiError = code == null
+        ? reply.errorMessage
+        : switch (surface) {
+            DeviceUiSurface.gpsMode => describeGpsError(code),
+            DeviceUiSurface.conference => describeConferenceError(code),
+            _ => reply.errorMessage,
+          };
+    if (surface == DeviceUiSurface.conference) _conferenceRequested = null;
     final what = switch (surface) {
       DeviceUiSurface.buttonMatrix => 'Button config',
       DeviceUiSurface.notifyScope => 'Notification scope',
@@ -2883,6 +2990,7 @@ class MeshCoreConnector extends ChangeNotifier {
       DeviceUiSurface.led => 'LED',
       DeviceUiSurface.rotation => 'Rotation',
       DeviceUiSurface.dmIntro => 'DM introductions',
+      DeviceUiSurface.conference => 'Queen City Con',
       null => 'Device UI request',
     };
     _appDebugLogService?.warn(
@@ -5923,6 +6031,10 @@ class MeshCoreConnector extends ChangeNotifier {
   void resetConnectionHandshakeStateForTest() =>
       _resetConnectionHandshakeState();
 
+  /// What a fresh device-info does to the previous radio's device-UI values.
+  @visibleForTesting
+  void clearDeviceUiStateForTest() => _clearDeviceUiState();
+
   /// Scopes the contact stores to [radioKeyHex] and hydrates the cache, which
   /// normally happens as part of the connect handshake. (#750)
   @visibleForTesting
@@ -6548,6 +6660,10 @@ class MeshCoreConnector extends ChangeNotifier {
     // ours across one would claim an opt-in the radio no longer has (#1388).
     _dmIntroSettings = null;
     _dmIntroOptInSent = false;
+    // The switch belongs to the radio that reported it (#1466).
+    _conferenceOn = null;
+    _conferenceRequested = null;
+    _conferenceLastSet = null;
     // The requests belong to the radio that reported them, and the next
     // connection's sweep is the fresh truth. This is also what covers a sweep
     // whose end marker never arrived because the link dropped: the unconfirmed
