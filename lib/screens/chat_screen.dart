@@ -9,6 +9,7 @@ import 'package:meshcore_open/screens/path_trace_map.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
+import '../utils/destination_routes.dart';
 import '../utils/platform_info.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -32,6 +33,11 @@ import '../services/block_service.dart';
 import '../services/chat_text_scale_service.dart';
 import '../services/path_history_service.dart';
 import '../services/translation_service.dart';
+import '../utils/route_transitions.dart';
+import '../widgets/app_destination.dart';
+import '../widgets/app_shell.dart';
+import '../widgets/dm_drawer_list.dart';
+import 'settings_screen.dart';
 import '../widgets/app_bar_title.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/composer_budget_notice.dart';
@@ -90,9 +96,19 @@ class _ChatScreenState extends State<ChatScreen> {
   /// never closed it on is a write to the wrong radio's list (#1425).
   String? _openedOnRadioKeyHex;
 
+  /// Half-written messages, per contact, for as long as the app runs.
+  ///
+  /// Not persisted: a draft is a thought in progress, not history, and it
+  /// only has to survive leaving the conversation and coming back. Sending
+  /// clears the composer, so nothing stale is left behind.
+  static final Map<String, String> _drafts = {};
+
   @override
   void initState() {
     super.initState();
+    // Switching conversations from the side panel replaces this screen, so
+    // without this whatever was half-typed went with it (#1464).
+    _textController.text = _drafts[widget.contact.publicKeyHex] ?? '';
     _textFieldFocusNode.addListener(_onTextFieldFocusChange);
     _scrollController.onScrollNearTop = _loadOlderMessages;
     _scrollController.showJumpToBottom.addListener(_clearDividerAtBottom);
@@ -193,15 +209,94 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollController.showJumpToBottom.removeListener(_clearDividerAtBottom);
     _textFieldFocusNode.removeListener(_onTextFieldFocusChange);
     _textFieldFocusNode.dispose();
+    final draft = _textController.text;
+    if (draft.isEmpty) {
+      _drafts.remove(widget.contact.publicKeyHex);
+    } else {
+      _drafts[widget.contact.publicKeyHex] = draft;
+    }
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  /// Leaves this conversation for another destination.
+  ///
+  /// Pops first, so the chat does not sit under the destination it switched
+  /// to, and DMs pops back to the conversation list rather than pushing a
+  /// second copy of it. The same shape a channel chat uses.
+  void _handleQuickSwitch(AppDestination destination) {
+    // Captured before the pop: afterwards this State's context is deactivated
+    // and looking an ancestor up through it is an error.
+    final navigator = Navigator.of(context);
+    // A chat is normally pushed over the list it came from, but not always:
+    // opened as the only route, popping would leave the app with nothing.
+    final canPop = navigator.canPop();
+    if (destination == AppDestination.dms) {
+      if (canPop) {
+        navigator.pop();
+      } else {
+        navigator.pushReplacement(
+          buildQuickSwitchRoute(screenForDestination(destination)),
+        );
+      }
+      return;
+    }
+    if (canPop) navigator.pop();
+    navigator.pushReplacement(
+      buildQuickSwitchRoute(screenForDestination(destination)),
+    );
+  }
+
+  /// Swaps this chat for another conversation, rather than stacking them.
+  void _switchConversation(Contact contact) {
+    if (contact.publicKeyHex == widget.contact.publicKeyHex) return;
+    final connector = context.read<MeshCoreConnector>();
+    Navigator.pushReplacement(
+      context,
+      buildQuickSwitchRoute(
+        ChatScreen(
+          contact: contact,
+          // The same count the contact list passes, so the unread divider
+          // lands in the right place when a chat is reached this way too.
+          initialUnreadCount: connector.getUnreadCountForContact(contact),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _disconnect(BuildContext context) async {
+    final connector = context.read<MeshCoreConnector>();
+    await showDisconnectDialog(context, connector);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: FitAppBar(
+    final connector = context.watch<MeshCoreConnector>();
+    return AppShell(
+      // A DM is a pushed detail, the same shape as a channel chat. Without
+      // the bar there was no way out of a conversation on desktop, where
+      // there is no system back button, and no sight of anything else
+      // happening while you were in one (#1464).
+      selected: AppDestination.dms,
+      // Back pops to the conversation list, not to the background (#389).
+      isTopLevel: false,
+      onDestinationSelected: _handleQuickSwitch,
+      dmsUnreadCount: connector.dmsBadgeCount,
+      channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
+      drawerContent: DmDrawerList(
+        currentContactKeyHex: widget.contact.publicKeyHex,
+        onContactSelected: _switchConversation,
+      ),
+      onDisconnect: () => _disconnect(context),
+      onSettings: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const SettingsScreen()),
+      ),
+      appBarBuilder: (context, pinned) => FitAppBar(
+        // Explicit, because with a drawer present Scaffold would put a
+        // hamburger here, and iOS has no system back to fall back on (#1052).
+        leading: const BackButton(),
         title: Consumer2<PathHistoryService, MeshCoreConnector>(
           builder: (context, pathService, connector, _) {
             final contact = _resolveContact(connector);
@@ -222,6 +317,15 @@ class _ChatScreenState extends State<ChatScreen> {
         centerTitle: false,
         bottom: const SyncProgressAppBarBottom(),
         actions: [
+          // Pinned: the panel is already docked, so no button is needed.
+          if (!pinned)
+            Builder(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: context.l10n.nav_dms,
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
           Consumer<MeshCoreConnector>(
             builder: (context, connector, _) {
               final contact = _resolveContact(connector);

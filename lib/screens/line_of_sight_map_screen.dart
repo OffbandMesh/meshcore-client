@@ -12,7 +12,7 @@ import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
 import '../services/line_of_sight_service.dart';
 import '../services/map_tile_cache_service.dart';
-import '../utils/route_transitions.dart';
+import '../utils/destination_routes.dart';
 import '../connector/meshcore_connector.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/app_bar_title.dart' show FitAppBar;

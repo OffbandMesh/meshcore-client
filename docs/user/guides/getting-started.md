@@ -102,7 +102,9 @@ marks. A red dot on either means something arrived there.
 
 The top of each tab shows your radio's name, battery level and the signal of the
 last packet it heard. The menu button at the top left opens the side panel,
-which holds your channel list. At its bottom are two buttons: the red arrow is
+which holds a list you can jump straight into: your channels on the Channels
+tab and inside a channel, your conversations on the DMs tab and inside a
+conversation. You can pin the panel open on a wide window. At its bottom are two buttons: the red arrow is
 **Disconnect** and the gear is **Settings**. Touch and hold either one, or
 point at it with the mouse, to see its name. Disconnecting
 from any tab, or the radio dropping the connection, takes you back to the
