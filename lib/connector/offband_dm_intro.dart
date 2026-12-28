@@ -271,13 +271,9 @@ Uint8List? parseIntroDeclineReply(List<int> frame) {
 /// OffbandMesh/meshcore-firmware#2490, task F2 #2494, plan section 3c on
 /// `firmware-base`).
 ///
-/// **CLAIMED, NOT YET MERGED on the firmware side.** Section 3c is merged and
-/// approved and fixes this layout; the number is still the header's "next
-/// free" and F2 allocates it. Firmware's own registry documents a claim this
-/// way rather than leaving it invisible, which is what the `0x18`/`0x19`
-/// collision was caused by. `offband_subcode_registry_test.dart` records it as
-/// claimed-unmerged so the claim is checkable. If F2 lands on a different
-/// number, this constant and that table are the only things that move.
+/// Allocated in firmware's merged registry by F2 (PR
+/// OffbandMesh/meshcore-firmware#2717, `4edba8e8`, 2026-12-27);
+/// `offband_subcode_registry_test.dart` pins it.
 const int offbandUiIntroInbound = 0x23;
 
 /// One sender waiting on this radio, from a `0x23` frame.

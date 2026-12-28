@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/connector/offband_capability_advert.dart';
 import 'package:meshcore_open/connector/offband_channel_notify.dart';
+import 'package:meshcore_open/connector/offband_conference.dart';
 import 'package:meshcore_open/connector/offband_device_ui.dart';
 import 'package:meshcore_open/connector/offband_dm_intro.dart';
 import 'package:meshcore_open/connector/offband_screen_settings.dart';
@@ -78,22 +79,24 @@ void main() {
     0x20: 'INTRO_HELD', // radio -> client, unsolicited
     0x21: 'INTRO_REVOKED', // radio -> client, unsolicited
     0x22: 'INTRO_DECLINE',
-    // CLAIMED ELSEWHERE, NOT YET MERGED: firmware Epic F task F2
-    // (OffbandMesh/meshcore-firmware#2494) allocates 0x23 INTRO_INBOUND. The
-    // frame is fixed by plan section 3c, which IS merged on `firmware-base`;
-    // only the header line is outstanding, where 0x23 still reads as "next
-    // free". Listed here rather than left out, because firmware's registry
-    // documents a claim this way and the 0x18/0x19 collision happened
-    // precisely because two claims were invisible to every obvious check.
-    // If F2 lands on another number, this row and the client constant move
-    // together and this test is what catches it.
-    0x23: 'INTRO_INBOUND',
+    // Firmware Epic F task F2 (#2494), merged in PR
+    // OffbandMesh/meshcore-firmware#2717 (`4edba8e8`, 2026-12-27). The client
+    // claimed it from plan section 3c before the header carried it; it is no
+    // longer a claim. `[verified: 2026-12-28, git show origin/firmware-base]`
+    0x23: 'INTRO_INBOUND', // radio -> client, unsolicited
+    // The Queen City Con switch, firmware #2642 (Epic Y #2632), merged in PR
+    // OffbandMesh/meshcore-firmware#2650 (`be98231b`, 2026-12-26), under
+    // advert tag 0x0A, for client #1466.
+    // `[verified: 2026-12-28, git show origin/firmware-base]`
+    0x24: 'CONF_GET',
+    0x25: 'CONF_SET',
     0x7F: 'ERR',
   };
 
   /// Sub-codes the client uses that firmware has claimed but not yet merged.
-  /// Each one is a bet on an allocation; this set is the list of bets.
-  const claimedUnmerged = <int>{0x23};
+  /// Each one is a bet on an allocation; this set is the list of bets. Empty
+  /// since 0x23 merged.
+  const claimedUnmerged = <int>{};
 
   /// What the client actually emits, by constant. Add a row here whenever a
   /// new sub-code constant is introduced anywhere in `lib/connector/`.
@@ -126,6 +129,8 @@ void main() {
     'offbandUiIntroRevoked': offbandUiIntroRevoked,
     'offbandUiIntroDecline': offbandUiIntroDecline,
     'offbandUiIntroInbound': offbandUiIntroInbound,
+    'offbandUiConfGet': offbandUiConfGet,
+    'offbandUiConfSet': offbandUiConfSet,
     'offbandUiErr': offbandUiErr,
   };
 
@@ -190,14 +195,22 @@ void main() {
     },
   );
 
-  test('0x24 is the next free sub-code, with 0x23 claimed and unmerged', () {
-    // The merged header still says "Next free sub-code: 0x23", because F2 has
-    // no PR yet. The client has claimed it on the strength of plan section 3c,
-    // which IS merged. So the next feature to need a number takes 0x24, not
-    // 0x23, and this test is the record of that.
-    expect(claimedUnmerged, contains(0x23));
-    expect(registry.containsKey(0x24), isFalse);
-    expect(clientUses.values.contains(0x24), isFalse);
+  test('0x26 is the next free sub-code, and nothing is claimed unmerged', () {
+    // The merged header: "Next free sub-code: 0x26. 0x7F is OFFBAND_UI_ERR and
+    // is not available."
+    expect(claimedUnmerged, isEmpty);
+    expect(registry.containsKey(0x26), isFalse);
+    expect(clientUses.values.contains(0x26), isFalse);
+  });
+
+  test('the Queen City Con switch owns 0x24/0x25, above INTRO_INBOUND', () {
+    // 0x23 is the DM-introduction INTRO_INBOUND push, not this feature. A
+    // conference frame sent on 0x23 would be read as a waiting sender.
+    expect(offbandUiConfGet, 0x24);
+    expect(offbandUiConfSet, 0x25);
+    expect(registry[offbandUiConfGet], 'CONF_GET');
+    expect(registry[offbandUiConfSet], 'CONF_SET');
+    expect(registry[offbandUiIntroInbound], 'INTRO_INBOUND');
   });
 
   test('every claimed-unmerged code is one the client actually uses', () {
@@ -239,11 +252,12 @@ void main() {
     expect(offbandInfoTagCliLocal, 0x06);
     expect(offbandInfoTagCliRemote, 0x07);
     expect(offbandInfoTagDmIntro, 0x09);
+    expect(offbandInfoTagConference, 0x0A);
     expect(offbandInfoTagContinue, 0xFF);
   });
 
-  test('0x0A is the next free advert tag', () {
-    // The header: "Next free tag: 0x0A. 0x00 is not a valid tag." 0x08 is
+  test('0x0B is the next free advert tag', () {
+    // The header: "Next free tag: 0x0B. 0x00 is not a valid tag." 0x08 is
     // TAG_CLI_REPLY_CONT, reserved firmware-side (#2215) and not consumed by
     // the client, so it is deliberately absent from the tag list above and
     // must not be taken as free.
@@ -256,9 +270,10 @@ void main() {
       offbandInfoTagCliLocal,
       offbandInfoTagCliRemote,
       offbandInfoTagDmIntro,
+      offbandInfoTagConference,
     ];
     expect(clientTags.contains(0x08), isFalse);
-    expect(clientTags.contains(0x0A), isFalse);
+    expect(clientTags.contains(0x0B), isFalse);
     expect(clientTags.toSet().length, clientTags.length);
   });
 
