@@ -60,6 +60,11 @@ Tap a conversation to open it, or tap a chat contact on the Contacts tab.
 Your sent messages show a check mark once delivery is confirmed, and the
 round-trip time. A message that needed another try shows its retry count.
 
+An open conversation keeps the tab bar along the bottom, so you can see an
+unread mark arrive on Channels and switch without backing out first. The menu
+button at the top opens the side panel, which lists your other conversations:
+tap one to go straight there. It works the same way inside a channel.
+
 ### Close a conversation
 
 The menu on a conversation has **Close conversation**, which takes it out of
