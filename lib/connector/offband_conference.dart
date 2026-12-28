@@ -72,6 +72,17 @@ class ConferenceReply {
       'ConferenceReply(on=$on${counts == null ? '' : ', $counts'})';
 }
 
+/// A SET reply beside the value that SET asked for.
+class ConferenceSetOutcome {
+  const ConferenceSetOutcome({required this.requested, required this.reply});
+
+  final bool requested;
+  final ConferenceReply reply;
+
+  /// Asked for on, and the radio's re-read says off: the write did not take.
+  bool get keptOff => requested && !reply.on;
+}
+
 Uint8List buildConferenceGetFrame() =>
     Uint8List.fromList([cmdOffbandDeviceUi, offbandUiConfGet]);
 

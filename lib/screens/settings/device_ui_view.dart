@@ -77,7 +77,9 @@ class _DeviceUiViewState extends State<DeviceUiView> {
     // DM introductions have no pane of their own yet: the opt-in is part of
     // the connection handshake, not a screen. A refusal of it is logged and
     // is not this screen's to show (#1388).
-    DeviceUiSurface.dmIntro => false,
+    DeviceUiSurface.dmIntro ||
+    // The Queen City Con switch shows its own refusals in Experimental (#1466).
+    DeviceUiSurface.conference => false,
   };
 
   @override

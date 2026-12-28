@@ -146,6 +146,10 @@ enum DeviceUiSurface {
   /// refusal names no sub-code, so finer attribution than this would be a
   /// guess.
   dmIntro,
+
+  /// The Queen City Con switch over `0xC5` `0x24`/`0x25` (#1466, firmware
+  /// #2642). Covers the read as well as the write, so a refused read shows.
+  conference,
 }
 
 /// The refusal reason for a GPS write. Reason 1 means Power save on a build
