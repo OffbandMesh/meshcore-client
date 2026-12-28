@@ -81,6 +81,8 @@ void main() {
       () async {
         advertise([offbandInfoTagConference]);
         expect(connector.supportsConference, isTrue);
+        await settle();
+        sent.clear();
 
         await connector.requestConferenceState();
         await connector.setConference(true);
@@ -93,6 +95,18 @@ void main() {
         ]);
       },
     );
+
+    // The card reads on open, but it can open before the advert lands, and a
+    // reconnect re-advertises under a card that is already open. Either way
+    // the switch would sit disabled until the screen was reopened.
+    test('the advert alone reads the switch, with no screen open', () async {
+      advertise([offbandInfoTagConference]);
+      await settle();
+
+      expect(conferenceFrames(), [
+        [0xC5, 0x24],
+      ]);
+    });
   });
 
   group('the state', () {

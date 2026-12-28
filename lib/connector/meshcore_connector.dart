@@ -2056,6 +2056,9 @@ class MeshCoreConnector extends ChangeNotifier {
     // write back unchanged, and the radio sends no held-introduction report
     // until that SET lands (#1388).
     if (supportsDmIntro) unawaited(requestDmIntroSettings());
+    // TAG_CONFERENCE, likewise. The card reads on open too, but it can open
+    // before the advert lands, or stay open across a reconnect (#1466).
+    if (supportsConference) unawaited(requestConferenceState());
   }
 
   /// Ask the radio which notify mode [channel] has for its own buzzer (#544).
