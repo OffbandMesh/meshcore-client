@@ -31,6 +31,7 @@ import 'settings/blocked_view.dart';
 import 'settings/badge_battery_view.dart';
 import 'settings/badge_screen_view.dart';
 import 'settings/indicators_view.dart';
+import 'settings/conference_switch_card.dart';
 import 'settings/device_ui_view.dart';
 import 'settings/location_view.dart';
 import '../helpers/device_name_validator.dart';
@@ -290,6 +291,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 : null,
           ),
         ),
+        // Radio-side, so "Disable experimental features" leaves it alone: that
+        // turns off the app's own toggles, and this is the radio's (#1466).
+        const ConferenceSwitchCard(),
         if (_showAnrTestRow) const SizedBox(height: 16),
         if (_showAnrTestRow)
           // Test-only, and absent from any normal build: the constant below is

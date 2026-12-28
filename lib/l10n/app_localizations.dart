@@ -1780,6 +1780,54 @@ abstract class AppLocalizations {
   /// **'Requires a firmware build with packet-hash support (v22+).'**
   String get settings_coreScopeObserverCountUnsupported;
 
+  /// Name of a conference; the switch adds its channels to the radio (#1466). A proper name, keep as is.
+  ///
+  /// In en, this message translates to:
+  /// **'Queen City Con'**
+  String get settings_qccTitle;
+
+  /// No description provided for @settings_qccSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the conference channels this radio doesn\'t have. Turning it off keeps them.'**
+  String get settings_qccSubtitle;
+
+  /// Result after turning the conference switch on, when every channel was added.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Joined 1 channel} other{Joined {count} channels}}'**
+  String settings_qccJoinedChannels(int count);
+
+  /// First part of a combined result, e.g. 'Joined 3 · 2 already here'. The parts are joined with ' · '.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {count}'**
+  String settings_qccJoined(int count);
+
+  /// Conference channels the radio already had.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already here'**
+  String settings_qccAlreadyHere(int count);
+
+  /// Conference channels with no free channel slot on the radio. Shown as a warning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} didn\'t fit'**
+  String settings_qccDidntFit(int count);
+
+  /// No description provided for @settings_qccAlreadyJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Already joined'**
+  String get settings_qccAlreadyJoined;
+
+  /// Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Chat screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels kept · leave them from Chat'**
+  String get settings_qccChannelsKept;
+
   /// No description provided for @settings_experimentalDisable.
   ///
   /// In en, this message translates to:
