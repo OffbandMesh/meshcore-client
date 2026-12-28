@@ -1003,6 +1003,45 @@ class AppLocalizationsPl extends AppLocalizations {
       'Requires a firmware build with packet-hash support (v22+).';
 
   @override
+  String get settings_qccTitle => 'Queen City Con';
+
+  @override
+  String get settings_qccSubtitle =>
+      'Adds the conference channels this radio doesn\'t have. Turning it off keeps them.';
+
+  @override
+  String settings_qccJoinedChannels(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Joined $count channels',
+      one: 'Joined 1 channel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_qccJoined(int count) {
+    return 'Joined $count';
+  }
+
+  @override
+  String settings_qccAlreadyHere(int count) {
+    return '$count already here';
+  }
+
+  @override
+  String settings_qccDidntFit(int count) {
+    return '$count didn\'t fit';
+  }
+
+  @override
+  String get settings_qccAlreadyJoined => 'Already joined';
+
+  @override
+  String get settings_qccChannelsKept => 'Channels kept · leave them from Chat';
+
+  @override
   String get settings_experimentalDisable => 'Disable experimental features';
 
   @override

@@ -570,6 +570,52 @@
   "settings_coreScopeObserverCount": "CoreScope observer counts",
   "settings_coreScopeObserverCountSubtitle": "On outgoing channel messages, show how many CoreScope observers heard the packet, alongside radio-heard repeats. Needs internet.",
   "settings_coreScopeObserverCountUnsupported": "Requires a firmware build with packet-hash support (v22+).",
+  "settings_qccTitle": "Queen City Con",
+  "@settings_qccTitle": {
+    "description": "Name of a conference; the switch adds its channels to the radio (#1466). A proper name, keep as is."
+  },
+  "settings_qccSubtitle": "Adds the conference channels this radio doesn't have. Turning it off keeps them.",
+  "settings_qccJoinedChannels": "{count, plural, =1{Joined 1 channel} other{Joined {count} channels}}",
+  "@settings_qccJoinedChannels": {
+    "description": "Result after turning the conference switch on, when every channel was added.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccJoined": "Joined {count}",
+  "@settings_qccJoined": {
+    "description": "First part of a combined result, e.g. 'Joined 3 · 2 already here'. The parts are joined with ' · '.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccAlreadyHere": "{count} already here",
+  "@settings_qccAlreadyHere": {
+    "description": "Conference channels the radio already had.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccDidntFit": "{count} didn't fit",
+  "@settings_qccDidntFit": {
+    "description": "Conference channels with no free channel slot on the radio. Shown as a warning.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccAlreadyJoined": "Already joined",
+  "settings_qccChannelsKept": "Channels kept · leave them from Chat",
+  "@settings_qccChannelsKept": {
+    "description": "Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Chat screen."
+  },
   "settings_experimentalDisable": "Disable experimental features",
   "settings_experimentalDisableSubtitle": "Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.",
   "settings_experimentalDisableSubtitleIos": "Turns off all experimental features and hides this section. Show it again in App Settings.",
