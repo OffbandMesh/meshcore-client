@@ -52,12 +52,18 @@ class AppBarTitle extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // AppBar sets softWrap off and an ellipsis; undo both.
-                    Text(
-                      title,
-                      style: shared.AppBarTitle.titleStyle,
-                      softWrap: true,
-                      overflow: TextOverflow.visible,
+                    // A screen name stays on one line, shrinking only when it
+                    // would not fit at the user's text size. (#1478)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        title,
+                        style: shared.AppBarTitle.titleStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                      ),
                     ),
                     if (showSubtitle)
                       Text(
