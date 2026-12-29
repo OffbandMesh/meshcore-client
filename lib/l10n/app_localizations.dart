@@ -1822,10 +1822,10 @@ abstract class AppLocalizations {
   /// **'Already joined'**
   String get settings_qccAlreadyJoined;
 
-  /// Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Chat screen.
+  /// Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Channels screen.
   ///
   /// In en, this message translates to:
-  /// **'Channels kept · leave them from Chat'**
+  /// **'Channels kept · leave them from Channels'**
   String get settings_qccChannelsKept;
 
   /// No description provided for @settings_experimentalDisable.

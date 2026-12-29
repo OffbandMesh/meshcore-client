@@ -612,9 +612,9 @@
     }
   },
   "settings_qccAlreadyJoined": "Already joined",
-  "settings_qccChannelsKept": "Channels kept · leave them from Chat",
+  "settings_qccChannelsKept": "Channels kept · leave them from Channels",
   "@settings_qccChannelsKept": {
-    "description": "Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Chat screen."
+    "description": "Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Channels screen."
   },
   "settings_experimentalDisable": "Disable experimental features",
   "settings_experimentalDisableSubtitle": "Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.",

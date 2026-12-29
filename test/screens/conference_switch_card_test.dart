@@ -182,7 +182,7 @@ void main() {
 
     test('turned off keeps the channels', () {
       expect(line(false, [0xC5, 0x25, 0, 0, 0, 0]), (
-        text: 'Channels kept · leave them from Chat',
+        text: 'Channels kept · leave them from Channels',
         warning: false,
       ));
     });

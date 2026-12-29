@@ -1036,7 +1036,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings_qccAlreadyJoined => 'Already joined';
 
   @override
-  String get settings_qccChannelsKept => 'Channels kept · leave them from Chat';
+  String get settings_qccChannelsKept =>
+      'Channels kept · leave them from Channels';
 
   @override
   String get settings_experimentalDisable => 'Disable experimental features';
