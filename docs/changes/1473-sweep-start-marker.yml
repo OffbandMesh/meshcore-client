@@ -1,0 +1,10 @@
+schema_version: 1
+issue: 1473
+impact: none
+reason: >-
+  A radio lists who is waiting to be introduced in a sweep of frames that opens
+  with a start marker. The client read that marker as the end of the sweep, so
+  every connect wiped the waiting requests and then alerted about each one
+  again as if it were new. The guides describe a waiting request as something
+  you see and answer once, which is what this restores. No setting, screen or
+  wording changes.
