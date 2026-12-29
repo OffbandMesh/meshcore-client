@@ -6,4 +6,4 @@ reason: >-
   because the duplicate check matched only on an identical timestamp. Dropping
   them is what the guides already imply by describing a message as arriving
   once. No new setting, screen, or user-facing choice: the window is a fixed
-  ten minutes chosen in code, not something anyone configures.
+  two minutes chosen in code, not something anyone configures.
