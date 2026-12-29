@@ -982,6 +982,17 @@ class AppLocalizationsJa extends AppLocalizations {
       'Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.';
 
   @override
+  String get settings_experimentalDisableSubtitleIos =>
+      'Turns off all experimental features and hides this section. Show it again in App Settings.';
+
+  @override
+  String get appSettings_showExperimental => 'Show Experimental settings';
+
+  @override
+  String get appSettings_showExperimentalSubtitle =>
+      'Features still being tested';
+
+  @override
   String get settings_experimentalUnlocked => 'Experimental features unlocked';
 
   @override

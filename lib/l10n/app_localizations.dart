@@ -1792,6 +1792,24 @@ abstract class AppLocalizations {
   /// **'Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.'**
   String get settings_experimentalDisableSubtitle;
 
+  /// iOS version of the Disable row's subtitle. iOS has no 7-tap unlock; the section is shown from a switch in App Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns off all experimental features and hides this section. Show it again in App Settings.'**
+  String get settings_experimentalDisableSubtitleIos;
+
+  /// iOS only: App Settings switch that shows the Experimental section in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Experimental settings'**
+  String get appSettings_showExperimental;
+
+  /// No description provided for @appSettings_showExperimentalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Features still being tested'**
+  String get appSettings_showExperimentalSubtitle;
+
   /// No description provided for @settings_experimentalUnlocked.
   ///
   /// In en, this message translates to:
