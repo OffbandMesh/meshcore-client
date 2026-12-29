@@ -751,6 +751,21 @@ class MeshCoreConnector extends ChangeNotifier {
     }
 
     switch (inbound) {
+      case IntroInboundSweepStart():
+        // The sweep that follows is the complete list of who is still held, so
+        // what is on screen is unconfirmed until this sweep names it. Marked
+        // here rather than at the `0x1F` echo (#1473): the marker belongs to
+        // the sweep, so it cannot be set by a settings reply that arrives for
+        // another reason, and cannot be missed when one does not.
+        _introRequestsUnconfirmed
+          ..clear()
+          ..addAll(_introRequests.keys);
+        _appDebugLogService?.info(
+          'intro sweep starting: ${_introRequestsUnconfirmed.length} shown '
+          'request(s) awaiting confirmation',
+          tag: 'DeviceUI',
+        );
+
       case IntroInboundSweepEnd():
         final dropped = _introRequestsUnconfirmed.length;
         for (final key in _introRequestsUnconfirmed) {
@@ -2695,24 +2710,11 @@ class MeshCoreConnector extends ChangeNotifier {
     if (isWrite && _pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
       _pendingDeviceUiWrite = null;
     }
-    final signalJustTurnedOn =
-        settings.signalEnabled && !(_dmIntroSettings?.signalEnabled ?? false);
     _dmIntroSettings = settings;
     _appDebugLogService?.info('dmintro reply: $settings', tag: 'DeviceUI');
 
-    if (signalJustTurnedOn) {
-      // The radio sweeps every still-held sender at this point, and that sweep
-      // is the complete list. Mark what we show as unconfirmed; each `0x23`
-      // confirms one and the end marker drops the rest (plan section 3c).
-      _introRequestsUnconfirmed
-        ..clear()
-        ..addAll(_introRequests.keys);
-      _appDebugLogService?.info(
-        'intro sweep starting: ${_introRequestsUnconfirmed.length} shown '
-        'request(s) awaiting confirmation',
-        tag: 'DeviceUI',
-      );
-    }
+    // The sweep that follows a signal=1 echo marks its own start, with an
+    // all-zero key and held 0xFF. Nothing is marked unconfirmed here (#1473).
 
     notifyListeners();
 
@@ -2809,6 +2811,20 @@ class MeshCoreConnector extends ChangeNotifier {
     final inbound = parseIntroInbound(frame);
     if (inbound != null) {
       _handleIntroInbound(inbound);
+      return;
+    }
+    if (frame.length > 1 && frame[1] == offbandUiIntroInbound) {
+      // Refused rather than resolved to the nearer marker, so say so: the one
+      // way this fix fails quietly is a marker byte this build cannot read,
+      // and an unreadable marker leaves the shown requests exactly as they are
+      // rather than dropping them (#1473).
+      _appDebugLogService?.warn(
+        'intro sweep frame not understood, requests left as they are: '
+        '${frame.take(2).map((b) => '0x${b.toRadixString(16)}').join(' ')} '
+        'len=${frame.length}'
+        '${frame.length > 34 ? ' held=0x${frame[34].toRadixString(16)}' : ''}',
+        tag: 'DeviceUI',
+      );
       return;
     }
     final declined = parseIntroDeclineReply(frame);

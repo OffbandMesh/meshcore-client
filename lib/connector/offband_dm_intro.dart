@@ -312,11 +312,14 @@ class IntroInboundReport {
       'held=$held, name="$name")';
 }
 
-/// The result of reading a `0x23` frame: one sender, or the end of a sweep.
+/// The result of reading a `0x23` frame: one sender, or a sweep marker.
 ///
-/// The end-of-sweep frame is an all-zero key, which is never a real sender. It
-/// is returned as its own thing rather than as a report with a zero key, so a
-/// caller cannot mistake the marker for somebody waiting.
+/// A marker carries an all-zero key, which is never a real sender, and is
+/// returned as its own thing rather than as a report with a zero key, so a
+/// caller cannot mistake it for somebody waiting. `held` says which marker it
+/// is: 0xFF opens a sweep, 0 closes it. Reading every zero key as the end was
+/// #1473, where the frame announcing a sweep wiped the requests that sweep was
+/// about to re-offer.
 sealed class IntroInbound {
   const IntroInbound();
 }
@@ -326,14 +329,33 @@ class IntroInboundSender extends IntroInbound {
   final IntroInboundReport report;
 }
 
+/// The sweep is beginning. What is on screen is now unconfirmed: each `0x23`
+/// that follows confirms one sender, and [IntroInboundSweepEnd] drops the rest.
+///
+/// Firmware opens every sweep with this (`kInboundStartHeld` in
+/// `src/helpers/IntroOffer.h`), which is why the client marks requests
+/// unconfirmed here rather than at a `0x1F` echo: the marker is part of the
+/// sweep itself, so it cannot be mistaken for a settings reply that arrives
+/// for some other reason.
+class IntroInboundSweepStart extends IntroInbound {
+  const IntroInboundSweepStart();
+}
+
 class IntroInboundSweepEnd extends IntroInbound {
   const IntroInboundSweepEnd();
 }
 
-/// Parse a `0x23` frame. Null when it is not one, is short, or the declared
-/// name length runs past the frame.
+/// `held` on the all-zero key that opens a sweep. Not a count: no sender holds
+/// 255 messages, and the value is the firmware's own `kInboundStartHeld`.
+const int introInboundStartHeld = 0xFF;
+
+/// Parse a `0x23` frame. Null when it is not one, is short, the declared name
+/// length runs past the frame, or an all-zero key carries a `held` that names
+/// neither marker.
 ///
 /// `[0xC5][0x23][pubkey:32][held][name_len][name:name_len]`
+///
+/// A sweep is `start`, one frame per held sender, `end`.
 ///
 /// The name is passed through as the radio sent it: not NUL-terminated, not
 /// validated, 1 to 31 bytes. A declared length that does not fit is a refusal
@@ -349,10 +371,15 @@ IntroInbound? parseIntroInbound(List<int> frame) {
   if (36 + nameLen > frame.length) return null;
 
   if (key.every((b) => b == 0)) {
-    // The marker. Firmware sends it with held and name_len zero; anything else
-    // on an all-zero key is a firmware fault, and treating it as a sender
-    // would invent one.
-    return const IntroInboundSweepEnd();
+    // A marker, and which one is in `held`. Anything else on an all-zero key
+    // is a frame this build cannot read: refused rather than resolved to the
+    // nearer marker, because guessing "end" there would drop the whole list on
+    // a frame we did not understand.
+    return switch (held) {
+      introInboundStartHeld => const IntroInboundSweepStart(),
+      0 => const IntroInboundSweepEnd(),
+      _ => null,
+    };
   }
 
   if (nameLen > 31) return null;
