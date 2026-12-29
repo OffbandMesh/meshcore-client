@@ -155,10 +155,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (c) =>
           ObserverConfigClient.supportsConfig(offbandCaps: c.offbandCaps ?? 0),
     );
-    // Owner-only Experimental section (#509), revealed by the 7-tap gesture on
-    // the Device Info Build row. Selects narrowly so the category list only
-    // rebuilds when the flag flips, not on every connector update (same reason
-    // as above).
+    // Experimental section (#509), revealed by the 7-tap gesture on the Device
+    // Info Build row, or on iOS by a switch in App Settings. Selects narrowly
+    // so the category list only rebuilds when the flag flips, not on every
+    // connector update (same reason as above).
     final experimentalUnlocked = context.select<AppSettingsService, bool>(
       (s) => s.settings.experimentalUnlocked,
     );
@@ -234,9 +234,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settings_actions,
         builder: _actionsPane,
       ),
-      // App Store guideline 2.5.19 bars hidden features, so iOS has no unlock
-      // and never shows this section (#1051).
-      if (experimentalUnlocked && !PlatformInfo.isIOS)
+      // iOS shows it from a visible switch in App Settings rather than the
+      // hidden 7-tap unlock: App Store guideline 2.5.19 bars hidden features
+      // (#1051, #1468).
+      if (experimentalUnlocked)
         SettingsCategory(
           icon: Icons.science_outlined,
           title: l10n.settings_experimental,
@@ -347,7 +348,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ListTile(
             leading: const Icon(Icons.block),
             title: Text(l10n.settings_experimentalDisable),
-            subtitle: Text(l10n.settings_experimentalDisableSubtitle),
+            subtitle: Text(
+              PlatformInfo.isIOS
+                  ? l10n.settings_experimentalDisableSubtitleIos
+                  : l10n.settings_experimentalDisableSubtitle,
+            ),
             onTap: () => settingsService.disableExperimental(),
           ),
         ),

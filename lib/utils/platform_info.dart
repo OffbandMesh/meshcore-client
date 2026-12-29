@@ -17,7 +17,11 @@ class PlatformInfo {
   static bool get isAndroid => !kIsWeb && Platform.isAndroid;
 
   /// Whether the app is running on iOS.
-  static bool get isIOS => !kIsWeb && Platform.isIOS;
+  static bool get isIOS => debugIsIOSOverride ?? (!kIsWeb && Platform.isIOS);
+
+  /// Lets a widget test take the iOS path; `Platform` itself cannot be faked.
+  @visibleForTesting
+  static bool? debugIsIOSOverride;
 
   /// Whether the app is running on macOS.
   static bool get isMacOS => !kIsWeb && Platform.isMacOS;
