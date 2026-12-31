@@ -18,12 +18,14 @@ String? buildChannelReplyText({
 }) {
   final parts = [if (location != null) '📍 $location', ?routeLead];
   final head = '@[$senderName] ↩ ${parts.join(' · ')}';
-  var trimmed = path;
-  var truncated = false;
-  String text() => '$head$trimmed${truncated ? '…' : ''}';
-  while (trimmed.isNotEmpty && encodedLength(text()) > maxBytes) {
-    trimmed = trimmed.substring(0, trimmed.length - 1);
-    truncated = true;
+  // Trim whole code points, so a surrogate pair is never split.
+  final runes = path.runes.toList();
+  var kept = runes.length;
+  String text() =>
+      '$head${String.fromCharCodes(runes, 0, kept)}'
+      '${kept < runes.length ? '…' : ''}';
+  while (kept > 0 && encodedLength(text()) > maxBytes) {
+    kept--;
   }
   final result = text();
   return encodedLength(result) <= maxBytes ? result : null;

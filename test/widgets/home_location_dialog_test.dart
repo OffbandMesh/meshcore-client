@@ -59,6 +59,16 @@ void main() {
     expect(results, ['Florence, KY']);
   });
 
+  testWidgets('Enter on an empty field does not close Save and send', (
+    tester,
+  ) async {
+    final results = await _open(tester, confirmLabel: 'Save and send');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(results, isEmpty);
+    expect(find.text('Save and send'), findsOneWidget);
+  });
+
   testWidgets('Save from App Settings may clear the location', (tester) async {
     final results = await _open(tester, initial: 'Florence, KY');
     await tester.enterText(find.byType(TextField), '');
