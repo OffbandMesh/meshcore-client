@@ -1879,6 +1879,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     required bool withLocation,
   }) async {
     final connector = context.read<MeshCoreConnector>();
+    // The reply goes to the channel the message is in, even if the view
+    // changes while the home location dialog is open.
+    final channel = _currentChannel;
     String? location;
     if (withLocation) {
       final settingsService = context.read<AppSettingsService>();
@@ -1924,9 +1927,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
         maxFrameBytes: connector.effectiveMaxFrameSize,
       ),
       encodedLength: (text) => utf8
-          .encode(
-            connector.prepareChannelOutboundText(_currentChannel.index, text),
-          )
+          .encode(connector.prepareChannelOutboundText(channel.index, text))
           .length,
     );
     if (built == null) {
@@ -1934,11 +1935,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       return;
     }
     var text = built;
-    if (connector.isChannelCyr2LatEnabled(_currentChannel.index)) {
+    if (connector.isChannelCyr2LatEnabled(channel.index)) {
       text = Cyr2Lat.encode(text);
     }
     if (_refuseIfSlotUnconfirmed(connector)) return;
-    connector.sendChannelMessage(_currentChannel, text);
+    connector.sendChannelMessage(channel, text);
   }
 
   void _ensureDateFormats(BuildContext context) {

@@ -49,7 +49,13 @@ class _HomeLocationDialogState extends State<_HomeLocationDialog> {
     super.dispose();
   }
 
-  void _submit() => Navigator.pop(context, _controller.text.trim());
+  /// Save and send needs something to send; Save may clear the location.
+  bool get _canSubmit =>
+      widget.confirmLabel == null || _controller.text.trim().isNotEmpty;
+
+  void _submit() {
+    if (_canSubmit) Navigator.pop(context, _controller.text.trim());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,9 +91,7 @@ class _HomeLocationDialogState extends State<_HomeLocationDialog> {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _controller,
           builder: (context, value, _) => TextButton(
-            onPressed: widget.confirmLabel != null && value.text.trim().isEmpty
-                ? null
-                : _submit,
+            onPressed: _canSubmit ? _submit : null,
             child: Text(widget.confirmLabel ?? l10n.common_save),
           ),
         ),

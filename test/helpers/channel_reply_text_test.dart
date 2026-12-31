@@ -77,6 +77,19 @@ void main() {
       expect(text, endsWith('…'));
     });
 
+    test('trimming never splits a surrogate pair', () {
+      final text = buildChannelReplyText(
+        senderName: 'Orr',
+        routeLead: '1 hop · via ',
+        path: '📡📡📡📡📡📡',
+        maxBytes: 30,
+        encodedLength: _bytes,
+      )!;
+      // A split pair leaves a lone surrogate, which goes out as U+FFFD.
+      expect(_bytes(text), lessThanOrEqualTo(30));
+      expect(text.runes.where((r) => r >= 0xD800 && r <= 0xDFFF), isEmpty);
+    });
+
     test('returns null when even the reply without a path does not fit', () {
       expect(
         buildChannelReplyText(
