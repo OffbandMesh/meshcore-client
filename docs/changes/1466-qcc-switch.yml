@@ -1,0 +1,11 @@
+schema_version: 1
+issue: 1466
+impact: updated
+guides:
+  - docs/user/guides/channels.md
+reason: >-
+  Adds the Queen City Con switch in the Experimental section, which has the
+  radio join the conference channels it lacks and reports how many joined,
+  were already there, or didn't fit. The channels guide now describes the
+  switch, which radios have it, each result line, and that turning it off
+  removes nothing.

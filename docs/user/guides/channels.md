@@ -24,6 +24,23 @@ Tap **+** at the bottom right, then choose to create a private channel, join a
 private channel by its key, join the Public channel, or join a hashtag channel by
 name. Your radio has a fixed number of channel slots.
 
+### Join the Queen City Con channels
+
+Radios with a screen (Heltec V4 TFT, Heltec V4 R8, T-Deck and T-Deck Pro)
+running Offband firmware that has the **Queen City Con** switch can join the
+conference channels in one step. The switch is in the **Experimental** section
+of Settings, and appears only when your radio has it.
+
+Turn it on and the radio adds the conference channels it doesn't already have.
+The line under the switch says what happened, for example **Joined 4 channels**,
+**Joined 3 · 1 already here**, or **Already joined** when the radio had them
+all. **Joined 2 · 1 didn't fit** is shown as a warning: the radio ran out of
+channel slots. The new channels appear in your channel list straight away.
+
+Turning it on again re-adds any conference channel you left. Turning it off
+removes nothing: the line reads **Channels kept · leave them from Channels**,
+and you leave any you don't want from the channel list as usual.
+
 ## Read and send
 
 Tap a channel to open it. With message tracing on (**Settings > App Settings >
