@@ -45,7 +45,7 @@ List<int> inboundFrame(int keyByte, int held, String name) => [
 /// sweep opens with one (#1473).
 List<int> get sweepStartFrame => [
   ...sweepEndFrame.sublist(0, 2 + 32),
-  introInboundStartHeld,
+  0xFF, // kInboundStartHeld; a literal so this still compiles on base
   0,
 ];
 

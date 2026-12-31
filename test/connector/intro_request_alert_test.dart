@@ -59,7 +59,7 @@ void main() {
     respCodeOffbandDeviceUi,
     offbandUiIntroInbound,
     ...List<int>.filled(32, 0x00),
-    introInboundStartHeld,
+    0xFF, // kInboundStartHeld; a literal so this still compiles on base
     0,
   ];
 
