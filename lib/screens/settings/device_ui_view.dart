@@ -47,6 +47,8 @@ class _DeviceUiViewState extends State<DeviceUiView> {
           c.requestButtonMatrix();
         case DeviceUiPart.buzzer:
           c.requestNotifyScope();
+          // The Cycle alert output button changes it on the device (#1479).
+          if (c.supportsAlertOutput) c.requestAlertOutput();
           if (c.supportsTunes) {
             c.requestEventTones();
             c.requestTuneSlots();
@@ -61,6 +63,7 @@ class _DeviceUiViewState extends State<DeviceUiView> {
     null => true,
     DeviceUiSurface.buttonMatrix => widget.part == DeviceUiPart.buttons,
     DeviceUiSurface.notifyScope ||
+    DeviceUiSurface.alertOutput ||
     DeviceUiSurface.channelTune ||
     DeviceUiSurface.eventTone ||
     DeviceUiSurface.tunePlay ||
@@ -91,11 +94,14 @@ class _DeviceUiViewState extends State<DeviceUiView> {
             connector.supportsButtonMatrix;
         final showScope =
             widget.part == DeviceUiPart.buzzer && connector.supportsNotifyScope;
+        // Only a board with both a buzzer and a motor advertises it (#1479).
+        final showAlert =
+            widget.part == DeviceUiPart.buzzer && connector.supportsAlertOutput;
         // A radio advertising neither bit has no button and no buzzer to
         // configure, so it gets nothing. The tile that leads here is gated the
         // same way, so this is a belt-and-braces guard rather than a path a
         // user can reach. (#474 negative test)
-        if (!showButtons && !showScope) {
+        if (!showButtons && !showScope && !showAlert) {
           return const SizedBox.shrink();
         }
         // The radio advertises the capability but shipped firmware has no
@@ -150,6 +156,23 @@ class _DeviceUiViewState extends State<DeviceUiView> {
                 ),
               ),
               ..._scopeTiles(connector),
+            ],
+            // Device-level, beside the scope, never per channel (owner ruling
+            // 2026-12-29). It says how an alert arrives; the scope above and
+            // each channel's setting still say whether.
+            if (showAlert) ...[
+              const _SectionHeader('Alert output'),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  'How this radio alerts you. Which messages alert is still '
+                  'set by the scope and by each channel, and Off leaves those '
+                  'as they are.',
+                ),
+              ),
+              ..._alertTiles(connector),
+            ],
+            if (showScope) ...[
               // The badge's Tones screen, in its order: the scope gates every
               // tone below it (#986, #970). Needs the tune engine, 0x10.
               if (connector.supportsTunes) ...[
@@ -221,6 +244,39 @@ class _DeviceUiViewState extends State<DeviceUiView> {
             subtitle: Text(scope.description),
             selected: scope == current,
             onTap: () => connector.setNotifyScope(scope),
+          ),
+        )
+        .toList();
+  }
+
+  List<Widget> _alertTiles(MeshCoreConnector connector) {
+    final current = connector.alertOutput;
+    if (current == null) {
+      return [
+        const ListTile(
+          leading: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          title: Text('Reading alert output from the radio'),
+        ),
+      ];
+    }
+    return AlertOutput.values
+        .map(
+          (output) => ListTile(
+            leading: Icon(
+              output == current
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              color: output == current
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+            ),
+            title: Text(output.label),
+            selected: output == current,
+            onTap: () => connector.setAlertOutput(output),
           ),
         )
         .toList();

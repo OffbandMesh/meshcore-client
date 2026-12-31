@@ -49,6 +49,12 @@ const int offbandInfoTagLedControl = 0x05;
 /// `device_population.dart`.
 const int offbandInfoTagCliLocal = 0x06;
 const int offbandInfoTagCliRemote = 0x07;
+
+/// The board has both a buzzer and a vibration motor, so it has the alert
+/// output setting (`0x26`/`0x27`) and the Cycle alert output button action
+/// (#1479, firmware #2854). Length 0. Planned number, confirmed when the
+/// firmware Epic (#2855) merges.
+const int offbandInfoTagAlertOutput = 0x0B;
 const int offbandInfoTagContinue = 0xFF;
 
 /// `0x00` is not a valid tag.

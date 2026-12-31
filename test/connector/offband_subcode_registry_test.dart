@@ -90,13 +90,20 @@ void main() {
     // `[verified: 2026-12-28, git show origin/firmware-base]`
     0x24: 'CONF_GET',
     0x25: 'CONF_SET',
+    // CLAIMED ELSEWHERE, NOT YET MERGED: the MeshTracker X1 alerts plan of
+    // record (OffbandMesh/meshcore-firmware#2858, merged) takes 0x26/0x27 for
+    // the alert output, and its Epic #2855 has not merged the header lines.
+    // The merged header still reads "Next free sub-code: 0x26". If the Epic
+    // lands on other numbers, these rows and the client constants move
+    // together and this test is what catches it (#1479).
+    0x26: 'ALERT_GET',
+    0x27: 'ALERT_SET',
     0x7F: 'ERR',
   };
 
   /// Sub-codes the client uses that firmware has claimed but not yet merged.
-  /// Each one is a bet on an allocation; this set is the list of bets. Empty
-  /// since 0x23 merged.
-  const claimedUnmerged = <int>{};
+  /// Each one is a bet on an allocation; this set is the list of bets.
+  const claimedUnmerged = <int>{0x26, 0x27};
 
   /// What the client actually emits, by constant. Add a row here whenever a
   /// new sub-code constant is introduced anywhere in `lib/connector/`.
@@ -131,6 +138,8 @@ void main() {
     'offbandUiIntroInbound': offbandUiIntroInbound,
     'offbandUiConfGet': offbandUiConfGet,
     'offbandUiConfSet': offbandUiConfSet,
+    'offbandUiAlertOutputGet': offbandUiAlertOutputGet,
+    'offbandUiAlertOutputSet': offbandUiAlertOutputSet,
     'offbandUiErr': offbandUiErr,
   };
 
@@ -195,12 +204,14 @@ void main() {
     },
   );
 
-  test('0x26 is the next free sub-code, and nothing is claimed unmerged', () {
-    // The merged header: "Next free sub-code: 0x26. 0x7F is OFFBAND_UI_ERR and
-    // is not available."
-    expect(claimedUnmerged, isEmpty);
-    expect(registry.containsKey(0x26), isFalse);
-    expect(clientUses.values.contains(0x26), isFalse);
+  test('0x28 is the next free sub-code, with 0x26/0x27 claimed', () {
+    // The merged header says "Next free sub-code: 0x26", because the X1
+    // alerts Epic has not merged. Its plan of record, which IS merged, claims
+    // 0x26/0x27. So the next feature to need a number takes 0x28, and this
+    // test is the record of that.
+    expect(claimedUnmerged, containsAll(<int>[0x26, 0x27]));
+    expect(registry.containsKey(0x28), isFalse);
+    expect(clientUses.values.contains(0x28), isFalse);
   });
 
   test('the Queen City Con switch owns 0x24/0x25, above INTRO_INBOUND', () {
@@ -211,6 +222,13 @@ void main() {
     expect(registry[offbandUiConfGet], 'CONF_GET');
     expect(registry[offbandUiConfSet], 'CONF_SET');
     expect(registry[offbandUiIntroInbound], 'INTRO_INBOUND');
+  });
+
+  test('the alert output sub-codes are the pair the X1 plan claims', () {
+    expect(offbandUiAlertOutputGet, 0x26);
+    expect(offbandUiAlertOutputSet, 0x27);
+    expect(registry[offbandUiAlertOutputGet], 'ALERT_GET');
+    expect(registry[offbandUiAlertOutputSet], 'ALERT_SET');
   });
 
   test('every claimed-unmerged code is one the client actually uses', () {
@@ -253,15 +271,18 @@ void main() {
     expect(offbandInfoTagCliRemote, 0x07);
     expect(offbandInfoTagDmIntro, 0x09);
     expect(offbandInfoTagConference, 0x0A);
+    // Claimed by the X1 alerts plan, not yet in the merged header (#1479).
+    expect(offbandInfoTagAlertOutput, 0x0B);
     expect(offbandInfoTagContinue, 0xFF);
   });
 
-  test('0x0B is the next free advert tag', () {
-    // The header: "Next free tag: 0x0B. 0x00 is not a valid tag." 0x08 is
-    // TAG_CLI_REPLY_CONT, reserved firmware-side (#2215) and not consumed by
-    // the client, so it is deliberately absent from the tag list above and
-    // must not be taken as free.
+  test('0x0C is the next free advert tag, with 0x0B claimed', () {
+    // The merged header: "Next free tag: 0x0B." The X1 alerts plan claims
+    // 0x0B. 0x08 is TAG_CLI_REPLY_CONT, reserved firmware-side (#2215) and not
+    // consumed by the client, so it is deliberately absent from the tag list
+    // below and must not be taken as free.
     const clientTags = <int>[
+      offbandInfoTagAlertOutput,
       offbandInfoTagChanNotify,
       offbandInfoTagDisplayRotation,
       offbandInfoTagAckCapacity,
@@ -273,7 +294,7 @@ void main() {
       offbandInfoTagConference,
     ];
     expect(clientTags.contains(0x08), isFalse);
-    expect(clientTags.contains(0x0B), isFalse);
+    expect(clientTags.contains(0x0C), isFalse);
     expect(clientTags.toSet().length, clientTags.length);
   });
 

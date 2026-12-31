@@ -948,6 +948,7 @@ class MeshCoreConnector extends ChangeNotifier {
   ButtonMatrix? _buttonMatrix;
   String? _lastDeviceUiSuppression;
   DeviceNotifyScope? _deviceNotifyScope;
+  AlertOutput? _alertOutput;
   String? _deviceUiError;
   DeviceUiSurface? _deviceUiErrorSurface;
   DeviceUiSurface? _pendingDeviceUiWrite;
@@ -1725,6 +1726,17 @@ class MeshCoreConnector extends ChangeNotifier {
   /// The last SET's result for the screen to word, or null.
   ConferenceSetOutcome? get conferenceLastSet => _conferenceLastSet;
 
+  /// The radio has both a buzzer and a vibration motor, so it has the alert
+  /// output setting (#1479). The advert tag is the only gate: a board with one
+  /// output never advertises it, so the choice is never offered there.
+  bool get supportsAlertOutput =>
+      _capabilityAdvert?.has(offbandInfoTagAlertOutput) ?? false;
+
+  /// The alert output the radio last reported, or null until it has answered.
+  /// The Cycle alert output button changes it on the device, so it is re-read
+  /// whenever the advert settles and whenever its screen opens.
+  AlertOutput? get alertOutput => _alertOutput;
+
   /// The LED and display state the radio last reported, from device-info or a
   /// reply. Null when it has not said.
   bool? get ledEnabled => _ledEnabled;
@@ -1903,6 +1915,32 @@ class MeshCoreConnector extends ChangeNotifier {
     await sendFrame(buildNotifyScopeSetFrame(scope));
   }
 
+  /// Ask the radio how it delivers an alert (#1479).
+  Future<void> requestAlertOutput() async {
+    if (!_deviceUiGateOpen('alert GET', advertised: supportsAlertOutput)) {
+      return;
+    }
+    _appDebugLogService?.info('alert GET -> [0xC5][0x26]', tag: 'DeviceUI');
+    await sendFrame(buildAlertOutputGetFrame());
+  }
+
+  /// Set how the radio delivers an alert. Local state follows the radio's
+  /// re-read reply, never the request.
+  Future<void> setAlertOutput(AlertOutput output) async {
+    if (!_deviceUiGateOpen('alert SET', advertised: supportsAlertOutput)) {
+      return;
+    }
+    _deviceUiError = null;
+    _deviceUiErrorSurface = null;
+    _pendingDeviceUiWrite = DeviceUiSurface.alertOutput;
+    _appDebugLogService?.info(
+      'alert SET -> ${output.label} '
+      '[0xC5][0x27][0x${output.code.toRadixString(16).padLeft(2, '0')}]',
+      tag: 'DeviceUI',
+    );
+    await sendFrame(buildAlertOutputSetFrame(output));
+  }
+
   /// Ask the radio which tune [channel] plays (#971).
   Future<void> requestChannelTune(int channel) async {
     if (!_deviceUiGateOpen('chtune GET', advertised: supportsTunes)) {
@@ -2032,6 +2070,7 @@ class MeshCoreConnector extends ChangeNotifier {
       ' led=$supportsLedControl'
       ' cliLocal=$supportsLocalCli'
       ' cliRemote=$supportsRemoteCli'
+      ' alertOutput=$supportsAlertOutput'
       ' ackCapacity=${ackCapacity ?? 'absent'}',
       tag: 'DeviceUI',
     );
@@ -2059,6 +2098,8 @@ class MeshCoreConnector extends ChangeNotifier {
     // TAG_CONFERENCE, likewise. The card reads on open too, but it can open
     // before the advert lands, or stay open across a reconnect (#1466).
     if (supportsConference) unawaited(requestConferenceState());
+    // TAG_ALERT_OUTPUT, likewise (#1479).
+    if (supportsAlertOutput) unawaited(requestAlertOutput());
   }
 
   /// Ask the radio which notify mode [channel] has for its own buzzer (#544).
@@ -2532,6 +2573,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _buttonMatrix = null;
     _lastDeviceUiSuppression = null;
     _deviceNotifyScope = null;
+    _alertOutput = null;
     _channelNotifyModes.clear();
     _deviceUiError = null;
     _deviceUiErrorSurface = null;
@@ -2862,6 +2904,11 @@ class MeshCoreConnector extends ChangeNotifier {
       _handleNotifyScopeReply(scope);
       return;
     }
+    final alert = parseAlertOutputReply(frame);
+    if (alert != null) {
+      _handleAlertOutputReply(alert);
+      return;
+    }
     final advert = parseCapabilityAdvertReply(frame);
     if (advert != null) {
       _handleCapabilityAdvertReply(advert);
@@ -2986,6 +3033,7 @@ class MeshCoreConnector extends ChangeNotifier {
         : switch (surface) {
             DeviceUiSurface.gpsMode => describeGpsError(code),
             DeviceUiSurface.conference => describeConferenceError(code),
+            DeviceUiSurface.alertOutput => describeAlertOutputError(code),
             _ => reply.errorMessage,
           };
     if (surface == DeviceUiSurface.conference) _conferenceRequested = null;
@@ -3004,6 +3052,7 @@ class MeshCoreConnector extends ChangeNotifier {
       DeviceUiSurface.rotation => 'Rotation',
       DeviceUiSurface.dmIntro => 'DM introductions',
       DeviceUiSurface.conference => 'Queen City Con',
+      DeviceUiSurface.alertOutput => 'Alert output',
       null => 'Device UI request',
     };
     _appDebugLogService?.warn(
@@ -3255,6 +3304,31 @@ class MeshCoreConnector extends ChangeNotifier {
         );
         _deviceNotifyScope = scope;
       }
+    }
+    notifyListeners();
+  }
+
+  void _handleAlertOutputReply(OffbandUiReply reply) {
+    if (_pendingDeviceUiWrite == DeviceUiSurface.alertOutput &&
+        reply.sub == offbandUiAlertOutputSet) {
+      _pendingDeviceUiWrite = null;
+    }
+    final output = reply.alertOutput;
+    if (reply.isError || output == null) {
+      _deviceUiErrorSurface = DeviceUiSurface.alertOutput;
+      _deviceUiError = reply.errorMessage ?? 'The radio sent no alert output';
+      _appDebugLogService?.warn(
+        'Alert output refused: $_deviceUiError',
+        tag: 'DeviceUI',
+      );
+    } else {
+      _appDebugLogService?.info(
+        'alert reply: ${output.label} '
+        '(sub=0x${reply.sub.toRadixString(16).padLeft(2, '0')}, '
+        '${reply.sub == offbandUiAlertOutputSet ? 'write confirmed' : 'read'})',
+        tag: 'DeviceUI',
+      );
+      _alertOutput = output;
     }
     notifyListeners();
   }
@@ -6682,6 +6756,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _conferenceOn = null;
     _conferenceRequested = null;
     _conferenceLastSet = null;
+    // One radio's alert output must never show as the next one's (#1479).
+    _alertOutput = null;
     // The requests belong to the radio that reported them, and the next
     // connection's sweep is the fresh truth. This is also what covers a sweep
     // whose end marker never arrived because the link dropped: the unconfirmed
