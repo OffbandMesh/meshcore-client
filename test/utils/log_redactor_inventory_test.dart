@@ -74,6 +74,10 @@ const _deviceUiSubCodesReviewed = {
   // No password, no PIN, no key, no channel name or secret.
   'offbandUiConfGet',
   'offbandUiConfSet',
+  // Alert output, reviewed 2026-12-31 for #1479. GET is empty and SET and
+  // both replies carry one enum byte, 0 to 3. No password and no PIN.
+  'offbandUiAlertOutputGet',
+  'offbandUiAlertOutputSet',
   'offbandUiErr',
   'offbandUiErrReasonMalformed',
 };
