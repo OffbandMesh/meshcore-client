@@ -80,20 +80,27 @@ void main() {
     expect(tester.getRect(find.text('Channels')).width, p.size.width);
   });
 
-  test('the five top-level screens use the one-line header', () {
-    for (final screen in [
-      'channels_screen',
-      'contacts_screen',
-      'map_screen',
-      'discovery_screen',
-      'line_of_sight_map_screen',
-    ]) {
-      final src = File('lib/screens/$screen.dart').readAsStringSync();
-      expect(
-        RegExp(r"import '[^']*widgets/app_bar\.dart';").hasMatch(src),
-        isTrue,
-        reason: screen,
-      );
+  test('only the five top-level screens use the one-line header', () {
+    // Name headers (DM, channel, repeater) must keep wrapping (#1364), so the
+    // one-line header is used by these five screens and nowhere else.
+    final importer = RegExp(r"import '[^']*widgets/app_bar\.dart';");
+    final users = <String>{
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            importer.hasMatch(f.readAsStringSync()))
+          f.uri.pathSegments.last,
+    };
+    expect(users, {
+      'channels_screen.dart',
+      'contacts_screen.dart',
+      'map_screen.dart',
+      'discovery_screen.dart',
+      'line_of_sight_map_screen.dart',
+    });
+    for (final screen in users) {
+      final src = File('lib/screens/$screen').readAsStringSync();
+      expect(src, contains('AppBarTitle('), reason: screen);
     }
   });
 
