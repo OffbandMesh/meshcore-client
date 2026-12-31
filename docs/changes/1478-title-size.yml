@@ -1,0 +1,8 @@
+schema_version: 1
+issue: 1478
+impact: none
+reason: >-
+  At a large system text size the five top-level screen names (Channels,
+  Contacts, Map, Discovery, Line of sight) wrapped onto two lines in the top
+  bar. They now stay on one line, shrinking only when they would not fit. The
+  guides do not describe header sizing, and no setting or wording changes.
