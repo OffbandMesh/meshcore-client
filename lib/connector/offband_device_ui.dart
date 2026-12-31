@@ -191,8 +191,10 @@ enum ButtonAction {
   final int code;
   final String label;
 
-  /// Bit position in the device's supported-actions mask.
-  int get mask => code == 0 ? 0 : 1 << (code - 1);
+  /// Bit in the device's supported-actions mask: bit N is action N, NONE on
+  /// bit 0, as firmware's contract and `MyMesh.cpp` build it. It was read one
+  /// bit low, which only a board with every action could hide (#1481).
+  int get mask => 1 << code;
 
   static ButtonAction? fromCode(int code) {
     for (final a in ButtonAction.values) {
