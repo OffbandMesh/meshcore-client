@@ -2773,6 +2773,7 @@ class MeshCoreConnector extends ChangeNotifier {
   Future<void> requestConferenceState() async {
     if (!_deviceUiGateOpen('conf GET', advertised: supportsConference)) return;
     _conferenceLastSet = null;
+    _conferenceRequested = null;
     _clearDeviceUiErrorFor(DeviceUiSurface.conference);
     _pendingDeviceUiWrite = DeviceUiSurface.conference;
     _appDebugLogService?.info('conf GET -> [0xC5][0x24]', tag: 'DeviceUI');
@@ -2802,11 +2803,20 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   void _handleConferenceReply(ConferenceReply reply) {
+    final counts = reply.counts;
+    // A GET answered while a SET is still out is the older value, and the SET
+    // still owns any refusal that follows.
+    if (counts == null && _conferenceRequested != null) {
+      _appDebugLogService?.info(
+        'conf GET reply on=${reply.on} ignored: a SET is outstanding',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
     if (_pendingDeviceUiWrite == DeviceUiSurface.conference) {
       _pendingDeviceUiWrite = null;
     }
     _conferenceOn = reply.on;
-    final counts = reply.counts;
     if (counts == null) {
       _appDebugLogService?.info('conf reply: on=${reply.on}', tag: 'DeviceUI');
       notifyListeners();

@@ -198,6 +198,22 @@ void main() {
       );
     });
 
+    test(
+      'a GET answered while a SET is out leaves the SET its refusal',
+      () async {
+        await connector.requestConferenceState();
+        connector.handleFrameForTest([0xC5, 0x24, 1]);
+        // Screen reopened, and the switch tapped before the re-read answered.
+        await connector.requestConferenceState();
+        await connector.setConference(false);
+        connector.handleFrameForTest([0xC5, 0x24, 1]);
+        connector.handleFrameForTest([0xC5, 0x7F, 5]);
+
+        expect(connector.deviceUiErrorSurface, DeviceUiSurface.conference);
+        expect(connector.deviceUiError, 'The radio could not read the request');
+      },
+    );
+
     test('the error stays until the next conference request', () async {
       await connector.setConference(true);
       connector.handleFrameForTest([0xC5, 0x7F, 1]);
