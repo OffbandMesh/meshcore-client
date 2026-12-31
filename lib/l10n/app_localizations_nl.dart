@@ -2235,6 +2235,39 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chat_replyWithRoute => 'Reply with route';
 
   @override
+  String get chat_replyWithLocation => 'Reply with location';
+
+  @override
+  String get chat_replyWithRouteAndLocation => 'Reply with route and location';
+
+  @override
+  String get chat_homeLocationNeeded =>
+      'Set your home location to send this reply. You can change it later in App Settings.';
+
+  @override
+  String get chat_saveAndSend => 'Save and send';
+
+  @override
+  String get chat_replyTooLong =>
+      'This reply is too long to send on this radio.';
+
+  @override
+  String get appSettings_locationReplies => 'Location replies';
+
+  @override
+  String get appSettings_homeLocation => 'Home location';
+
+  @override
+  String get appSettings_homeLocationNotSet => 'Not set';
+
+  @override
+  String get appSettings_homeLocationHint => 'A town, grid square or landmark';
+
+  @override
+  String get appSettings_homeLocationSubtitle =>
+      'Sent by Reply with location in channels';
+
+  @override
   String get chat_addReaction => 'Reactie toevoegen';
 
   @override

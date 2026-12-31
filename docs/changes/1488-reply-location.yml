@@ -1,0 +1,10 @@
+schema_version: 1
+issue: 1488
+impact: updated
+guides:
+  - docs/user/guides/channels.md
+reason: >-
+  Adds Reply with location and Reply with route and location to a channel
+  message's long-press menu, and a Home location setting in App Settings that
+  they send. The channels guide gains a Quick replies section that covers all
+  three one-tap replies and where to set the location.

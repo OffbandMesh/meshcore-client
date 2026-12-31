@@ -508,6 +508,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(tcpServerPort: value));
   }
 
+  Future<void> setHomeLocation(String value) async {
+    await updateSettings(_settings.copyWith(homeLocation: value.trim()));
+  }
+
   Future<void> setJumpToOldestUnread(bool value) async {
     await updateSettings(_settings.copyWith(jumpToOldestUnread: value));
   }
