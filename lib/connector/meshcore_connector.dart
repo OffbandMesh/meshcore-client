@@ -4001,21 +4001,26 @@ class MeshCoreConnector extends ChangeNotifier {
         '(${lookup.source}): ${allMessages.length} stored message(s)',
         tag: 'Storage',
       );
-      // Keep only the most recent N messages in memory to bound memory usage
+      // Keep only the most recent N messages in memory to bound memory usage,
+      // or as many as are already showing, so a reload mid-session (a radio
+      // settings save, #1480) keeps history the user scrolled up to.
+      final current = _channelMessages[channelIndex];
+      final depth = math.max(_messageWindowSize, current?.length ?? 0);
       final windowedMessages = List<ChannelMessage>.from(
-        allMessages.length > _messageWindowSize
-            ? allMessages.sublist(allMessages.length - _messageWindowSize)
+        allMessages.length > depth
+            ? allMessages.sublist(allMessages.length - depth)
             : allMessages,
       );
 
       // A message can land in memory while this load is reading the store
       // (the slot-identity reload racing a flushed held frame, #1063 review).
-      // The store save merges, so disk already has it; keep it visible too
-      // instead of clobbering the list with the pre-arrival history.
-      final current = _channelMessages[channelIndex];
+      // Keep it visible instead of clobbering the list with the pre-arrival
+      // history. Only one the store doesn't hold yet is carried over: one it
+      // holds is already in the window in its place, and appending it would
+      // put old history below the newest messages (#1480).
       if (current != null) {
         for (final m in current) {
-          if (_findChannelRepeatIndex(windowedMessages, m) < 0) {
+          if (_findChannelRepeatIndex(allMessages, m) < 0) {
             windowedMessages.add(m);
           }
         }
