@@ -54,8 +54,13 @@ void main() {
   });
 
   test('each action reads the bit numbered by its own code', () {
-    for (final a in ButtonAction.values.where((a) => a != ButtonAction.none)) {
+    for (final a in ButtonAction.values) {
       expect(a.mask, 1 << a.code, reason: a.label);
     }
+  });
+
+  test('Unassigned is offered even when the radio leaves bit 0 clear', () {
+    // ADVERT only: clearing a button must not depend on the NONE bit.
+    expect(_offered(0x02), {ButtonAction.none, ButtonAction.sendAdvert});
   });
 }
