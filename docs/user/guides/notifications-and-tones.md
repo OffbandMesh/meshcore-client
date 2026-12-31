@@ -36,6 +36,18 @@ and a sent message.
 
 ![Buzzer and tones](../assets/android/buzzer-and-tones.jpg)
 
+### Alert output
+
+On a radio with both a buzzer and a vibration motor, such as the X1, **Alert
+output** sets how the radio alerts you: **Tune and vibrate**, **Tune only**,
+**Vibrate only** or **Off**. The section appears only when your radio reports
+the setting. It changes how an alert is delivered, not which messages alert:
+that is still set by the scope above and by each channel, and **Off** leaves
+those as they are.
+
+The radio's buttons can also be set to **Cycle alert output**, which steps
+through the four choices.
+
 ### Custom tunes
 
 The radio stores eight custom tunes in RTTTL format. Tap an empty slot to add

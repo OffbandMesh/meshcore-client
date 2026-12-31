@@ -1,0 +1,11 @@
+schema_version: 1
+issue: 1479
+impact: updated
+guides:
+  - docs/user/guides/notifications-and-tones.md
+reason: >-
+  Adds the radio's alert output setting (tune and vibrate, tune only, vibrate
+  only, off) to Buzzer and tones on radios with both a buzzer and a vibration
+  motor, and a Cycle alert output button action. The notifications guide now
+  describes the setting, when it appears, how it relates to the scope, and the
+  button action.
