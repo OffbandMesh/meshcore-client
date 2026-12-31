@@ -56,6 +56,23 @@ message's hop count to see its full route, hop by hop, and the same route on a m
 
 ![Path on the map](../assets/android/channel-path-map.png)
 
+### Quick replies
+
+Long-press a message (right-click on desktop) for replies that send in one tap:
+
+- **Reply with route:** tells the sender how many hops their message took and the
+  repeaters it came through.
+- **Reply with location:** tells the sender where you are, using your home
+  location.
+- **Reply with route and location:** both in one message.
+
+The two route replies only show on messages that came through repeaters. Set your
+home location in **Settings > App Settings > Location replies**. It is plain text,
+such as a town, a grid square or a landmark, and nothing is read from GPS. If it
+isn't set yet, the app asks for it the first time you send a location reply. If a
+reply is too long for one message, the app shortens the list of repeaters and
+keeps your location whole.
+
 ## Channel actions
 
 Long-press a channel (right-click on desktop) to open its actions.

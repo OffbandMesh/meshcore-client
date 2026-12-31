@@ -184,6 +184,10 @@ class AppSettings {
   final bool mapShowDiscoveryContacts;
   final String tcpServerAddress;
   final int tcpServerPort;
+
+  /// Where the user says they are, as free text, for the channel location
+  /// replies (#1488). App-wide, not per radio. Empty means not set.
+  final String homeLocation;
   final bool jumpToOldestUnread;
   final bool translationEnabled;
   final bool autoTranslateIncomingMessages;
@@ -246,6 +250,7 @@ class AppSettings {
     this.mapShowDiscoveryContacts = true,
     this.tcpServerAddress = '',
     this.tcpServerPort = 0,
+    this.homeLocation = '',
     this.jumpToOldestUnread = false,
     this.translationEnabled = false,
     this.autoTranslateIncomingMessages = true,
@@ -324,6 +329,7 @@ class AppSettings {
       'map_show_discovery_contacts': mapShowDiscoveryContacts,
       'tcp_server_address': tcpServerAddress,
       'tcp_server_port': tcpServerPort,
+      'home_location': homeLocation,
       'jump_to_oldest_unread': jumpToOldestUnread,
       'translation_enabled': translationEnabled,
       'auto_translate_incoming_messages': autoTranslateIncomingMessages,
@@ -456,6 +462,7 @@ class AppSettings {
           json['map_show_discovery_contacts'] as bool? ?? true,
       tcpServerAddress: json['tcp_server_address'] as String? ?? '',
       tcpServerPort: json['tcp_server_port'] as int? ?? 0,
+      homeLocation: json['home_location'] as String? ?? '',
       jumpToOldestUnread: json['jump_to_oldest_unread'] as bool? ?? false,
       translationEnabled: json['translation_enabled'] as bool? ?? false,
       autoTranslateIncomingMessages:
@@ -555,6 +562,7 @@ class AppSettings {
     bool? mapShowDiscoveryContacts,
     String? tcpServerAddress,
     int? tcpServerPort,
+    String? homeLocation,
     bool? jumpToOldestUnread,
     bool? translationEnabled,
     bool? autoTranslateIncomingMessages,
@@ -623,6 +631,7 @@ class AppSettings {
           mapShowDiscoveryContacts ?? this.mapShowDiscoveryContacts,
       tcpServerAddress: tcpServerAddress ?? this.tcpServerAddress,
       tcpServerPort: tcpServerPort ?? this.tcpServerPort,
+      homeLocation: homeLocation ?? this.homeLocation,
       jumpToOldestUnread: jumpToOldestUnread ?? this.jumpToOldestUnread,
       translationEnabled: translationEnabled ?? this.translationEnabled,
       autoTranslateIncomingMessages:

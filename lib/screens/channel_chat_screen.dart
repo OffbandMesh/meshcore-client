@@ -15,7 +15,9 @@ import '../storage/community_store.dart';
 import '../utils/destination_routes.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
+import '../helpers/channel_reply_text.dart';
 import '../helpers/chat_scroll_controller.dart';
+import '../helpers/settings_persist.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/cyr2lat.dart';
 import '../helpers/gif_helper.dart';
@@ -56,6 +58,7 @@ import '../helpers/emoji_shortcodes.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_message.dart';
+import '../widgets/home_location_dialog.dart';
 import '../widgets/jump_to_bottom_button.dart';
 import '../widgets/gif_picker.dart';
 import '../widgets/message_translation_button.dart';
@@ -1869,34 +1872,68 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
 
   /// One-click reply quoting the route a message took, hop count + path,
   /// truncated with … to fit the channel byte budget, fired directly. (#106)
-  void _sendRouteReply(ChannelMessage message) {
+  /// One-tap reply with the route, the home location (#1488), or both.
+  Future<void> _sendQuickReply(
+    ChannelMessage message, {
+    required bool withRoute,
+    required bool withLocation,
+  }) async {
     final connector = context.read<MeshCoreConnector>();
-    final w = message.effectivePathHashWidth(connector.pathHashByteWidth);
-    // Same number the hop badge shows; byte division is only the fallback for
-    // records with no decodable path-len byte (#985).
-    final decodedHops = message.hopCount;
-    final hops = (decodedHops != null && decodedHops >= 0)
-        ? decodedHops
-        : message.pathBytes.length ~/ w;
-    final prefix =
-        '@[${message.senderName}] ↩ ${context.l10n.chat_hopsCount(hops)} · via ';
-    final maxBytes = maxChannelMessageBytes(
-      connector.selfName,
-      maxFrameBytes: connector.effectiveMaxFrameSize,
-    );
-
-    var path = _formatPathPrefixes(message.pathBytes, w);
-    var truncated = false;
-    String outbound() => connector.prepareChannelOutboundText(
-      _currentChannel.index,
-      '$prefix$path${truncated ? '…' : ''}',
-    );
-    while (path.isNotEmpty && utf8.encode(outbound()).length > maxBytes) {
-      path = path.substring(0, path.length - 1);
-      truncated = true;
+    String? location;
+    if (withLocation) {
+      final settingsService = context.read<AppSettingsService>();
+      location = settingsService.settings.homeLocation;
+      if (location.isEmpty) {
+        final entered = await showHomeLocationDialog(
+          context,
+          initial: '',
+          message: context.l10n.chat_homeLocationNeeded,
+          confirmLabel: context.l10n.chat_saveAndSend,
+        );
+        if (entered == null || entered.isEmpty || !mounted) return;
+        await persistSetting(
+          context,
+          () => settingsService.setHomeLocation(entered),
+        );
+        if (!mounted) return;
+        location = entered;
+      }
     }
 
-    var text = '$prefix$path${truncated ? '…' : ''}';
+    String? routeLead;
+    var path = '';
+    if (withRoute) {
+      final w = message.effectivePathHashWidth(connector.pathHashByteWidth);
+      // Same number the hop badge shows; byte division is only the fallback
+      // for records with no decodable path-len byte (#985).
+      final decodedHops = message.hopCount;
+      final hops = (decodedHops != null && decodedHops >= 0)
+          ? decodedHops
+          : message.pathBytes.length ~/ w;
+      routeLead = '${context.l10n.chat_hopsCount(hops)} · via ';
+      path = _formatPathPrefixes(message.pathBytes, w);
+    }
+
+    final built = buildChannelReplyText(
+      senderName: message.senderName,
+      location: location,
+      routeLead: routeLead,
+      path: path,
+      maxBytes: maxChannelMessageBytes(
+        connector.selfName,
+        maxFrameBytes: connector.effectiveMaxFrameSize,
+      ),
+      encodedLength: (text) => utf8
+          .encode(
+            connector.prepareChannelOutboundText(_currentChannel.index, text),
+          )
+          .length,
+    );
+    if (built == null) {
+      _showSenderError(context.l10n.chat_replyTooLong);
+      return;
+    }
+    var text = built;
     if (connector.isChannelCyr2LatEnabled(_currentChannel.index)) {
       text = Cyr2Lat.encode(text);
     }
@@ -2178,7 +2215,37 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                   title: Text(context.l10n.chat_replyWithRoute),
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _sendRouteReply(message);
+                    _sendQuickReply(
+                      message,
+                      withRoute: true,
+                      withLocation: false,
+                    );
+                  },
+                ),
+              if (!message.isOutgoing)
+                ListTile(
+                  leading: const Icon(Icons.home_outlined),
+                  title: Text(context.l10n.chat_replyWithLocation),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _sendQuickReply(
+                      message,
+                      withRoute: false,
+                      withLocation: true,
+                    );
+                  },
+                ),
+              if (message.pathBytes.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.share_location),
+                  title: Text(context.l10n.chat_replyWithRouteAndLocation),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _sendQuickReply(
+                      message,
+                      withRoute: true,
+                      withLocation: true,
+                    );
                   },
                 ),
               if (PlatformInfo.isDesktop)

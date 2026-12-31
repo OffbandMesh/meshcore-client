@@ -12,6 +12,7 @@ import '../../services/translation_service.dart';
 import '../../helpers/settings_persist.dart';
 import '../../helpers/snack_bar_builder.dart';
 import '../../utils/platform_info.dart';
+import '../../widgets/home_location_dialog.dart';
 import '../../widgets/storage_reclaim_card.dart';
 import '../map_cache_screen.dart';
 
@@ -32,6 +33,8 @@ class AppSettingsView extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 _buildAppearanceCard(context, settingsService),
+                const SizedBox(height: 16),
+                _buildLocationRepliesCard(context, settingsService),
                 const SizedBox(height: 16),
                 if (!kIsWeb) ...[
                   _buildTranslationCard(
@@ -142,6 +145,49 @@ class AppSettingsView extends StatelessWidget {
               persistSetting(
                 context,
                 () => settingsService.setEnableMessageTracing(value),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLocationRepliesCard(
+    BuildContext context,
+    AppSettingsService settingsService,
+  ) {
+    final location = settingsService.settings.homeLocation;
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              context.l10n.appSettings_locationReplies,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.home_outlined),
+            title: Text(context.l10n.appSettings_homeLocation),
+            subtitle: Text(
+              location.isEmpty
+                  ? context.l10n.appSettings_homeLocationNotSet
+                  : location,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final value = await showHomeLocationDialog(
+                context,
+                initial: location,
+                message: context.l10n.appSettings_homeLocationSubtitle,
+              );
+              if (value == null || !context.mounted) return;
+              persistSetting(
+                context,
+                () => settingsService.setHomeLocation(value),
               );
             },
           ),

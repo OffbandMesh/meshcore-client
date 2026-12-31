@@ -3880,6 +3880,66 @@ abstract class AppLocalizations {
   /// **'Reply with route'**
   String get chat_replyWithRoute;
 
+  /// No description provided for @chat_replyWithLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply with location'**
+  String get chat_replyWithLocation;
+
+  /// No description provided for @chat_replyWithRouteAndLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply with route and location'**
+  String get chat_replyWithRouteAndLocation;
+
+  /// No description provided for @chat_homeLocationNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your home location to send this reply. You can change it later in App Settings.'**
+  String get chat_homeLocationNeeded;
+
+  /// No description provided for @chat_saveAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and send'**
+  String get chat_saveAndSend;
+
+  /// No description provided for @chat_replyTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This reply is too long to send on this radio.'**
+  String get chat_replyTooLong;
+
+  /// No description provided for @appSettings_locationReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Location replies'**
+  String get appSettings_locationReplies;
+
+  /// No description provided for @appSettings_homeLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Home location'**
+  String get appSettings_homeLocation;
+
+  /// No description provided for @appSettings_homeLocationNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get appSettings_homeLocationNotSet;
+
+  /// No description provided for @appSettings_homeLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A town, grid square or landmark'**
+  String get appSettings_homeLocationHint;
+
+  /// No description provided for @appSettings_homeLocationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by Reply with location in channels'**
+  String get appSettings_homeLocationSubtitle;
+
   /// No description provided for @chat_addReaction.
   ///
   /// In en, this message translates to:
