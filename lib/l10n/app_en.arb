@@ -617,26 +617,12 @@
     "description": "Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Channels screen."
   },
   "settings_experimentalDisable": "Disable experimental features",
-  "settings_experimentalDisableSubtitle": "Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.",
-  "settings_experimentalDisableSubtitleIos": "Turns off all experimental features and hides this section. Show it again in App Settings.",
-  "@settings_experimentalDisableSubtitleIos": {
-    "description": "iOS version of the Disable row's subtitle. iOS has no 7-tap unlock; the section is shown from a switch in App Settings."
-  },
+  "settings_experimentalDisableSubtitle": "Turns off all experimental features and hides this section. Show it again in App Settings.",
   "appSettings_showExperimental": "Show Experimental settings",
   "@appSettings_showExperimental": {
-    "description": "iOS only: App Settings switch that shows the Experimental section in Settings."
+    "description": "App Settings switch, on every platform, that shows the Experimental section in Settings."
   },
   "appSettings_showExperimentalSubtitle": "Features still being tested",
-  "settings_experimentalUnlocked": "Experimental features unlocked",
-  "settings_experimentalAlreadyUnlocked": "Experimental features are already unlocked",
-  "settings_experimentalCountdown": "{count} more taps to unlock experimental features",
-  "@settings_experimentalCountdown": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "settings_companionDebugLog": "Companion Debug Log",
   "settings_companionDebugLogSubtitle": "BLE/TCP/USB commands, responses, and raw data",
   "settings_appDebugLog": "App Debug Log",

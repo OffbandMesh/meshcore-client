@@ -20,7 +20,6 @@ import '../services/radio_preset_service.dart';
 import '../connector/observer_config_client.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/build_info.dart';
-import '../utils/platform_info.dart';
 import 'settings/settings_shell.dart';
 import 'settings/about_view.dart';
 import 'settings/app_settings_view.dart';
@@ -84,59 +83,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _showBatteryVoltage = false;
 
-  // #509 hidden unlock: 7 taps on the version row within a rolling window
-  // reveals the Experimental settings section.
-  static const int _experimentalUnlockTaps = 7;
-  static const Duration _experimentalTapWindow = Duration(seconds: 3);
-  int _versionTapCount = 0;
-  DateTime? _lastVersionTap;
-  // Inline feedback shown in the version row itself (no snackbar: a bottom
-  // snackbar overlaps the very row being tapped and blocks the next tap).
-  String? _versionHint;
-  Timer? _versionHintTimer;
-
-  @override
-  void dispose() {
-    _versionHintTimer?.cancel();
-    super.dispose();
-  }
-
-  void _handleUnlockTap() {
-    final l10n = context.l10n;
-    final settingsService = context.read<AppSettingsService>();
-
-    if (settingsService.settings.experimentalUnlocked) {
-      _versionTapCount = 0;
-      _setVersionHint(l10n.settings_experimentalAlreadyUnlocked);
-      return;
-    }
-
-    final now = DateTime.now();
-    if (_lastVersionTap == null ||
-        now.difference(_lastVersionTap!) > _experimentalTapWindow) {
-      _versionTapCount = 0;
-    }
-    _lastVersionTap = now;
-    _versionTapCount++;
-
-    final remaining = _experimentalUnlockTaps - _versionTapCount;
-    if (remaining <= 0) {
-      _versionTapCount = 0;
-      settingsService.setExperimentalUnlocked(true);
-      _setVersionHint(l10n.settings_experimentalUnlocked);
-    } else if (remaining <= 3) {
-      _setVersionHint(l10n.settings_experimentalCountdown(remaining));
-    }
-  }
-
-  void _setVersionHint(String hint) {
-    _versionHintTimer?.cancel();
-    setState(() => _versionHint = hint);
-    _versionHintTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _versionHint = null);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -156,10 +102,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (c) =>
           ObserverConfigClient.supportsConfig(offbandCaps: c.offbandCaps ?? 0),
     );
-    // Experimental section (#509), revealed by the 7-tap gesture on the Device
-    // Info Build row, or on iOS by a switch in App Settings. Selects narrowly
-    // so the category list only rebuilds when the flag flips, not on every
-    // connector update (same reason as above).
+    // Experimental section (#509), shown by the switch in App Settings on
+    // every platform (#1468, #1489). Selects narrowly so the category list
+    // only rebuilds when the flag flips, not on every connector update (same
+    // reason as above).
     final experimentalUnlocked = context.select<AppSettingsService, bool>(
       (s) => s.settings.experimentalUnlocked,
     );
@@ -235,9 +181,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settings_actions,
         builder: _actionsPane,
       ),
-      // iOS shows it from a visible switch in App Settings rather than the
-      // hidden 7-tap unlock: App Store guideline 2.5.19 bars hidden features
-      // (#1051, #1468).
       if (experimentalUnlocked)
         SettingsCategory(
           icon: Icons.science_outlined,
@@ -352,11 +295,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ListTile(
             leading: const Icon(Icons.block),
             title: Text(l10n.settings_experimentalDisable),
-            subtitle: Text(
-              PlatformInfo.isIOS
-                  ? l10n.settings_experimentalDisableSubtitleIos
-                  : l10n.settings_experimentalDisableSubtitle,
-            ),
+            subtitle: Text(l10n.settings_experimentalDisableSubtitle),
             onTap: () => settingsService.disableExperimental(),
           ),
         ),
@@ -735,25 +674,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // #397: identity of the running binary, injected at build time and
             // independent of the marketing version. Its own line so "which build
             // am I on" is answerable at a glance; copyable for bug reports.
-            // Also the hidden 7-tap Experimental unlock anchor (#509/#553),
-            // mirroring Android's Software-info build-number gesture.
             _buildInfoRow(
               l10n.settings_infoBuild,
               BuildInfo.stamp,
               copyValue: BuildInfo.stamp,
-              onTap: PlatformInfo.isIOS ? null : _handleUnlockTap,
             ),
-            if (_versionHint != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 6),
-                child: Text(
-                  _versionHint!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              ),
           ],
         ),
       ),
