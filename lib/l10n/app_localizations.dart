@@ -1837,16 +1837,10 @@ abstract class AppLocalizations {
   /// No description provided for @settings_experimentalDisableSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.'**
+  /// **'Turns off all experimental features and hides this section. Show it again in App Settings.'**
   String get settings_experimentalDisableSubtitle;
 
-  /// iOS version of the Disable row's subtitle. iOS has no 7-tap unlock; the section is shown from a switch in App Settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Turns off all experimental features and hides this section. Show it again in App Settings.'**
-  String get settings_experimentalDisableSubtitleIos;
-
-  /// iOS only: App Settings switch that shows the Experimental section in Settings.
+  /// App Settings switch, on every platform, that shows the Experimental section in Settings.
   ///
   /// In en, this message translates to:
   /// **'Show Experimental settings'**
@@ -1857,24 +1851,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Features still being tested'**
   String get appSettings_showExperimentalSubtitle;
-
-  /// No description provided for @settings_experimentalUnlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental features unlocked'**
-  String get settings_experimentalUnlocked;
-
-  /// No description provided for @settings_experimentalAlreadyUnlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental features are already unlocked'**
-  String get settings_experimentalAlreadyUnlocked;
-
-  /// No description provided for @settings_experimentalCountdown.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} more taps to unlock experimental features'**
-  String settings_experimentalCountdown(int count);
 
   /// No description provided for @settings_companionDebugLog.
   ///

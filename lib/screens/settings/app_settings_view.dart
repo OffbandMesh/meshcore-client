@@ -11,7 +11,6 @@ import '../../services/app_settings_service.dart';
 import '../../services/translation_service.dart';
 import '../../helpers/settings_persist.dart';
 import '../../helpers/snack_bar_builder.dart';
-import '../../utils/platform_info.dart';
 import '../../widgets/home_location_dialog.dart';
 import '../../widgets/storage_reclaim_card.dart';
 import '../map_cache_screen.dart';
@@ -53,19 +52,17 @@ class AppSettingsView extends StatelessWidget {
                 // #962. Its own widget rather than another card in this file,
                 // which is already past a thousand lines.
                 const StorageReclaimCard(),
-                if (PlatformInfo.isIOS) ...[
-                  const SizedBox(height: 16),
-                  _buildExperimentalCard(context, settingsService),
-                ],
+                const SizedBox(height: 16),
+                _buildExperimentalCard(context, settingsService),
               ],
             );
           },
     );
   }
 
-  /// iOS's way to show the Experimental section (#1468). Elsewhere it is the
-  /// 7-tap Build-row unlock, which App Store guideline 2.5.19 bars as hidden.
-  /// Off also turns the features off, so none keeps running out of sight.
+  /// The one way to show the Experimental section, on every platform (#1468,
+  /// #1489). Off also turns the features off, so none keeps running out of
+  /// sight.
   Widget _buildExperimentalCard(
     BuildContext context,
     AppSettingsService settingsService,

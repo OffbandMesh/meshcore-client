@@ -1,0 +1,10 @@
+schema_version: 1
+issue: 1489
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: >-
+  The Show Experimental settings switch in App Settings now appears on every
+  platform, not only iPhone and iPad, and the hidden seven-tap unlock on the
+  Build row is gone. The getting-started guide now gives one instruction for
+  every platform.

@@ -115,13 +115,9 @@ connect page.
 ### Experimental settings
 
 Some features are still being tested. They live in an **Experimental** section
-of Settings, which is hidden until you turn it on, and each one starts off.
+of Settings, and each one starts off. To show the section, open **Settings >
+App Settings** and turn on **Show Experimental settings**.
 
-- **Android, Windows, macOS and Linux:** open **Settings > Device Info** and tap
-  **Build** seven times.
-- **iPhone and iPad:** open **Settings > App Settings** and turn on **Show
-  Experimental settings**.
-
-**Disable experimental features**, at the bottom of the section, turns every
-experimental feature off and hides the section again. On iPhone and iPad,
-turning off **Show Experimental settings** does the same.
+Turning that switch off, or tapping **Disable experimental features** at the
+bottom of the section, turns every experimental feature off and hides the
+section again.
