@@ -85,8 +85,13 @@ void main() {
       )
       .last;
 
-  Future<void> scrollPane(WidgetTester tester, Finder finder) =>
-      tester.scrollUntilVisible(finder, 200, scrollable: paneList());
+  // Scrolled into view is not enough to tap: the tile's centre must be on
+  // screen too, wherever other App Settings cards push it (#1488 added one).
+  Future<void> scrollPane(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(finder, 200, scrollable: paneList());
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> tapBuildRow(WidgetTester tester, int times) async {
     await openPane(tester, 'Device Info');
