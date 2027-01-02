@@ -2,9 +2,13 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshcore_open/models/channel_message.dart';
 import 'package:meshcore_open/services/store_consolidation_service.dart';
+import 'package:meshcore_open/storage/channel_message_store.dart';
 import 'package:meshcore_open/storage/drift/blob_store.dart';
 import 'package:meshcore_open/storage/drift/offband_database.dart';
+import 'package:meshcore_open/storage/prefs_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// #367: union message stores left in other locations into the current store,
@@ -14,7 +18,10 @@ void main() {
   late BlobStore store;
   late Directory tmp;
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
     db = OffbandDatabase(NativeDatabase.memory());
     store = BlobStore(db);
     BlobStore.overrideForTest(store);
@@ -41,6 +48,18 @@ void main() {
     sdb.close();
     return path;
   }
+
+  // Real encoded messages, one minute apart in the order of their ids.
+  String history(List<String> ids) => ChannelMessageStore.encodeHistoryForTest([
+    for (final id in ids)
+      ChannelMessage(
+        senderName: 'Tester',
+        text: id,
+        timestamp: DateTime(2027, 1, 1, 12, id.codeUnitAt(0) - 97),
+        isOutgoing: false,
+        messageId: id,
+      ),
+  ]);
 
   group('mergeBlob', () {
     const key = 'channel_messages_devpsk_a';
@@ -161,15 +180,15 @@ void main() {
       () async {
         const key = 'channel_messages_devpsk_public';
         // Current store already holds a, b.
-        await store.write(key, '[{"messageId":"a"},{"messageId":"b"}]');
+        await store.write(key, history(['a', 'b']));
 
         // Two stranded stores: one adds c (and re-states b), one adds d, plus a
         // non-bulk key that must be ignored.
         final s1 = makeStore('one', {
-          key: '[{"messageId":"b"},{"messageId":"c"}]',
+          key: history(['b', 'c']),
         });
         final s2 = makeStore('two', {
-          key: '[{"messageId":"d"}]',
+          key: history(['d']),
           'ui_sort_option': 'manual', // not a bulk key
         });
 
@@ -179,11 +198,7 @@ void main() {
         ]);
 
         expect(result.stores, 2);
-        expect(
-          await store.read(key),
-          '[{"messageId":"a"},{"messageId":"b"},'
-          '{"messageId":"c"},{"messageId":"d"}]',
-        );
+        expect(await store.read(key), history(['a', 'b', 'c', 'd']));
         // The non-bulk key was not imported.
         expect(await store.read('ui_sort_option'), isNull);
       },
