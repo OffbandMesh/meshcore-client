@@ -242,14 +242,17 @@ class MessageStore {
     // Rows (#920). Only short-circuits when rows actually exist: a key marked
     // migrated with no rows must still fall through to the legacy-key adoption
     // below, or history stored under an older key would never be picked up.
-    if (await blobs.isOnMessageRows(key)) {
+    final onRows = await blobs.isOnMessageRows(key);
+    if (onRows) {
       final payloads = await blobs.messagePayloads(key);
       if (payloads.isNotEmpty) return _decodePayloads(payloads, key);
     }
 
     // Bulk data lives in drift (#335); fallback covers an unmigrated key and
-    // logs loudly if it fires.
-    String? jsonString = await blobs.readWithPrefsFallback(key);
+    // logs loudly if it fires. Never read for a key on rows: no rows there
+    // means every message was deleted, and its retired blob still holds them
+    // (#1493).
+    String? jsonString = onRows ? null : await blobs.readWithPrefsFallback(key);
 
     if (jsonString == null || jsonString.isEmpty) {
       // Only touch prefs when the legacy key actually exists. An unconditional
@@ -261,8 +264,14 @@ class MessageStore {
         appLogger.info(
           'Migrating messages from legacy key $oldKey to $key (drift)',
         );
-        await blobs.write(key, legacy);
-        await prefs.remove(oldKey);
+        // A key already on rows has to adopt into rows: its blob is never
+        // read, so the history would be gone after the next save (#1493).
+        if (onRows) {
+          if (await _adoptIntoRows(key, legacy)) await prefs.remove(oldKey);
+        } else {
+          await blobs.write(key, legacy);
+          await prefs.remove(oldKey);
+        }
         jsonString = legacy;
       }
     }
@@ -283,6 +292,23 @@ class MessageStore {
       return jsonList.map((json) => _messageFromJson(json)).toList();
     } catch (e) {
       return [];
+    }
+  }
+
+  Future<bool> _adoptIntoRows(String key, String legacy) async {
+    try {
+      final result = await BlobStore.instance.addMissingHistory(
+        key,
+        await compute(dmHistoryToRows, legacy),
+        dmHistoryToRows,
+      );
+      return result.confirmed;
+    } catch (e) {
+      appLogger.error(
+        'Could not adopt older history into $key: $e. It stays where it was.',
+        tag: 'Storage',
+      );
+      return false;
     }
   }
 
