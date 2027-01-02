@@ -280,9 +280,9 @@ class ChannelMessageStore {
     // Rows (#920). The legacy-key adoption below works on blobs, so it has to
     // run before this key can be considered settled: a key with no blob and no
     // rows is migrated as "empty" and would then never adopt its slot-index
-    // history. So rows are only authoritative once they exist OR the blob is
-    // genuinely empty after adoption had its chance.
-    if (await blobs.isOnMessageRows(key)) {
+    // history.
+    final onRows = await blobs.isOnMessageRows(key);
+    if (onRows) {
       final payloads = await blobs.messagePayloads(key);
       if (payloads.isNotEmpty) {
         return _decodePayloads(payloads, key);
@@ -290,8 +290,10 @@ class ChannelMessageStore {
     }
 
     // Bulk data lives in drift (#335); the fallback covers an unmigrated key
-    // and logs loudly if it fires.
-    String? jsonString = await blobs.readWithPrefsFallback(key);
+    // and logs loudly if it fires. Never read for a key on rows: no rows there
+    // means every message was deleted, and its retired blob still holds them
+    // (#1493).
+    String? jsonString = onRows ? null : await blobs.readWithPrefsFallback(key);
 
     // One-time migration into the PSK-identity key. Only runs when the PSK is
     // known (key != index key). Adopts pre-#194 history keyed by slot index,
@@ -311,6 +313,16 @@ class ChannelMessageStore {
           appLogger.info(
             'Migrating channel messages $legacyKey -> $key (PSK-keyed, #194)',
           );
+          // A key already on rows has to adopt into rows: its blob is never
+          // read, so the history would be gone after the next save (#1493).
+          if (onRows) {
+            if (await _adoptIntoRows(key, legacy)) {
+              await blobs.deleteEverywhere(legacyKey);
+              return _decodePayloads(await blobs.messagePayloads(key), key);
+            }
+            jsonString = legacy;
+            break;
+          }
           // Under the key lock, and MERGE rather than overwrite: a save may
           // have landed on the PSK key between the read above and here, and a
           // blind write would clobber it (Gemini review). Union keeps both the
@@ -354,6 +366,23 @@ class ChannelMessageStore {
     } catch (e) {
       appLogger.error('Failed to parse channel messages for $key: $e');
       return [];
+    }
+  }
+
+  Future<bool> _adoptIntoRows(String key, String legacy) async {
+    try {
+      final result = await BlobStore.instance.addMissingHistory(
+        key,
+        await compute(channelHistoryToRows, legacy),
+        channelHistoryToRows,
+      );
+      return result.confirmed;
+    } catch (e) {
+      appLogger.error(
+        'Could not adopt older history into $key: $e. It stays where it was.',
+        tag: 'Storage',
+      );
+      return false;
     }
   }
 
