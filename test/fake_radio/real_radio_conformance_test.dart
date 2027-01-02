@@ -26,10 +26,14 @@ final _radios = [
     FakeRadioProfile.stock,
     FakeRadioManifest.pinnedStock,
   ),
+  // The Offband pin moves forward (now offband-v1.7.1); this trace stays
+  // bound to the firmware it was captured from, so re-pinning does not
+  // invalidate hardware evidence. A trace on the current pin is a follow-up
+  // (#1459).
   _Radio(
     'offband-v1.5.0-beta7-rak4631',
-    FakeRadioProfile.offband,
-    FakeRadioManifest.pinnedOffband,
+    () => FakeRadioProfile.fromManifest(FakeRadioManifest.offbandBeta7()),
+    FakeRadioManifest.offbandBeta7,
   ),
 ];
 
@@ -60,7 +64,7 @@ void main() {
         expect(trace.replay(trace.radio()), isEmpty);
       });
 
-      test('the pinned profile is the firmware the radio reports', () {
+      test('the bound profile is the firmware the radio reports', () {
         final real = trace.profile();
         final pinned = r.pinned();
         expect(real.offband, pinned.offband);

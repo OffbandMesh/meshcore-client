@@ -38,7 +38,10 @@ const _sections = [
 ];
 
 /// Client names that spell a firmware name differently.
-const _clientAliases = {'cmdGetCustomVar': 'CMD_GET_CUSTOM_VARS'};
+const _clientAliases = {
+  'cmdGetCustomVar': 'CMD_GET_CUSTOM_VARS',
+  'offbandCap2ChannelNotify': 'OFFBAND_CAP2_CHAN_NOTIFY',
+};
 
 /// Client constants no firmware release defines yet, with why. If the
 /// manifest ever defines one under the same name, it is compared like any
@@ -172,9 +175,9 @@ void main() {
       final info = FakeRadio().deviceInfoFrame();
       final ver = info[1];
       expect(ver, offband.firmwareVerCode);
-      expect(firmwareSupportsOffbandBlock(caps(info), ver), isTrue);
-      expect(firmwareSupportsOffbandCaplog(caps(info), ver), isTrue);
-      expect(firmwareSupportsPktHash(caps2(info), ver), isTrue);
+      expect(firmwareSupportsOffbandBlock(caps(info)), isTrue);
+      expect(firmwareSupportsOffbandCaplog(caps(info)), isTrue);
+      expect(firmwareSupportsPktHash(caps2(info)), isTrue);
       expect(firmwareSupportsOffbandGps(caps(info)), isTrue);
     });
 
@@ -186,9 +189,9 @@ void main() {
       expect(ver, 14);
       expect(caps(info), isNull);
       expect(caps2(info), isNull);
-      expect(firmwareSupportsOffbandBlock(caps(info), ver), isFalse);
-      expect(firmwareSupportsOffbandCaplog(caps(info), ver), isFalse);
-      expect(firmwareSupportsPktHash(caps2(info), ver), isFalse);
+      expect(firmwareSupportsOffbandBlock(caps(info)), isFalse);
+      expect(firmwareSupportsOffbandCaplog(caps(info)), isFalse);
+      expect(firmwareSupportsPktHash(caps2(info)), isFalse);
       expect(firmwareSupportsOffbandGps(caps(info)), isFalse);
     });
   });

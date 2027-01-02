@@ -97,7 +97,7 @@ void main() {
     final p = offband.profile();
     expect(p.offband, isTrue);
     expect(p.firmwareVerCode, 22);
-    expect(p.versionString, '1.5.0-1.17.0');
+    expect(p.versionString, '1.7.1-1.17.0');
     expect(p.offbandCaps, 0x22);
     expect(p.deviceInfoTailBytes, 5);
 

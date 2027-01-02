@@ -28,6 +28,13 @@ class FakeRadioManifest {
 
   /// The Offband release the fake's Offband profile is pinned to.
   static FakeRadioManifest pinnedOffband() =>
+      FakeRadioManifest.load('$_dir/offband-v1.7.1.json');
+
+  /// The Offband release the `offband-v1.5.0-beta7-rak4631` conformance trace
+  /// was captured from. Kept pinned to its own firmware so re-pinning
+  /// [pinnedOffband] forward does not have to invalidate hardware-captured
+  /// evidence; a new trace captured on the current pin is a follow-up (#1459).
+  static FakeRadioManifest offbandBeta7() =>
       FakeRadioManifest.load('$_dir/offband-v1.5.0-beta7.json');
 
   /// The upstream MeshCore release the fake's stock profile is pinned to.

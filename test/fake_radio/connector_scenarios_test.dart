@@ -107,12 +107,30 @@ void main() {
         } else {
           expect(connector.supportsOffbandBlock, isFalse);
           expect(connector.offbandCaps, isNull);
-          // No Offband feature offered means no Offband command sent.
+          // The client probes every radio once with the 0xC5 0x1C capability
+          // advert to detect Offband (#1095); a stock radio refuses it, so
+          // exactly that one probe is the only offband-range frame it may
+          // receive. Asserting the count (not just that each frame is a probe)
+          // also catches a regression that leaks the probe across retries.
+          final offbandToStock = radio.received
+              .where((f) => f[0] >= fwOffbandConfig && f[0] <= 0xCF)
+              .toList();
           expect(
-            radio.received.where(
-              (f) => f[0] >= fwOffbandConfig && f[0] <= 0xCF,
-            ),
-            isEmpty,
+            offbandToStock.length,
+            1,
+            reason:
+                'stock radio should receive exactly one offband frame, the '
+                'capability probe; got $offbandToStock',
+          );
+          final probe = offbandToStock.single;
+          expect(
+            probe[0] == fwOffbandDeviceUi &&
+                probe.length >= 2 &&
+                probe[1] == fwDeviceUiInfoGet,
+            isTrue,
+            reason:
+                'the one offband frame to stock must be the 0xC5 0x1C '
+                'probe: $probe',
           );
         }
       });

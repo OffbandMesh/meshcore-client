@@ -11,6 +11,7 @@ import 'package:meshcore_open/services/chat_text_scale_service.dart';
 import 'package:meshcore_open/services/mesh_topology_service.dart';
 import 'package:meshcore_open/services/message_retry_service.dart';
 import 'package:meshcore_open/services/path_history_service.dart';
+import 'package:meshcore_open/services/region_scope_banner_service.dart';
 import 'package:meshcore_open/services/storage_service.dart';
 import 'package:meshcore_open/services/timeout_prediction_service.dart';
 import 'package:meshcore_open/services/translation_service.dart';
@@ -82,6 +83,7 @@ class FakeRadioAppServices {
       Provider.value(value: storage),
       ChangeNotifierProvider.value(value: timeouts),
       ChangeNotifierProvider.value(value: blocks),
+      ChangeNotifierProvider(create: (_) => RegionScopeBannerService()),
     ],
     child: MaterialApp(
       localizationsDelegates: const [

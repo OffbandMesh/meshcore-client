@@ -43,7 +43,7 @@ class FakeRadioProfile {
     );
   }
 
-  /// The pinned Offband release (`offband-v1.5.0-beta7`).
+  /// The pinned Offband release (`offband-v1.7.1`).
   factory FakeRadioProfile.offband() =>
       FakeRadioProfile.fromManifest(FakeRadioManifest.pinnedOffband());
 

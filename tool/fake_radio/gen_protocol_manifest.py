@@ -6,8 +6,8 @@ OffbandMesh/meshcore-firmware#1318 publishes manifests from firmware CI.
 Reads the source at a git ref (no checkout) and prints JSON to stdout.
 
   python tool/fake_radio/gen_protocol_manifest.py \
-      --repo C:/Dev/meshcore-firmware --ref offband-v1.5.0-beta7 \
-      --flavor offband > test/support/fake_radio/manifests/offband-v1.5.0-beta7.json
+      --repo C:/Dev/meshcore-firmware --ref offband-v1.7.1 \
+      --flavor offband > test/support/fake_radio/manifests/offband-v1.7.1.json
 
 Stock: --ref companion-v1.18.0 --flavor stock (upstream meshcore-dev/MeshCore
 tag, fetched into the clone).
@@ -39,7 +39,12 @@ def show(repo, ref, path):
     return out.stdout
 
 
-PROTOCOL = re.compile(r"(CMD_|RESP_CODE_|PUSH_CODE_|ERR_CODE_|OFFBAND_)")
+# Only the prefixes pick() lands in the manifest. A bare OFFBAND_ build flag
+# (e.g. OFFBAND_NAME_FROM_BLE_MAC_CHARS, #1598) is config, not a wire code, so
+# it never reaches the manifest and a conditional one cannot make it wrong.
+PROTOCOL = re.compile(
+    r"(CMD_|RESP_CODE_|PUSH_CODE_|ERR_CODE_|OFFBAND_CAP_|OFFBAND_CAP2_)"
+)
 
 
 def conditional_definitions(text):

@@ -77,6 +77,11 @@ const int fwOffbandCaplog = 0xC4;
 const int fwOffbandDeviceUi = 0xC5;
 const int fwOffbandPktHash = 0xC6;
 
+/// 0xC5 sub-command: the capability-advert probe the client sends to EVERY
+/// radio on connect to detect Offband (#1095, firmware #1994). A stock radio
+/// refuses it, so it is the only 0xC0-0xCF frame a stock radio ever receives.
+const int fwDeviceUiInfoGet = 0x1C;
+
 /// 0xC2 sub-commands (OffbandConfigProtocol.h:312-315).
 const int fwBlockAdd = 0x01;
 const int fwBlockRemove = 0x02;

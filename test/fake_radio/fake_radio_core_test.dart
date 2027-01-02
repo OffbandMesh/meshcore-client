@@ -33,8 +33,8 @@ void main() {
       expect(f[3], 8);
       expect(_cstr(f, 8, 12), '1 Oct 2026');
       expect(_cstr(f, 20, 40), 'Fake Radio Board');
-      // offband-v1.5.0-beta7 is built on MeshCore v1.17.0.
-      expect(_cstr(f, 60, 20), '1.5.0-1.17.0');
+      // offband-v1.7.1 is built on MeshCore v1.17.0.
+      expect(_cstr(f, 60, 20), '1.7.1-1.17.0');
       expect(f.length, 87);
       expect(f[82], 0x22); // BLOCK | CAPLOG
       expect(f[84], 0x08); // PKT_HASH

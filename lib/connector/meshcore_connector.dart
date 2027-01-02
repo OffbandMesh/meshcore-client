@@ -4340,17 +4340,25 @@ class MeshCoreConnector extends ChangeNotifier {
     _knownContactKeys
       ..clear()
       ..addAll(cached.map((c) => c.publicKeyHex));
-    // Custom names first, so the contacts below are hydrated with them in one
-    // pass rather than rebuilt a second time. Without this a restart silently
-    // loses every rename the user made, because contact_store does not hold
-    // them on purpose. (#750, T35)
+    // Replace the contact list from cache here, BEFORE the awaits below, not
+    // after. A live contact sync can deliver contacts while those awaits are
+    // pending (an in-process radio answers inside them), and clearing after the
+    // await would wipe what the sync just added, silently losing contacts on a
+    // fast connect. Caught by the fake-radio connect scenario. (#755)
     // Cleared first: custom names are per radio, so a switch must not carry the
     // previous radio's labels onto contacts both radios hold. (#750, T37)
     _customNames.clear();
-    await _loadCustomNames(cached.map((c) => c.publicKeyHex));
     _contacts
       ..clear()
       ..addAll(cached.map(_withCustomName));
+    await _loadCustomNames(cached.map((c) => c.publicKeyHex));
+    // Re-apply custom names over whatever is in the list now: the cached
+    // contacts (loaded without names above) plus any a concurrent sync added
+    // during the await. Without this a restart silently loses every rename the
+    // user made, because contact_store does not hold them on purpose. (#750, T35)
+    for (var i = 0; i < _contacts.length; i++) {
+      _contacts[i] = _withCustomName(_contacts[i]);
+    }
     // Load every contact's settings without notifying per contact, then
     // notify once. Per-contact notification rebuilt the whole tree 2x per
     // contact (600 rebuilds for 300 contacts), and each rebuild walks the

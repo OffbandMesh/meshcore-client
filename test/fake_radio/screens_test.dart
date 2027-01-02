@@ -105,7 +105,19 @@ void main() {
       () => radio.sentDirect.any((s) => s.text == 'hello from the screen'),
       'the DM at the radio',
     );
-    expect(find.text('hello from the screen'), findsOneWidget);
+    // The optimistic bubble renders a frame after the send reaches the radio,
+    // so wait for it rather than asserting on the same tick. The chat bubble
+    // linkifies message text (TranslatedMessageContent -> RichText), so the
+    // plain-Text finder does not see it; findRichText matches the rendered
+    // span. The channel bubble uses a plain Text, hence its test does not need
+    // this.
+    final sentBubble = find.text('hello from the screen', findRichText: true);
+    await settle(
+      tester,
+      () => sentBubble.evaluate().isNotEmpty,
+      'the sent message in the chat',
+    );
+    expect(sentBubble, findsOneWidget);
 
     bool acked() => tester
         .widgetList<MessageStatusIcon>(find.byType(MessageStatusIcon))

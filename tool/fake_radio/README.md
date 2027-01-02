@@ -16,7 +16,7 @@ Use the Dart that comes with the Flutter SDK this repo builds with. An older Dar
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--profile` | `offband` | `offband` (pinned to `offband-v1.5.0-beta7`) or `stock` (MeshCore `companion-v1.18.0`) |
+| `--profile` | `offband` | `offband` (pinned to `offband-v1.7.1`) or `stock` (MeshCore `companion-v1.18.0`) |
 | `--port` | `5000` | TCP port |
 | `--host` | `127.0.0.1` | address to listen on; `0.0.0.0` for every network interface |
 | `--seed` | built-in | a seed file (below) or a captured trace |

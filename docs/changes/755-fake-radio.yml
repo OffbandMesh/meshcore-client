@@ -1,0 +1,4 @@
+schema_version: 1
+issue: 755
+impact: none
+reason: Adds a test-only fake MeshCore radio under test/ and tool/ for CI. Two lib changes, neither user-visible - a @visibleForTesting connector seam (connectInProcessForTest), and a loadContactCache ordering fix so a cache preload cannot wipe contacts a concurrent sync delivered (a latent race the fake caught; on real radios the slower sync means it never fired). No screen, setting or behaviour a user sees changes.

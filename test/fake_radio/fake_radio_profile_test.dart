@@ -12,13 +12,13 @@ Uint8List _cmd(List<int> b) => Uint8List.fromList(b);
 
 void main() {
   group('pinned manifests (#769)', () {
-    test('Offband: offband-v1.5.0-beta7 on MeshCore v1.17.0, code 22', () {
+    test('Offband: offband-v1.7.1 on MeshCore v1.17.0, code 22', () {
       final m = FakeRadioManifest.pinnedOffband();
       expect(m.isOffband, isTrue);
-      expect(m.ref, 'offband-v1.5.0-beta7');
+      expect(m.ref, 'offband-v1.7.1');
       expect(m.firmwareVerCode, 22);
       expect(m.firmwareVersion, 'v1.17.0');
-      expect(m.deviceInfoVersion, '1.5.0-1.17.0');
+      expect(m.deviceInfoVersion, '1.7.1-1.17.0');
       expect(m.offbandCaps['OFFBAND_CAP_CAPLOG'], 0x20);
       expect(m.offbandCommands['CMD_OFFBAND_PKT_HASH'], 0xC6);
     });
