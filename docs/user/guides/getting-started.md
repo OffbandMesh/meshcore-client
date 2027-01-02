@@ -86,22 +86,38 @@ removes it from the card.
 
 ## Find your way around
 
-Once connected, the app opens on three tabs:
+Once connected, the app opens on four tabs, in this order along the bottom:
 
 | Tab | What it's for |
 |---|---|
-| **Contacts** | People, repeaters and other nodes your radio knows, and direct messages with them |
+| **DMs** | Your direct conversations, newest first, and any message request waiting for you |
 | **Channels** | Group conversations: Public, hashtag channels and private channels |
+| **Contacts** | People, repeaters and other nodes your radio knows |
 | **Map** | Nodes with known positions, path traces and line-of-sight checks |
+
+DMs and Channels sit together because they are the two that carry unread
+marks. A red dot on either means something arrived there.
 
 ![Channel list](../assets/android/channels.jpg)
 
 The top of each tab shows your radio's name, battery level and the signal of the
 last packet it heard. The menu button at the top left opens the side panel,
-which holds your channel list. At its bottom are two buttons: the red arrow is
+which holds a list you can jump straight into: your channels on the Channels
+tab and inside a channel, your conversations on the DMs tab and inside a
+conversation. You can pin the panel open on a wide window. At its bottom are two buttons: the red arrow is
 **Disconnect** and the gear is **Settings**. Touch and hold either one, or
 point at it with the mouse, to see its name. Disconnecting
 from any tab, or the radio dropping the connection, takes you back to the
 connect page.
 
 ![Side panel](../assets/android/channel-drawer.jpg)
+
+### Experimental settings
+
+Some features are still being tested. They live in an **Experimental** section
+of Settings, and each one starts off. To show the section, open **Settings >
+App Settings** and turn on **Show Experimental settings**.
+
+Turning that switch off, or tapping **Disable experimental features** at the
+bottom of the section, turns every experimental feature off and hides the
+section again.

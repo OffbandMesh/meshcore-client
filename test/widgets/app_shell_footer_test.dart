@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
+import 'package:meshcore_open/widgets/app_destination.dart';
 import 'package:meshcore_open/widgets/app_shell.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +46,7 @@ Future<AppLocalizations> _pump(
         ),
         home: AppShell(
           isTopLevel: true,
-          selectedIndex: 1,
+          selected: AppDestination.contacts,
           onDestinationSelected: (_) {},
           onDisconnect: onDisconnect ?? () {},
           onSettings: onSettings ?? () {},

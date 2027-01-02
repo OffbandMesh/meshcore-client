@@ -1780,6 +1780,54 @@ abstract class AppLocalizations {
   /// **'Requires a firmware build with packet-hash support (v22+).'**
   String get settings_coreScopeObserverCountUnsupported;
 
+  /// Name of a conference; the switch adds its channels to the radio (#1466). A proper name, keep as is.
+  ///
+  /// In en, this message translates to:
+  /// **'Queen City Con'**
+  String get settings_qccTitle;
+
+  /// No description provided for @settings_qccSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the conference channels this radio doesn\'t have. Turning it off keeps them.'**
+  String get settings_qccSubtitle;
+
+  /// Result after turning the conference switch on, when every channel was added.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Joined 1 channel} other{Joined {count} channels}}'**
+  String settings_qccJoinedChannels(int count);
+
+  /// First part of a combined result, e.g. 'Joined 3 · 2 already here'. The parts are joined with ' · '.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {count}'**
+  String settings_qccJoined(int count);
+
+  /// Conference channels the radio already had.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already here'**
+  String settings_qccAlreadyHere(int count);
+
+  /// Conference channels with no free channel slot on the radio. Shown as a warning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} didn\'t fit'**
+  String settings_qccDidntFit(int count);
+
+  /// No description provided for @settings_qccAlreadyJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Already joined'**
+  String get settings_qccAlreadyJoined;
+
+  /// Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Channels screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels kept · leave them from Channels'**
+  String get settings_qccChannelsKept;
+
   /// No description provided for @settings_experimentalDisable.
   ///
   /// In en, this message translates to:
@@ -1789,26 +1837,20 @@ abstract class AppLocalizations {
   /// No description provided for @settings_experimentalDisableSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.'**
+  /// **'Turns off all experimental features and hides this section. Show it again in App Settings.'**
   String get settings_experimentalDisableSubtitle;
 
-  /// No description provided for @settings_experimentalUnlocked.
+  /// App Settings switch, on every platform, that shows the Experimental section in Settings.
   ///
   /// In en, this message translates to:
-  /// **'Experimental features unlocked'**
-  String get settings_experimentalUnlocked;
+  /// **'Show Experimental settings'**
+  String get appSettings_showExperimental;
 
-  /// No description provided for @settings_experimentalAlreadyUnlocked.
+  /// No description provided for @appSettings_showExperimentalSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Experimental features are already unlocked'**
-  String get settings_experimentalAlreadyUnlocked;
-
-  /// No description provided for @settings_experimentalCountdown.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} more taps to unlock experimental features'**
-  String settings_experimentalCountdown(int count);
+  /// **'Features still being tested'**
+  String get appSettings_showExperimentalSubtitle;
 
   /// No description provided for @settings_companionDebugLog.
   ///
@@ -3813,6 +3855,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reply with route'**
   String get chat_replyWithRoute;
+
+  /// No description provided for @chat_replyWithLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply with location'**
+  String get chat_replyWithLocation;
+
+  /// No description provided for @chat_replyWithRouteAndLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply with route and location'**
+  String get chat_replyWithRouteAndLocation;
+
+  /// No description provided for @chat_homeLocationNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your home location to send this reply. You can change it later in App Settings.'**
+  String get chat_homeLocationNeeded;
+
+  /// No description provided for @chat_saveAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and send'**
+  String get chat_saveAndSend;
+
+  /// No description provided for @chat_replyTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This reply is too long to send on this radio.'**
+  String get chat_replyTooLong;
+
+  /// No description provided for @appSettings_locationReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Location replies'**
+  String get appSettings_locationReplies;
+
+  /// No description provided for @appSettings_homeLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Home location'**
+  String get appSettings_homeLocation;
+
+  /// No description provided for @appSettings_homeLocationNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get appSettings_homeLocationNotSet;
+
+  /// No description provided for @appSettings_homeLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A town, grid square or landmark'**
+  String get appSettings_homeLocationHint;
+
+  /// No description provided for @appSettings_homeLocationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by Reply with location in channels'**
+  String get appSettings_homeLocationSubtitle;
 
   /// No description provided for @chat_addReaction.
   ///

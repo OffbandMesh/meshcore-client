@@ -1001,23 +1001,58 @@ class AppLocalizationsHu extends AppLocalizations {
       'Requires a firmware build with packet-hash support (v22+).';
 
   @override
+  String get settings_qccTitle => 'Queen City Con';
+
+  @override
+  String get settings_qccSubtitle =>
+      'Adds the conference channels this radio doesn\'t have. Turning it off keeps them.';
+
+  @override
+  String settings_qccJoinedChannels(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Joined $count channels',
+      one: 'Joined 1 channel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_qccJoined(int count) {
+    return 'Joined $count';
+  }
+
+  @override
+  String settings_qccAlreadyHere(int count) {
+    return '$count already here';
+  }
+
+  @override
+  String settings_qccDidntFit(int count) {
+    return '$count didn\'t fit';
+  }
+
+  @override
+  String get settings_qccAlreadyJoined => 'Already joined';
+
+  @override
+  String get settings_qccChannelsKept =>
+      'Channels kept · leave them from Channels';
+
+  @override
   String get settings_experimentalDisable => 'Disable experimental features';
 
   @override
   String get settings_experimentalDisableSubtitle =>
-      'Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.';
+      'Turns off all experimental features and hides this section. Show it again in App Settings.';
 
   @override
-  String get settings_experimentalUnlocked => 'Experimental features unlocked';
+  String get appSettings_showExperimental => 'Show Experimental settings';
 
   @override
-  String get settings_experimentalAlreadyUnlocked =>
-      'Experimental features are already unlocked';
-
-  @override
-  String settings_experimentalCountdown(int count) {
-    return '$count more taps to unlock experimental features';
-  }
+  String get appSettings_showExperimentalSubtitle =>
+      'Features still being tested';
 
   @override
   String get settings_companionDebugLog => 'Párhuzamos hibakeresési napló';
@@ -2200,6 +2235,39 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get chat_replyWithRoute => 'Reply with route';
+
+  @override
+  String get chat_replyWithLocation => 'Reply with location';
+
+  @override
+  String get chat_replyWithRouteAndLocation => 'Reply with route and location';
+
+  @override
+  String get chat_homeLocationNeeded =>
+      'Set your home location to send this reply. You can change it later in App Settings.';
+
+  @override
+  String get chat_saveAndSend => 'Save and send';
+
+  @override
+  String get chat_replyTooLong =>
+      'This reply is too long to send on this radio.';
+
+  @override
+  String get appSettings_locationReplies => 'Location replies';
+
+  @override
+  String get appSettings_homeLocation => 'Home location';
+
+  @override
+  String get appSettings_homeLocationNotSet => 'Not set';
+
+  @override
+  String get appSettings_homeLocationHint => 'A town, grid square or landmark';
+
+  @override
+  String get appSettings_homeLocationSubtitle =>
+      'Sent by Reply with location in channels';
 
   @override
   String get chat_addReaction => 'Hozzon létre reakciót';

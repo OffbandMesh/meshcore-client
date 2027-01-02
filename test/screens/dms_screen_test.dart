@@ -21,6 +21,7 @@ import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/storage/drift/blob_store.dart';
 import 'package:meshcore_open/storage/drift/offband_database.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
+import 'package:meshcore_open/widgets/app_destination.dart';
 import 'package:meshcore_open/widgets/quick_switch_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -157,7 +158,12 @@ void main() {
       await openDms(t);
 
       final bar = t.widget<QuickSwitchBar>(find.byType(QuickSwitchBar));
-      expect(bar.selectedIndex, 0, reason: 'DMs is the first destination');
+      expect(bar.selected, AppDestination.dms);
+      expect(
+        AppDestination.values.first,
+        AppDestination.dms,
+        reason: 'DMs is the first destination',
+      );
 
       final destinations = find.descendant(
         of: find.byType(NavigationBar),

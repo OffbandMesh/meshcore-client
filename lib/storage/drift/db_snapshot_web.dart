@@ -5,6 +5,7 @@
 void vacuumInto(String source, String target) =>
     throw UnsupportedError('vacuumInto is native-only');
 
-/// Web stub for [readStoredBlobs]; never called on web (#367).
-Map<String, String> readStoredBlobs(String path) =>
-    throw UnsupportedError('readStoredBlobs is native-only');
+/// Web stub for [readStrayStore]; never called on web (#367).
+({Map<String, String> blobs, Map<String, List<String>> messages})
+readStrayStore(String path) =>
+    throw UnsupportedError('readStrayStore is native-only');

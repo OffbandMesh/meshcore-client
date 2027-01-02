@@ -8,18 +8,17 @@ import '../connector/meshcore_protocol.dart';
 import '../connector/offband_dm_intro.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
-import '../models/message.dart';
+import '../models/dm_thread.dart';
+import '../utils/destination_routes.dart';
 import '../utils/app_logger.dart';
 import '../utils/dialog_utils.dart';
-import '../utils/route_transitions.dart';
 import '../widgets/app_bar_title.dart' show AppBarTitle, FitAppBar;
+import '../widgets/app_destination.dart';
+import '../widgets/dm_drawer_list.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/contact_add_feedback.dart';
 import '../widgets/sync_progress_overlay.dart';
-import 'channels_screen.dart';
 import 'chat_screen.dart';
-import 'contacts_screen.dart';
-import 'map_screen.dart';
 import 'settings_screen.dart';
 
 /// The app's conversation list, and the only place a pending message request
@@ -42,14 +41,24 @@ class DmsScreen extends StatelessWidget {
     return Consumer<MeshCoreConnector>(
       builder: (context, connector, _) {
         final requests = connector.introRequests;
-        final threads = _threads(connector);
+        final threads = dmThreadsFor(connector);
 
         return AppShell(
           isTopLevel: true,
-          selectedIndex: 0,
-          onDestinationSelected: (index) => _switch(index, context),
+          selected: AppDestination.dms,
+          onDestinationSelected: (destination) => _switch(destination, context),
           dmsUnreadCount: connector.dmsBadgeCount,
           channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
+          // The panel carries the conversations here too, the way the
+          // channels screen carries the channel list: the same content a
+          // chat's panel shows, so the two never look like different apps
+          // (#1464).
+          drawerContent: DmDrawerList(
+            onContactSelected: (contact) => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ChatScreen(contact: contact)),
+            ),
+          ),
           // The same confirm-then-disconnect every other top-level screen
           // uses. Popping to the first route instead would not disconnect the
           // radio, and on this screen it pops nothing at all: a quick switch
@@ -88,47 +97,10 @@ class DmsScreen extends StatelessWidget {
   /// only in memory once its chat has been opened, so building the list from
   /// loaded history showed the user whichever chats they had already visited
   /// and nothing else (#1414).
-  static List<_Thread> _threads(MeshCoreConnector connector) {
-    final out = <_Thread>[];
-    for (final contact in connector.contacts) {
-      if (contact.type != advTypeChat) continue;
-      // Closed threads keep their history and stay out of the list until the
-      // next message in them, or an undo (#1425).
-      if (connector.isThreadClosed(contact.publicKeyHex)) continue;
-      final last = connector.lastMessageFor(contact);
-      if (last == null) continue;
-      out.add(
-        _Thread(
-          contact: contact,
-          last: last,
-          unread: connector.getUnreadCountForContact(contact),
-        ),
-      );
-    }
-    out.sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
-    return out;
+  void _switch(AppDestination destination, BuildContext context) {
+    if (destination == AppDestination.dms) return;
+    quickSwitchTo(context, destination);
   }
-
-  void _switch(int index, BuildContext context) {
-    if (index == 0) return;
-    final screen = switch (index) {
-      1 => const ContactsScreen(),
-      2 => const ChannelsScreen(),
-      _ => const MapScreen(),
-    };
-    Navigator.pushReplacement(context, buildQuickSwitchRoute(screen));
-  }
-}
-
-class _Thread {
-  const _Thread({
-    required this.contact,
-    required this.last,
-    required this.unread,
-  });
-  final Contact contact;
-  final Message last;
-  final int unread;
 }
 
 /// A sender waiting for the user to accept them.
@@ -254,7 +226,7 @@ class _RequestRow extends StatelessWidget {
 
 class _ThreadRow extends StatelessWidget {
   const _ThreadRow({required this.thread});
-  final _Thread thread;
+  final DmThread thread;
 
   @override
   Widget build(BuildContext context) {

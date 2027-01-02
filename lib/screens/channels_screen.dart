@@ -18,13 +18,14 @@ import '../services/ui_view_state_service.dart';
 import '../models/channel.dart';
 import '../models/community.dart';
 import '../storage/community_store.dart';
+import '../utils/destination_routes.dart';
 import '../utils/app_logger.dart';
 import '../utils/dialog_utils.dart';
 import '../utils/disconnect_navigation_mixin.dart';
-import '../utils/route_transitions.dart';
 import '../widgets/list_filter_widget.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/qr_code_display.dart';
+import '../widgets/app_destination.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/channel_drawer_list.dart';
 import '../widgets/sync_progress_overlay.dart';
@@ -37,9 +38,6 @@ import '../helpers/channel_slot_ui.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'channel_chat_screen.dart';
 import 'community_qr_scanner_screen.dart';
-import 'contacts_screen.dart';
-import 'dms_screen.dart';
-import 'map_screen.dart';
 import 'settings_screen.dart';
 
 class ChannelsScreen extends StatefulWidget {
@@ -104,8 +102,9 @@ class _ChannelsScreenState extends State<ChannelsScreen>
     }
 
     return AppShell(
-      selectedIndex: 2,
-      onDestinationSelected: (index) => _handleQuickSwitch(index, context),
+      selected: AppDestination.channels,
+      onDestinationSelected: (destination) =>
+          _handleQuickSwitch(destination, context),
       dmsUnreadCount: connector.dmsBadgeCount,
       channelsUnreadCount: connector.getTotalChannelsUnreadCount(),
       drawerContent: ChannelDrawerList(
@@ -707,28 +706,9 @@ class _ChannelsScreenState extends State<ChannelsScreen>
     );
   }
 
-  void _handleQuickSwitch(int index, BuildContext context) {
-    if (index == 2) return;
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const DmsScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const ContactsScreen()),
-        );
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          buildQuickSwitchRoute(const MapScreen()),
-        );
-        break;
-    }
+  void _handleQuickSwitch(AppDestination destination, BuildContext context) {
+    if (destination == AppDestination.channels) return;
+    quickSwitchTo(context, destination);
   }
 
   Future<void> _disconnect(BuildContext context) async {

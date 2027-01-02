@@ -1,0 +1,8 @@
+schema_version: 1
+issue: 1481
+impact: none
+reason: >-
+  The button action picker read the radio's list of supported actions one bit
+  off, so boards without both GPS and a buzzer were offered the wrong actions.
+  It now offers exactly what the radio supports. The guides do not list the
+  button actions, and no setting, screen or wording changes.

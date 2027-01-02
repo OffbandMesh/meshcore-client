@@ -570,18 +570,59 @@
   "settings_coreScopeObserverCount": "CoreScope observer counts",
   "settings_coreScopeObserverCountSubtitle": "On outgoing channel messages, show how many CoreScope observers heard the packet, alongside radio-heard repeats. Needs internet.",
   "settings_coreScopeObserverCountUnsupported": "Requires a firmware build with packet-hash support (v22+).",
-  "settings_experimentalDisable": "Disable experimental features",
-  "settings_experimentalDisableSubtitle": "Turns off all experimental features and hides this section. Unlock again with 7 taps on the Build row.",
-  "settings_experimentalUnlocked": "Experimental features unlocked",
-  "settings_experimentalAlreadyUnlocked": "Experimental features are already unlocked",
-  "settings_experimentalCountdown": "{count} more taps to unlock experimental features",
-  "@settings_experimentalCountdown": {
+  "settings_qccTitle": "Queen City Con",
+  "@settings_qccTitle": {
+    "description": "Name of a conference; the switch adds its channels to the radio (#1466). A proper name, keep as is."
+  },
+  "settings_qccSubtitle": "Adds the conference channels this radio doesn't have. Turning it off keeps them.",
+  "settings_qccJoinedChannels": "{count, plural, =1{Joined 1 channel} other{Joined {count} channels}}",
+  "@settings_qccJoinedChannels": {
+    "description": "Result after turning the conference switch on, when every channel was added.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
+  "settings_qccJoined": "Joined {count}",
+  "@settings_qccJoined": {
+    "description": "First part of a combined result, e.g. 'Joined 3 · 2 already here'. The parts are joined with ' · '.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccAlreadyHere": "{count} already here",
+  "@settings_qccAlreadyHere": {
+    "description": "Conference channels the radio already had.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccDidntFit": "{count} didn't fit",
+  "@settings_qccDidntFit": {
+    "description": "Conference channels with no free channel slot on the radio. Shown as a warning.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_qccAlreadyJoined": "Already joined",
+  "settings_qccChannelsKept": "Channels kept · leave them from Channels",
+  "@settings_qccChannelsKept": {
+    "description": "Result after turning the conference switch off: nothing was removed, and channels are left one at a time from the Channels screen."
+  },
+  "settings_experimentalDisable": "Disable experimental features",
+  "settings_experimentalDisableSubtitle": "Turns off all experimental features and hides this section. Show it again in App Settings.",
+  "appSettings_showExperimental": "Show Experimental settings",
+  "@appSettings_showExperimental": {
+    "description": "App Settings switch, on every platform, that shows the Experimental section in Settings."
+  },
+  "appSettings_showExperimentalSubtitle": "Features still being tested",
   "settings_companionDebugLog": "Companion Debug Log",
   "settings_companionDebugLogSubtitle": "BLE/TCP/USB commands, responses, and raw data",
   "settings_appDebugLog": "App Debug Log",
@@ -1307,6 +1348,16 @@
   "chat_sendGif": "Send GIF",
   "chat_reply": "Reply",
   "chat_replyWithRoute": "Reply with route",
+  "chat_replyWithLocation": "Reply with location",
+  "chat_replyWithRouteAndLocation": "Reply with route and location",
+  "chat_homeLocationNeeded": "Set your home location to send this reply. You can change it later in App Settings.",
+  "chat_saveAndSend": "Save and send",
+  "chat_replyTooLong": "This reply is too long to send on this radio.",
+  "appSettings_locationReplies": "Location replies",
+  "appSettings_homeLocation": "Home location",
+  "appSettings_homeLocationNotSet": "Not set",
+  "appSettings_homeLocationHint": "A town, grid square or landmark",
+  "appSettings_homeLocationSubtitle": "Sent by Reply with location in channels",
   "chat_addReaction": "Add Reaction",
   "chat_me": "Me",
   "emojiCategorySmileys": "Smileys",

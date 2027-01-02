@@ -1,0 +1,12 @@
+schema_version: 1
+issue: 1464
+impact: updated
+guides:
+  - docs/user/guides/contacts-and-messages.md
+  - docs/user/guides/getting-started.md
+reason: >-
+  An open DM now keeps the bottom tab bar and the side panel, and the panel
+  lists the other conversations so one can be reached without backing out.
+  The DMs list gets the same panel. Both guides described a panel that held
+  only the channel list, and neither said a conversation could be switched
+  from inside one.

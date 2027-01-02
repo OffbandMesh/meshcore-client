@@ -24,6 +24,23 @@ Tap **+** at the bottom right, then choose to create a private channel, join a
 private channel by its key, join the Public channel, or join a hashtag channel by
 name. Your radio has a fixed number of channel slots.
 
+### Join the Queen City Con channels
+
+Radios with a screen (Heltec V4 TFT, Heltec V4 R8, T-Deck and T-Deck Pro)
+running Offband firmware that has the **Queen City Con** switch can join the
+conference channels in one step. The switch is in the **Experimental** section
+of Settings, and appears only when your radio has it.
+
+Turn it on and the radio adds the conference channels it doesn't already have.
+The line under the switch says what happened, for example **Joined 4 channels**,
+**Joined 3 · 1 already here**, or **Already joined** when the radio had them
+all. **Joined 2 · 1 didn't fit** is shown as a warning: the radio ran out of
+channel slots. The new channels appear in your channel list straight away.
+
+Turning it on again re-adds any conference channel you left. Turning it off
+removes nothing: the line reads **Channels kept · leave them from Channels**,
+and you leave any you don't want from the channel list as usual.
+
 ## Read and send
 
 Tap a channel to open it. With message tracing on (**Settings > App Settings >
@@ -38,6 +55,23 @@ message's hop count to see its full route, hop by hop, and the same route on a m
 ![Packet path](../assets/android/channel-message-path.png)
 
 ![Path on the map](../assets/android/channel-path-map.png)
+
+### Quick replies
+
+Long-press a message (right-click on desktop) for replies that send in one tap:
+
+- **Reply with route:** tells the sender how many hops their message took and the
+  repeaters it came through.
+- **Reply with location:** tells the sender where you are, using your home
+  location.
+- **Reply with route and location:** both in one message.
+
+The two route replies only show on messages that came through repeaters. Set your
+home location in **Settings > App Settings > Location replies**. It is plain text,
+such as a town, a grid square or a landmark, and nothing is read from GPS. If it
+isn't set yet, the app asks for it the first time you send a location reply. If a
+reply is too long for one message, the app shortens the list of repeaters and
+keeps your location whole.
 
 ## Channel actions
 

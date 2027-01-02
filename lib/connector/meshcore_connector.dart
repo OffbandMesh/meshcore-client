@@ -82,6 +82,7 @@ import '../helpers/stale_contacts.dart' as stale;
 import '../storage/channel_region_scope_store.dart';
 import 'offband_capability_advert.dart';
 import 'offband_channel_notify.dart';
+import 'offband_conference.dart';
 import 'offband_dm_intro.dart';
 import 'offband_device_ui.dart';
 import 'offband_indicators.dart';
@@ -635,6 +636,18 @@ class MeshCoreConnector extends ChangeNotifier {
   /// connection, because the radio's flag resets with the connection.
   bool _dmIntroOptInSent = false;
 
+  /// The Queen City Con switch as this radio last reported it (#1466). Null
+  /// until it answers; never "off" by default.
+  bool? _conferenceOn;
+
+  /// The value the outstanding SET asked for, so a reply whose re-read value
+  /// differs is shown as the radio keeping it, not as success.
+  bool? _conferenceRequested;
+
+  /// What the last SET on this screen visit reported. Cleared when the screen
+  /// re-reads the switch, so an old result never sits under a fresh read.
+  ConferenceSetOutcome? _conferenceLastSet;
+
   /// Senders waiting on THIS radio for the user to accept them, keyed by
   /// public key hex. Driven entirely by `0x23` INTRO_INBOUND (#1401).
   final Map<String, IntroInboundReport> _introRequests = {};
@@ -751,6 +764,21 @@ class MeshCoreConnector extends ChangeNotifier {
     }
 
     switch (inbound) {
+      case IntroInboundSweepStart():
+        // The sweep that follows is the complete list of who is still held, so
+        // what is on screen is unconfirmed until this sweep names it. Marked
+        // here rather than at the `0x1F` echo (#1473): the marker belongs to
+        // the sweep, so it cannot be set by a settings reply that arrives for
+        // another reason, and cannot be missed when one does not.
+        _introRequestsUnconfirmed
+          ..clear()
+          ..addAll(_introRequests.keys);
+        _appDebugLogService?.info(
+          'intro sweep starting: ${_introRequestsUnconfirmed.length} shown '
+          'request(s) awaiting confirmation',
+          tag: 'DeviceUI',
+        );
+
       case IntroInboundSweepEnd():
         final dropped = _introRequestsUnconfirmed.length;
         for (final key in _introRequestsUnconfirmed) {
@@ -920,6 +948,7 @@ class MeshCoreConnector extends ChangeNotifier {
   ButtonMatrix? _buttonMatrix;
   String? _lastDeviceUiSuppression;
   DeviceNotifyScope? _deviceNotifyScope;
+  AlertOutput? _alertOutput;
   String? _deviceUiError;
   DeviceUiSurface? _deviceUiErrorSurface;
   DeviceUiSurface? _pendingDeviceUiWrite;
@@ -1686,6 +1715,28 @@ class MeshCoreConnector extends ChangeNotifier {
   /// read.
   DmIntroSettings? get dmIntroSettings => _dmIntroSettings;
 
+  /// Whether this radio has the Queen City Con switch (#1466): advert tag
+  /// `0x0A`, GUI boards only. An absent tag means no switch, not "off".
+  bool get supportsConference =>
+      _capabilityAdvert?.has(offbandInfoTagConference) ?? false;
+
+  /// The switch as the radio last reported it, or null before it has answered.
+  bool? get conferenceOn => _conferenceOn;
+
+  /// The last SET's result for the screen to word, or null.
+  ConferenceSetOutcome? get conferenceLastSet => _conferenceLastSet;
+
+  /// The radio has both a buzzer and a vibration motor, so it has the alert
+  /// output setting (#1479). The advert tag is the only gate: a board with one
+  /// output never advertises it, so the choice is never offered there.
+  bool get supportsAlertOutput =>
+      _capabilityAdvert?.has(offbandInfoTagAlertOutput) ?? false;
+
+  /// The alert output the radio last reported, or null until it has answered.
+  /// The Cycle alert output button changes it on the device, so it is re-read
+  /// whenever the advert settles and whenever its screen opens.
+  AlertOutput? get alertOutput => _alertOutput;
+
   /// The LED and display state the radio last reported, from device-info or a
   /// reply. Null when it has not said.
   bool? get ledEnabled => _ledEnabled;
@@ -1864,6 +1915,32 @@ class MeshCoreConnector extends ChangeNotifier {
     await sendFrame(buildNotifyScopeSetFrame(scope));
   }
 
+  /// Ask the radio how it delivers an alert (#1479).
+  Future<void> requestAlertOutput() async {
+    if (!_deviceUiGateOpen('alert GET', advertised: supportsAlertOutput)) {
+      return;
+    }
+    _appDebugLogService?.info('alert GET -> [0xC5][0x26]', tag: 'DeviceUI');
+    await sendFrame(buildAlertOutputGetFrame());
+  }
+
+  /// Set how the radio delivers an alert. Local state follows the radio's
+  /// re-read reply, never the request.
+  Future<void> setAlertOutput(AlertOutput output) async {
+    if (!_deviceUiGateOpen('alert SET', advertised: supportsAlertOutput)) {
+      return;
+    }
+    _deviceUiError = null;
+    _deviceUiErrorSurface = null;
+    _pendingDeviceUiWrite = DeviceUiSurface.alertOutput;
+    _appDebugLogService?.info(
+      'alert SET -> ${output.label} '
+      '[0xC5][0x27][0x${output.code.toRadixString(16).padLeft(2, '0')}]',
+      tag: 'DeviceUI',
+    );
+    await sendFrame(buildAlertOutputSetFrame(output));
+  }
+
   /// Ask the radio which tune [channel] plays (#971).
   Future<void> requestChannelTune(int channel) async {
     if (!_deviceUiGateOpen('chtune GET', advertised: supportsTunes)) {
@@ -1993,6 +2070,7 @@ class MeshCoreConnector extends ChangeNotifier {
       ' led=$supportsLedControl'
       ' cliLocal=$supportsLocalCli'
       ' cliRemote=$supportsRemoteCli'
+      ' alertOutput=$supportsAlertOutput'
       ' ackCapacity=${ackCapacity ?? 'absent'}',
       tag: 'DeviceUI',
     );
@@ -2017,6 +2095,11 @@ class MeshCoreConnector extends ChangeNotifier {
     // write back unchanged, and the radio sends no held-introduction report
     // until that SET lands (#1388).
     if (supportsDmIntro) unawaited(requestDmIntroSettings());
+    // TAG_CONFERENCE, likewise. The card reads on open too, but it can open
+    // before the advert lands, or stay open across a reconnect (#1466).
+    if (supportsConference) unawaited(requestConferenceState());
+    // TAG_ALERT_OUTPUT, likewise (#1479).
+    if (supportsAlertOutput) unawaited(requestAlertOutput());
   }
 
   /// Ask the radio which notify mode [channel] has for its own buzzer (#544).
@@ -2490,6 +2573,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _buttonMatrix = null;
     _lastDeviceUiSuppression = null;
     _deviceNotifyScope = null;
+    _alertOutput = null;
     _channelNotifyModes.clear();
     _deviceUiError = null;
     _deviceUiErrorSurface = null;
@@ -2506,6 +2590,9 @@ class MeshCoreConnector extends ChangeNotifier {
     _advertTags.clear();
     _dmIntroSettings = null;
     _dmIntroOptInSent = false;
+    _conferenceOn = null;
+    _conferenceRequested = null;
+    _conferenceLastSet = null;
   }
 
   void _reconcileDeviceUi() {
@@ -2695,24 +2782,11 @@ class MeshCoreConnector extends ChangeNotifier {
     if (isWrite && _pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
       _pendingDeviceUiWrite = null;
     }
-    final signalJustTurnedOn =
-        settings.signalEnabled && !(_dmIntroSettings?.signalEnabled ?? false);
     _dmIntroSettings = settings;
     _appDebugLogService?.info('dmintro reply: $settings', tag: 'DeviceUI');
 
-    if (signalJustTurnedOn) {
-      // The radio sweeps every still-held sender at this point, and that sweep
-      // is the complete list. Mark what we show as unconfirmed; each `0x23`
-      // confirms one and the end marker drops the rest (plan section 3c).
-      _introRequestsUnconfirmed
-        ..clear()
-        ..addAll(_introRequests.keys);
-      _appDebugLogService?.info(
-        'intro sweep starting: ${_introRequestsUnconfirmed.length} shown '
-        'request(s) awaiting confirmation',
-        tag: 'DeviceUI',
-      );
-    }
+    // The sweep that follows a signal=1 echo marks its own start, with an
+    // all-zero key and held 0xFF. Nothing is marked unconfirmed here (#1473).
 
     notifyListeners();
 
@@ -2733,6 +2807,86 @@ class MeshCoreConnector extends ChangeNotifier {
     unawaited(enableDmIntroSignals());
   }
 
+  /// Read the Queen City Con switch (`0xC5 0x24`, #1466). Called when the
+  /// Experimental screen opens; clears the previous result line with it.
+  ///
+  /// Marked outstanding like a write: a `0x7F` refusal names no sub-code, and
+  /// without the mark a refused read would be logged but shown nowhere.
+  Future<void> requestConferenceState() async {
+    if (!_deviceUiGateOpen('conf GET', advertised: supportsConference)) return;
+    _conferenceLastSet = null;
+    _conferenceRequested = null;
+    _clearDeviceUiErrorFor(DeviceUiSurface.conference);
+    _pendingDeviceUiWrite = DeviceUiSurface.conference;
+    _appDebugLogService?.info('conf GET -> [0xC5][0x24]', tag: 'DeviceUI');
+    await sendFrame(buildConferenceGetFrame());
+  }
+
+  /// Turn the switch on or off (`0xC5 0x25`). On joins the conference
+  /// channels the radio lacks; off removes nothing.
+  Future<void> setConference(bool on) async {
+    if (!_deviceUiGateOpen('conf SET', advertised: supportsConference)) return;
+    _conferenceLastSet = null;
+    _conferenceRequested = on;
+    _clearDeviceUiErrorFor(DeviceUiSurface.conference);
+    _pendingDeviceUiWrite = DeviceUiSurface.conference;
+    _appDebugLogService?.info(
+      'conf SET -> [0xC5][0x25][${on ? 1 : 0}]',
+      tag: 'DeviceUI',
+    );
+    notifyListeners();
+    await sendFrame(buildConferenceSetFrame(on: on));
+  }
+
+  void _clearDeviceUiErrorFor(DeviceUiSurface surface) {
+    if (_deviceUiErrorSurface != surface) return;
+    _deviceUiError = null;
+    _deviceUiErrorSurface = null;
+  }
+
+  void _handleConferenceReply(ConferenceReply reply) {
+    final counts = reply.counts;
+    // A GET answered while a SET is still out is the older value, and the SET
+    // still owns any refusal that follows.
+    if (counts == null && _conferenceRequested != null) {
+      _appDebugLogService?.info(
+        'conf GET reply on=${reply.on} ignored: a SET is outstanding',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
+    if (_pendingDeviceUiWrite == DeviceUiSurface.conference) {
+      _pendingDeviceUiWrite = null;
+    }
+    _conferenceOn = reply.on;
+    if (counts == null) {
+      _appDebugLogService?.info('conf reply: on=${reply.on}', tag: 'DeviceUI');
+      notifyListeners();
+      return;
+    }
+
+    // The radio's re-read value is the truth; the request is only kept to tell
+    // "turned off as asked" from "the write did not take".
+    final requested = _conferenceRequested ?? reply.on;
+    _conferenceRequested = null;
+    final outcome = ConferenceSetOutcome(requested: requested, reply: reply);
+    _conferenceLastSet = outcome;
+    _appDebugLogService?.info(
+      'conf SET reply: asked=${requested ? 1 : 0} on=${reply.on} $counts',
+      tag: 'DeviceUI',
+    );
+    if (outcome.keptOff) {
+      _setDeviceUiError(
+        DeviceUiSurface.conference,
+        'The radio kept Queen City Con off',
+      );
+    } else {
+      notifyListeners();
+    }
+    // The radio's channel table changed, so the list is stale until re-read.
+    if (counts.joined > 0) unawaited(getChannels(force: true));
+  }
+
   /// Single entry point for `0xC5`: both surfaces and the shared error sub-code
   /// ride one command byte, so the matrix parser is tried first (it owns 0x7F)
   /// and the scope parser handles what is left.
@@ -2748,6 +2902,11 @@ class MeshCoreConnector extends ChangeNotifier {
     final scope = parseNotifyScopeReply(frame);
     if (scope != null) {
       _handleNotifyScopeReply(scope);
+      return;
+    }
+    final alert = parseAlertOutputReply(frame);
+    if (alert != null) {
+      _handleAlertOutputReply(alert);
       return;
     }
     final advert = parseCapabilityAdvertReply(frame);
@@ -2811,6 +2970,25 @@ class MeshCoreConnector extends ChangeNotifier {
       _handleIntroInbound(inbound);
       return;
     }
+    if (frame.length > 1 && frame[1] == offbandUiIntroInbound) {
+      // Refused rather than resolved to the nearer marker, so say so: the one
+      // way this fix fails quietly is a marker byte this build cannot read,
+      // and an unreadable marker leaves the shown requests exactly as they are
+      // rather than dropping them (#1473).
+      _appDebugLogService?.warn(
+        'intro sweep frame not understood, requests left as they are: '
+        '${frame.take(2).map((b) => '0x${b.toRadixString(16)}').join(' ')} '
+        'len=${frame.length}'
+        '${frame.length > 34 ? ' held=0x${frame[34].toRadixString(16)}' : ''}',
+        tag: 'DeviceUI',
+      );
+      return;
+    }
+    final conference = parseConferenceReply(frame);
+    if (conference != null) {
+      _handleConferenceReply(conference);
+      return;
+    }
     final declined = parseIntroDeclineReply(frame);
     if (declined != null) {
       if (_pendingDeviceUiWrite == DeviceUiSurface.dmIntro) {
@@ -2849,10 +3027,16 @@ class MeshCoreConnector extends ChangeNotifier {
     final surface = _pendingDeviceUiWrite;
     _pendingDeviceUiWrite = null;
     _deviceUiErrorSurface = surface;
-    _deviceUiError =
-        surface == DeviceUiSurface.gpsMode && reply.errorCode != null
-        ? describeGpsError(reply.errorCode!)
-        : reply.errorMessage;
+    final code = reply.errorCode;
+    _deviceUiError = code == null
+        ? reply.errorMessage
+        : switch (surface) {
+            DeviceUiSurface.gpsMode => describeGpsError(code),
+            DeviceUiSurface.conference => describeConferenceError(code),
+            DeviceUiSurface.alertOutput => describeAlertOutputError(code),
+            _ => reply.errorMessage,
+          };
+    if (surface == DeviceUiSurface.conference) _conferenceRequested = null;
     final what = switch (surface) {
       DeviceUiSurface.buttonMatrix => 'Button config',
       DeviceUiSurface.notifyScope => 'Notification scope',
@@ -2867,6 +3051,8 @@ class MeshCoreConnector extends ChangeNotifier {
       DeviceUiSurface.led => 'LED',
       DeviceUiSurface.rotation => 'Rotation',
       DeviceUiSurface.dmIntro => 'DM introductions',
+      DeviceUiSurface.conference => 'Queen City Con',
+      DeviceUiSurface.alertOutput => 'Alert output',
       null => 'Device UI request',
     };
     _appDebugLogService?.warn(
@@ -3118,6 +3304,31 @@ class MeshCoreConnector extends ChangeNotifier {
         );
         _deviceNotifyScope = scope;
       }
+    }
+    notifyListeners();
+  }
+
+  void _handleAlertOutputReply(OffbandUiReply reply) {
+    if (_pendingDeviceUiWrite == DeviceUiSurface.alertOutput &&
+        reply.sub == offbandUiAlertOutputSet) {
+      _pendingDeviceUiWrite = null;
+    }
+    final output = reply.alertOutput;
+    if (reply.isError || output == null) {
+      _deviceUiErrorSurface = DeviceUiSurface.alertOutput;
+      _deviceUiError = reply.errorMessage ?? 'The radio sent no alert output';
+      _appDebugLogService?.warn(
+        'Alert output refused: $_deviceUiError',
+        tag: 'DeviceUI',
+      );
+    } else {
+      _appDebugLogService?.info(
+        'alert reply: ${output.label} '
+        '(sub=0x${reply.sub.toRadixString(16).padLeft(2, '0')}, '
+        '${reply.sub == offbandUiAlertOutputSet ? 'write confirmed' : 'read'})',
+        tag: 'DeviceUI',
+      );
+      _alertOutput = output;
     }
     notifyListeners();
   }
@@ -3985,21 +4196,26 @@ class MeshCoreConnector extends ChangeNotifier {
         '(${lookup.source}): ${allMessages.length} stored message(s)',
         tag: 'Storage',
       );
-      // Keep only the most recent N messages in memory to bound memory usage
+      // Keep only the most recent N messages in memory to bound memory usage,
+      // or as many as are already showing, so a reload mid-session (a radio
+      // settings save, #1480) keeps history the user scrolled up to.
+      final current = _channelMessages[channelIndex];
+      final depth = math.max(_messageWindowSize, current?.length ?? 0);
       final windowedMessages = List<ChannelMessage>.from(
-        allMessages.length > _messageWindowSize
-            ? allMessages.sublist(allMessages.length - _messageWindowSize)
+        allMessages.length > depth
+            ? allMessages.sublist(allMessages.length - depth)
             : allMessages,
       );
 
       // A message can land in memory while this load is reading the store
       // (the slot-identity reload racing a flushed held frame, #1063 review).
-      // The store save merges, so disk already has it; keep it visible too
-      // instead of clobbering the list with the pre-arrival history.
-      final current = _channelMessages[channelIndex];
+      // Keep it visible instead of clobbering the list with the pre-arrival
+      // history. Only one the store doesn't hold yet is carried over: one it
+      // holds is already in the window in its place, and appending it would
+      // put old history below the newest messages (#1480).
       if (current != null) {
         for (final m in current) {
-          if (_findChannelRepeatIndex(windowedMessages, m) < 0) {
+          if (_findChannelRepeatIndex(allMessages, m) < 0) {
             windowedMessages.add(m);
           }
         }
@@ -5923,6 +6139,10 @@ class MeshCoreConnector extends ChangeNotifier {
   void resetConnectionHandshakeStateForTest() =>
       _resetConnectionHandshakeState();
 
+  /// What a fresh device-info does to the previous radio's device-UI values.
+  @visibleForTesting
+  void clearDeviceUiStateForTest() => _clearDeviceUiState();
+
   /// Scopes the contact stores to [radioKeyHex] and hydrates the cache, which
   /// normally happens as part of the connect handshake. (#750)
   @visibleForTesting
@@ -6548,6 +6768,12 @@ class MeshCoreConnector extends ChangeNotifier {
     // ours across one would claim an opt-in the radio no longer has (#1388).
     _dmIntroSettings = null;
     _dmIntroOptInSent = false;
+    // The switch belongs to the radio that reported it (#1466).
+    _conferenceOn = null;
+    _conferenceRequested = null;
+    _conferenceLastSet = null;
+    // One radio's alert output must never show as the next one's (#1479).
+    _alertOutput = null;
     // The requests belong to the radio that reported them, and the next
     // connection's sweep is the fresh truth. This is also what covers a sweep
     // whose end marker never arrived because the link dropped: the unconfirmed
@@ -12012,6 +12238,62 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
+  /// How far apart two copies of the same words still count as one message.
+  ///
+  /// A sender whose ACKs do not make it back retries, and the attempts do not
+  /// all carry the same timestamp, so the old check (identical to the
+  /// millisecond) matched none of them: a thread at nine hops collected seven
+  /// copies of one sentence (#1465).
+  ///
+  /// Two minutes, not ten. The reported case spanned 14:22 to 14:23, and our
+  /// own retry train is five attempts against ACK windows the measurements in
+  /// [MessageRetryService] put near twelve seconds, so a minute or so is the
+  /// shape of the thing being caught. Every second beyond that is time in
+  /// which a real "ok", sent twice in one exchange, would vanish with no
+  /// badge, no notification and no trace.
+  static const Duration _inboundDuplicateWindow = Duration(minutes: 2);
+
+  /// How many messages back to look for that copy.
+  ///
+  /// A bound, not a window: the conversation is not reliably ordered by
+  /// sender timestamp (a queued sync hands over older messages after newer
+  /// ones, and radio clocks drift), so stopping at the first entry outside
+  /// the window would walk off a late arrival sitting at the tail and miss
+  /// the copy behind it. This also keeps a long thread from being rescanned
+  /// end to end when a sender's clock is wrong by years.
+  static const int _inboundDuplicateScanDepth = 50;
+
+  /// Whether this inbound message is another copy of one already here.
+  ///
+  /// There is no message id on the wire, so the sender, the text and nearness
+  /// in time are all there is to go on.
+  bool _isDuplicateInbound(Message message) {
+    final existing = _conversations[message.senderKeyHex];
+    if (existing == null || existing.isEmpty) return false;
+    final floor = math.max(0, existing.length - _inboundDuplicateScanDepth);
+    for (var i = existing.length - 1; i >= floor; i--) {
+      final recent = existing[i];
+      // Stop at our own last message. Retries arrive in a run with nothing
+      // of ours between them, while someone answering "no" to two different
+      // questions has our questions in between: that is the line between a
+      // copy and a word used twice, and it is sharper than any window.
+      if (recent.isOutgoing) break;
+      if (recent.text != message.text) continue;
+      // A room server relays other people's posts under its own key, with the
+      // real author in this field. Two members saying "agreed" through one
+      // server are two messages, not one.
+      if (!listEquals(
+        recent.fourByteRoomContactKey,
+        message.fourByteRoomContactKey,
+      )) {
+        continue;
+      }
+      final gap = message.timestamp.difference(recent.timestamp).abs();
+      if (gap <= _inboundDuplicateWindow) return true;
+    }
+    return false;
+  }
+
   Future<void> _handleIncomingMessage(Uint8List frame) async {
     if (_selfPublicKey == null) return;
 
@@ -12083,6 +12365,13 @@ class MeshCoreConnector extends ChangeNotifier {
         return;
       }
 
+      // Decided before anything else is touched: a copy that still bumped the
+      // contact's last-message time pushed the thread back to the top of the
+      // DMs list, which is half of what the duplicates looked like (#1465).
+      if (!message.isOutgoing && _isDuplicateInbound(message)) {
+        return;
+      }
+
       final contact = _contacts.cast<Contact?>().firstWhere(
         (c) => c?.publicKeyHex == message!.senderKeyHex,
         orElse: () => null,
@@ -12103,21 +12392,6 @@ class MeshCoreConnector extends ChangeNotifier {
           unawaited(
             blockService.maybePromote(contact.name, contact.publicKeyHex),
           );
-        }
-      }
-      if (!message.isOutgoing) {
-        final existing = _conversations[message.senderKeyHex];
-        final incomingTimestamp = message.timestamp.millisecondsSinceEpoch;
-        if (existing != null && existing.isNotEmpty) {
-          final startIndex = existing.length > 10 ? existing.length - 10 : 0;
-          for (int i = existing.length - 1; i >= startIndex; i--) {
-            final recent = existing[i];
-            if (!recent.isOutgoing &&
-                recent.timestamp.millisecondsSinceEpoch == incomingTimestamp &&
-                recent.text == message.text) {
-              return;
-            }
-          }
         }
       }
       _addMessage(message.senderKeyHex, message);

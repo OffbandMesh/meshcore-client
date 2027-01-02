@@ -366,7 +366,9 @@ class _RadioBuzzerEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final connector = context.watch<MeshCoreConnector>();
-    if (!connector.supportsNotifyScope) return const SizedBox.shrink();
+    if (!connector.supportsNotifyScope && !connector.supportsAlertOutput) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),

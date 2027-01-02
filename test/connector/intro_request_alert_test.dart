@@ -53,6 +53,16 @@ void main() {
     ...name.codeUnits,
   ];
 
+  /// The all-zero-key start-of-sweep marker: `held` 0xFF. Every sweep opens
+  /// with one (#1473).
+  List<int> sweepStart() => [
+    respCodeOffbandDeviceUi,
+    offbandUiIntroInbound,
+    ...List<int>.filled(32, 0x00),
+    0xFF, // kInboundStartHeld; a literal so this still compiles on base
+    0,
+  ];
+
   /// The all-zero-key end-of-sweep marker.
   List<int> sweepEnd() => [
     respCodeOffbandDeviceUi,
@@ -113,6 +123,7 @@ void main() {
       // A later sweep that does not re-offer Alice means she is no longer
       // held, so the end marker drops her.
       advertiseAndOptIn();
+      connector.handleFrameForTest(sweepStart());
       connector.handleFrameForTest(sweepEnd());
       expect(connector.dmsBadgeCount, 0);
     });
@@ -243,6 +254,7 @@ void main() {
       connector.handleFrameForTest(inbound(0x11, 'Alice'));
 
       advertiseAndOptIn();
+      connector.handleFrameForTest(sweepStart());
       connector.handleFrameForTest(sweepEnd());
       expect(connector.announcedRequestsForTest, isEmpty);
 

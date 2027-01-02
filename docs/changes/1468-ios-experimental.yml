@@ -1,0 +1,11 @@
+schema_version: 1
+issue: 1468
+impact: updated
+guides:
+  - docs/user/guides/getting-started.md
+reason: >-
+  iPhone and iPad now reach the Experimental section from a visible Show
+  Experimental settings switch in App Settings; the section was hidden on iOS
+  before. The manual never described the Experimental section at all, so the
+  getting-started guide now says how to show it on each platform and how to
+  hide it again.

@@ -1,0 +1,8 @@
+schema_version: 1
+issue: 1480
+impact: none
+reason: >-
+  Saving radio settings, such as Tx power, re-ran the connect-time history
+  load and put older channel messages below the newest ones until a
+  reconnect. The guides describe channel history in time order, which is what
+  this restores. No setting, screen or wording changes.

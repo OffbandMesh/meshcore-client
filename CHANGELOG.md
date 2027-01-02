@@ -2,6 +2,64 @@
 
 All notable changes to Offband Meshcore. Pre-releases are tagged `-beta.N` / `-rc.N`.
 
+## [1.9.0] - 2026-12-14
+
+A DMs destination (Feature #1398, Epic E1), the client half of single-key DM introductions
+(#1267, firmware Feature OffbandMesh/meshcore-firmware#2327, unreleased), and Connecting to
+your radio (Feature #1420). Fixes for open-time chat history, the own position at 0,0, the
+side panel footer and damaged RX frames. Database schema unchanged (2). New UI strings are
+English-only in every other locale (`untranslated.json`, 509 keys per locale; #1322).
+
+### Upgrade notes
+
+- The bottom bar is DMs, Contacts, Channels, Map: `DmsScreen` is index 0 and the DM unread dot
+  moves off Contacts (#1405, #1406).
+- `MessageStatus` gains two appended values, 4 awaiting acceptance and 5 not accepted. A build
+  older than this one skips a stored message in either state, with a log line, and keeps the
+  rest of the chat (#1393).
+- New app-wide stores: `last_connection` (#1435), TCP history capped at 10 (#1442), USB port
+  names keyed by port name (#1450, #1451).
+
+### Added
+
+- `lib/screens/dms_screen.dart`: chat contacts with history, by contact type, newest first,
+  built from a summary of every conversation on disk rather than those loaded this session
+  (#1407, #1414).
+- Close a DM thread: per-radio closed set, reopened by a new sent or received message (not a
+  CLI frame), Undo snackbar and **Show in DMs** in the chat menu; closing marks it read
+  (#1425).
+- Single-key DM introductions, sender side: new message states and the recipient radio's
+  outcome shown in the chat (#1267). Recipient side: `INTRO_INBOUND` (`0xC5 0x23`) parsed into
+  a request list, reconciled by the radio's sweep (#1401), with an in-app banner over any
+  screen (#1410).
+- Reconnect card for the last radio on the connect screen, every transport, with Reconnect and
+  Forget; written only when the radio answers its identity in the handshake (#1435, #1436).
+  Opt-in one-shot reconnect at launch (#1447).
+- TCP screen lists recent addresses a radio answered on, newest first (#1442, #1443).
+- USB screen shows the radio last seen on each port and lets the user name a port (#1451,
+  #1452).
+
+### Fixes
+
+- `ChatScreen` reads the contact's history from the store on open, instead of waiting for
+  that contact's sync frame (#1431).
+- `MeshCoreConnector.selfPosition` is null unless `hasValidLocation`; message path, path trace,
+  main map, line of sight and the SNR indicator use it. With no position, routes start at the
+  first hop with a location; a null position no longer crashes the message path map (#1386).
+- Side panel footer is two `IconButton`s with tooltips, so labels no longer break mid-word at
+  large text sizes (#1381).
+- `_handleRxData` drops frames the firmware's `Dispatcher::tryParsePacket` would refuse, and
+  `recordHop` lists a repeater ID only on its second sighting (#1392).
+- A held DM introduction no longer drives a once-a-second contact re-sync (#1399), and a held
+  introduction is decided by the deadline it was armed for (#1416).
+
+### Build and CI
+
+- `pubspec.lock` matches the vendored BLE plugin's `8.2.2+offband.2` (#1396).
+- Observer watchdog test margin raised from 30 ms to 150 ms (#1417).
+- Linux build removes the runner's `packages.microsoft.com` apt source before `apt-get update`
+  (#1456).
+
 ## [1.8.4] - 2026-12-01
 
 Fixes for the three defects the 1.8.3 hardware report found in the 1.8.3 UI pass: chips in a

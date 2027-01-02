@@ -71,6 +71,17 @@ const int offbandUiGpsGet = 0x0D;
 const int offbandUiGpsSet = 0x0E;
 const int _gpsReplyLength = 14;
 
+/// Alert output (#1479, meshcore-firmware#2854): how this radio delivers an
+/// alert, on a board with both a buzzer and a vibration motor. Gated on advert
+/// tag `0x0B`. Both reply `[0xC5][sub][stored]`, the SET reply re-read after
+/// the write.
+///
+/// Planned numbers from the firmware plan of record. Allocation is
+/// merge-ordered, so they are confirmed against `OffbandConfigProtocol.h` when
+/// the firmware Epic (#2855) merges, and renumbered here if it moved.
+const int offbandUiAlertOutputGet = 0x26;
+const int offbandUiAlertOutputSet = 0x27;
+
 /// Shared error sub-code. The reply carries a reason byte rather than the
 /// generic `[RESP_CODE_ERR][ERR_CODE_ILLEGAL_ARG]` pair, because both epics
 /// require the user to be shown *why* an assignment was refused: "this board
@@ -146,7 +157,23 @@ enum DeviceUiSurface {
   /// refusal names no sub-code, so finer attribution than this would be a
   /// guess.
   dmIntro,
+
+  /// The Queen City Con switch over `0xC5` `0x24`/`0x25` (#1466, firmware
+  /// #2642). Covers the read as well as the write, so a refused read shows.
+  conference,
+
+  /// Alert output over `0xC5` `0x26`/`0x27` (#1479, firmware #2854).
+  alertOutput,
 }
+
+/// The refusal reason for an alert-output write, worded for that setting.
+String describeAlertOutputError(int code) => switch (code) {
+  0x01 =>
+    'This radio does not have both a buzzer and a vibration motor, so it '
+        'has no alert output setting',
+  0x05 => 'The radio did not accept that alert output',
+  _ => ButtonConfigError.describe(code),
+};
 
 /// The refusal reason for a GPS write. Reason 1 means Power save on a build
 /// that cannot run it (meshcore-firmware#1789); the rest read as for buttons.
@@ -185,14 +212,20 @@ enum ButtonAction {
   sendAdvert(0x01, 'Send advert'),
   toggleGps(0x02, 'Toggle GPS'),
   cycleNotifyScope(0x03, 'Cycle notification scope'),
-  batteryBeep(0x04, 'Battery / status beep');
+  batteryBeep(0x04, 'Battery / status beep'),
+
+  /// Steps the alert output through its four values (#1479). Offered only
+  /// where the radio's mask says so, which firmware ties to advert tag 0x0B.
+  cycleAlertOutput(0x05, 'Cycle alert output');
 
   const ButtonAction(this.code, this.label);
   final int code;
   final String label;
 
-  /// Bit position in the device's supported-actions mask.
-  int get mask => code == 0 ? 0 : 1 << (code - 1);
+  /// Bit in the device's supported-actions mask: bit N is action N, NONE on
+  /// bit 0, as firmware's contract and `MyMesh.cpp` build it. It was read one
+  /// bit low, which only a board with every action could hide (#1481).
+  int get mask => 1 << code;
 
   static ButtonAction? fromCode(int code) {
     for (final a in ButtonAction.values) {
@@ -220,6 +253,28 @@ enum DeviceNotifyScope {
   static DeviceNotifyScope? fromCode(int code) {
     for (final s in DeviceNotifyScope.values) {
       if (s.code == code) return s;
+    }
+    return null;
+  }
+}
+
+/// How this radio delivers an alert (#1479). Values are the wire encoding.
+///
+/// It decides how, never whether: which messages alert is still the scope's
+/// and each channel's to say, and Off leaves both as they are.
+enum AlertOutput {
+  tuneAndVibrate(0x00, 'Tune and vibrate'),
+  tuneOnly(0x01, 'Tune only'),
+  vibrateOnly(0x02, 'Vibrate only'),
+  off(0x03, 'Off');
+
+  const AlertOutput(this.code, this.label);
+  final int code;
+  final String label;
+
+  static AlertOutput? fromCode(int code) {
+    for (final o in AlertOutput.values) {
+      if (o.code == code) return o;
     }
     return null;
   }
@@ -421,6 +476,15 @@ Uint8List buildChannelTuneSetFrame(int channel, ChannelTune tune) =>
       tune.stored,
     ]);
 
+Uint8List buildAlertOutputGetFrame() =>
+    Uint8List.fromList([cmdOffbandDeviceUi, offbandUiAlertOutputGet]);
+
+Uint8List buildAlertOutputSetFrame(AlertOutput output) => Uint8List.fromList([
+  cmdOffbandDeviceUi,
+  offbandUiAlertOutputSet,
+  output.code,
+]);
+
 Uint8List buildGpsModeGetFrame() =>
     Uint8List.fromList([cmdOffbandDeviceUi, offbandUiGpsGet]);
 
@@ -444,6 +508,7 @@ class OffbandUiReply {
   final ButtonSequence? setSequence;
   final ButtonAction? setAction;
   final DeviceNotifyScope? scope;
+  final AlertOutput? alertOutput;
   final GpsModeState? gps;
   final ChannelTuneReply? channelTune;
   final EventToneReply? eventTone;
@@ -469,6 +534,7 @@ class OffbandUiReply {
     this.setSequence,
     this.setAction,
     this.scope,
+    this.alertOutput,
     this.gps,
     this.channelTune,
     this.eventTone,
@@ -567,6 +633,35 @@ OffbandUiReply? parseNotifyScopeReply(Uint8List frame) {
     command: respCodeOffbandDeviceUi,
     sub: sub,
     scope: scope,
+  );
+}
+
+/// Parse a `0xC5` alert-output reply (0x26 or 0x27). Null if this is not one,
+/// or if it is truncated. A value the client does not know is an error the
+/// user can see, never a fallback that would misreport the radio.
+///
+/// The shared 0x7F error is owned by [parseButtonMatrixReply], as for scope.
+OffbandUiReply? parseAlertOutputReply(Uint8List frame) {
+  if (frame.length < 2 || frame[0] != respCodeOffbandDeviceUi) return null;
+  final sub = frame[1];
+  if (sub != offbandUiAlertOutputGet && sub != offbandUiAlertOutputSet) {
+    return null;
+  }
+  if (frame.length < 3) return null;
+  final output = AlertOutput.fromCode(frame[2]);
+  if (output == null) {
+    return OffbandUiReply(
+      command: respCodeOffbandDeviceUi,
+      sub: sub,
+      errorMessage:
+          'The radio reported an unknown alert output '
+          '(0x${frame[2].toRadixString(16).padLeft(2, '0')})',
+    );
+  }
+  return OffbandUiReply(
+    command: respCodeOffbandDeviceUi,
+    sub: sub,
+    alertOutput: output,
   );
 }
 

@@ -515,6 +515,10 @@ class BlobStore {
 
   Set<String>? _migratedKeys;
 
+  /// The marker exists but would not decode, so which format a key uses is
+  /// unknown rather than "blob".
+  bool _migratedMarkerUnreadable = false;
+
   Future<Set<String>> _loadMigratedKeys() async {
     if (_migratedKeys != null) return _migratedKeys!;
     final raw = await read(migratedMarkerKey);
@@ -531,6 +535,7 @@ class BlobStore {
         'unmigrated (the blobs are intact): $e',
         tag: 'Storage',
       );
+      _migratedMarkerUnreadable = true;
       return _migratedKeys = <String>{};
     }
   }
@@ -553,6 +558,7 @@ class BlobStore {
   @visibleForTesting
   void resetMigratedKeyCache() {
     _migratedKeys = null;
+    _migratedMarkerUnreadable = false;
     _migratedAt = null;
   }
 
@@ -927,6 +933,86 @@ class BlobStore {
       if (merged == null || merged == current) return false;
       await write(key, merged);
       return true;
+    });
+  }
+
+  /// Adds the [incoming] messages that [storeKey] does not have, in whichever
+  /// format that key is read from, and confirms they read back (#1492).
+  ///
+  /// A key on rows never reads its blob again, so history brought in from
+  /// elsewhere has to land in the format the key uses or nobody sees it. A
+  /// message already stored is left exactly as it is.
+  ///
+  /// [allow] is asked only about messages that are missing; the ones it turns
+  /// down are counted in `leftOut`. `confirmed` is false when the key was not
+  /// written or did not read back, and the caller must then keep its source.
+  Future<({int added, int leftOut, bool confirmed})> addMissingHistory(
+    String storeKey,
+    Iterable<MessageRowInput> incoming,
+    BlobToRowsCallback toRows, {
+    bool Function(MessageRowInput)? allow,
+  }) {
+    return synchronized(storeKey, () async {
+      var leftOut = 0;
+      try {
+        final onRows = await isOnMessageRows(storeKey);
+        if (_migratedMarkerUnreadable) {
+          throw StateError('the row-migration marker is unreadable');
+        }
+
+        var currentRows = const <MessageRowInput>[];
+        final Set<String> stored;
+        if (onRows) {
+          stored = await messageMergeKeys(storeKey);
+        } else {
+          final blob = await readWithPrefsFallback(storeKey);
+          if (blob != null && blob.isNotEmpty) {
+            currentRows = await compute(toRows, blob);
+          }
+          stored = {for (final r in currentRows) r.mergeKey};
+        }
+
+        final missing = <String, MessageRowInput>{};
+        for (final r in incoming) {
+          if (!stored.contains(r.mergeKey)) {
+            missing.putIfAbsent(r.mergeKey, () => r);
+          }
+        }
+        if (allow != null) {
+          final before = missing.length;
+          missing.removeWhere((_, r) => !allow(r));
+          leftOut = before - missing.length;
+        }
+        if (missing.isEmpty) {
+          return (added: 0, leftOut: leftOut, confirmed: true);
+        }
+
+        final bool confirmed;
+        if (onRows) {
+          await upsertMessageRows(storeKey, missing.values);
+          confirmed = _absentFrom(
+            missing.keys,
+            await messageMergeKeys(storeKey),
+          ).isEmpty;
+        } else {
+          final all = [...currentRows, ...missing.values]
+            ..sort((a, b) => a.timestampMs.compareTo(b.timestampMs));
+          final merged = '[${all.map((r) => r.payload).join(',')}]';
+          await write(storeKey, merged);
+          confirmed = await read(storeKey) == merged;
+        }
+        if (!confirmed) {
+          throw StateError('the added messages did not read back');
+        }
+        return (added: missing.length, leftOut: leftOut, confirmed: true);
+      } catch (e, stack) {
+        appLogger.error(
+          'Could not add recovered history to $storeKey: $e. What it held '
+          'before is kept, and so is the source.\n$stack',
+          tag: 'Storage',
+        );
+        return (added: 0, leftOut: leftOut, confirmed: false);
+      }
     });
   }
 

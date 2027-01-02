@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../services/ui_view_state_service.dart';
 import '../utils/app_backgrounder.dart';
+import 'app_destination.dart';
 import 'quick_switch_bar.dart';
 
 /// What the system Back button should do inside an [AppShell] (#389).
@@ -24,16 +25,16 @@ class AppShell extends StatefulWidget {
   /// Bottom bar tab to highlight. A pushed detail screen (a channel chat) still
   /// sets this so the bar stays visible; it is NOT what decides Back behavior,
   /// [isTopLevel] is. Null renders no bottom bar.
-  final int? selectedIndex;
+  final AppDestination? selected;
 
   /// Whether this is a genuine top-level landing screen, a bottom-bar tab
   /// (Contacts/Channels/Map). On a top-level screen, Back sends the app to the
   /// background; on a pushed detail screen (a channel chat, the LOS map) Back
-  /// pops to the list it came from. Kept separate from [selectedIndex] so a
+  /// pops to the list it came from. Kept separate from [selected] so a
   /// detail can keep the bar visible without Back treating it as top-level
   /// (#389). Defaults to true.
   final bool isTopLevel;
-  final ValueChanged<int>? onDestinationSelected;
+  final ValueChanged<AppDestination>? onDestinationSelected;
   final int dmsUnreadCount;
   final int channelsUnreadCount;
 
@@ -60,7 +61,7 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.body,
-    this.selectedIndex,
+    this.selected,
     this.isTopLevel = true,
     this.onDestinationSelected,
     this.appBar,
@@ -131,7 +132,7 @@ class _AppShellState extends State<AppShell> {
   /// be popped: a top-level tab sits on top of the scanner, so it CAN pop, but
   /// popping would dump a connected user back onto the radio-connect list.
   /// Reaching the scanner is what Disconnect is for, not what Back is for. A
-  /// detail screen keeps the bottom bar ([selectedIndex]) yet is not top-level,
+  /// detail screen keeps the bottom bar ([selected]) yet is not top-level,
   /// so Back pops it (#389).
   Future<void> _handleBack() async {
     final scaffold = _scaffoldKey.currentState;
@@ -188,13 +189,13 @@ class _AppShellState extends State<AppShell> {
 
   /// Null on detail screens, which show the panel but no bottom bar.
   Widget? _bottomBar() {
-    final index = widget.selectedIndex;
+    final selected = widget.selected;
     final onSelected = widget.onDestinationSelected;
-    if (index == null || onSelected == null) return null;
+    if (selected == null || onSelected == null) return null;
     // NavigationBar pads for the bottom inset itself and paints its colour
     // under it, so it is not wrapped in a SafeArea.
     return QuickSwitchBar(
-      selectedIndex: index,
+      selected: selected,
       onDestinationSelected: onSelected,
       dmsUnreadCount: widget.dmsUnreadCount,
       channelsUnreadCount: widget.channelsUnreadCount,
