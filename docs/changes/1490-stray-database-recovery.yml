@@ -1,0 +1,4 @@
+schema_version: 1
+issue: 1490
+impact: none
+reason: Repairs the automatic recovery of stray message databases at launch, and stops a deleted last message coming back. No screen, setting or step for the user changes, and the manual does not describe either.
